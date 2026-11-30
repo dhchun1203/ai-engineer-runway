@@ -38,6 +38,8 @@ import { AgeFillHistogram } from "@/components/lesson-figures/age-fill-histogram
 import { OfficeRegressionSimulator } from "@/components/lesson-figures/office-regression-simulator";
 import { GradientDescentSimulator } from "@/components/lesson-figures/gradient-descent-simulator";
 import { KnnVoteSimulator } from "@/components/lesson-figures/knn-vote-simulator";
+import { HtmlPlayground } from "@/components/lesson-figures/html-playground";
+import { FormSubmitSimulator } from "@/components/lesson-figures/form-submit-simulator";
 import { ScalingSimulator } from "@/components/lesson-figures/scaling-simulator";
 
 // 레슨 본문 그림 부품 맵. 리더 페이지가 <MDXContent components={lessonFigureComponents} />로
@@ -83,4 +85,6 @@ export const lessonFigureComponents: Record<string, ComponentType> = {
   GradientDescentSimulator: GradientDescentSimulator as ComponentType,
   ScalingSimulator: ScalingSimulator as ComponentType,
   KnnVoteSimulator: KnnVoteSimulator as ComponentType,
+  HtmlPlayground: HtmlPlayground as ComponentType,
+  FormSubmitSimulator: FormSubmitSimulator as ComponentType,
 };

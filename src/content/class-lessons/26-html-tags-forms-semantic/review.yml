@@ -1,0 +1,186 @@
+# 26-html-tags-forms-semantic 복습 데이터. 퀴즈 id는 오답 기록 키(cl:<slug>:<id>)라 한 번 정하면 바꾸지 않는다.
+# 문항의 동작은 맥의 크롬에서 실제로 열고 전송해 확인했다.
+slug: 26-html-tags-forms-semantic
+quiz:
+  - id: p-closes-before-list
+    q: "이 코드를 크롬이 읽으면 body 바로 아래에 어떤 태그가 차례로 생길까요?"
+    code: |-
+      <p>
+        <ol>
+          <li>Git</li>
+        </ol>
+      </p>
+    options:
+      - "p, ol, p"
+      - "p 하나(그 안에 ol)"
+      - "ol 하나"
+      - "오류가 나서 아무것도 생기지 않는다"
+    answer: 0
+    explain: "p는 글만 담는 태그라 ol을 만나면 먼저 닫혀요. 그래서 빈 p, ol이 생기고, 남은 </p>가 빈 p를 하나 더 만들어요. HTML은 틀려도 오류를 내지 않고 알아서 고쳐 그려요."
+  - id: label-for-target
+    q: "'같이 공부해요' 글자를 누르면 체크박스가 켜지게 하려면 빈칸에 무엇을 적을까요?"
+    code: |-
+      <input type="checkbox" id="chk1" name="study" value="yes" />
+      <label for="____">같이 공부해요</label>
+    options:
+      - "chk1"
+      - "study"
+      - "yes"
+      - "checkbox"
+    answer: 0
+    explain: "label의 for는 칸의 id를 가리켜요. study는 서버로 보낼 때 쓰는 name, yes는 그때 가는 값이에요. 수업 네임카드는 for에 name을 적어서 눌러도 반응이 없었어요."
+  - id: form-data-without-name
+    q: "이름에 kim, 나이에 20을 적고 보내면 무엇이 전송될까요?"
+    code: |-
+      <form action="#" method="post">
+        <input type="text" name="userName" />
+        <input type="number" id="age" />
+        <button>가입</button>
+      </form>
+    options:
+      - "userName=kim"
+      - "userName=kim&age=20"
+      - "userName=kim&age="
+      - "아무것도 전송되지 않는다"
+    answer: 0
+    explain: "name이 있는 칸만 전송돼요. 나이 칸은 id만 있고 name이 없어서 통째로 빠져요. button은 type을 안 적으면 submit이라 폼은 정상으로 전송돼요."
+  - id: action-post-mistake
+    q: "POST로 보내려고 이렇게 적었어요. 실제로는 어떻게 될까요?"
+    code: |-
+      <form action="post">
+        <input type="text" name="nickname" />
+        <button type="submit">남기기</button>
+      </form>
+    options:
+      - "post라는 페이지로 GET 방식으로 보낸다"
+      - "지금 페이지로 POST 방식으로 보낸다"
+      - "post라는 페이지로 POST 방식으로 보낸다"
+      - "전송되지 않는다"
+    answer: 0
+    explain: "action은 보낼 곳, method는 보내는 방법이에요. action이 post라 'post라는 페이지'로 가고, method를 안 적으면 GET이라 post?nickname=... 주소로 넘어가요. method=\"post\"로 적어야 해요."
+  - id: semantic-main-role
+    q: "div로 짠 페이지를 header, nav, main, footer로 바꿨어요. 맞는 설명은?"
+    options:
+      - "화면 모습은 그대로여도 화면 낭독기와 검색 로봇이 구역을 알아본다"
+      - "글자 크기와 색이 구역마다 다르게 바뀐다"
+      - "페이지가 더 빨리 열린다"
+      - "main은 구역마다 하나씩 여러 개 쓴다"
+    answer: 0
+    explain: "시맨틱 태그는 모습이 아니라 뜻을 알려 줘요. 크롬이 보조 기기에 알리는 구역을 뽑으면 div 쪽은 없고 시맨틱 쪽은 banner, navigation, main, contentinfo 네 개가 잡혀요. main은 페이지에 하나예요."
+commands:
+  - cmd: "open index.html"
+    desc: "맥에서 HTML 파일을 기본 브라우저로 열기"
+    group: 터미널
+  - cmd: "open -a \"Google Chrome\" index.html"
+    desc: "크롬을 골라 파일 열기"
+    group: 터미널
+  - cmd: "unzip ~/Downloads/class-26-html-basics.zip"
+    desc: "zip 파일을 지금 폴더에 풀기"
+    group: 터미널
+  - cmd: "uv run python -m http.server 8080"
+    desc: "지금 폴더를 localhost:8080으로 보여 주는 간단한 서버(POST는 501)"
+    group: uv
+  - cmd: "npx html-validate challenge.html"
+    desc: "HTML의 틀린 구조 찾기(Node.js 필요)"
+    group: 터미널
+  - cmd: "! + Tab"
+    desc: "VS Code에서 HTML 뼈대 한 번에 만들기. lang과 title은 고친다"
+    group: VS Code
+  - cmd: "F5"
+    desc: "launch.json에 적힌 주소를 크롬으로 열기(서버는 따로 켜야 함)"
+    group: VS Code
+  - cmd: "Cmd + /"
+    desc: "고른 줄을 주석으로 바꾸거나 풀기"
+    group: 단축키
+  - cmd: "Cmd + R"
+    desc: "브라우저 새로고침"
+    group: 단축키
+  - cmd: "Cmd + Option + I"
+    desc: "크롬 개발자 도구 열기(Elements 탭에서 실제 구조 보기)"
+    group: 단축키
+  - cmd: "<!-- 주석 -->"
+    desc: "화면에 안 나오는 메모(소스 보기에는 보임)"
+    group: HTML
+  - cmd: "<h1>제목</h1>, <p>문단</p>"
+    desc: "제목(h1~h6)과 문단"
+    group: HTML
+  - cmd: "<br />, <hr />"
+    desc: "줄바꿈, 가로줄"
+    group: HTML
+  - cmd: "<b>, <em>, <small>, <span>"
+    desc: "굵게, 강조, 덧붙임, 뜻 없이 글 일부 감싸기"
+    group: HTML
+  - cmd: "<img src=\"./images/photo.png\" alt=\"내 사진\" width=\"100\" />"
+    desc: "사진. alt는 못 볼 때 대신 읽을 글"
+    group: HTML
+  - cmd: "<video src=\"...\" muted autoplay loop></video>"
+    desc: "영상을 소리 끄고 자동으로 반복 재생"
+    group: HTML
+  - cmd: "<ol type=\"i\"><li>...</li></ol>"
+    desc: "순서 있는 목록(type은 1, a, A, i, I)"
+    group: HTML
+  - cmd: "<ul><li>...</li></ul>"
+    desc: "순서 없는 목록"
+    group: HTML
+  - cmd: "<a href=\"https://...\" target=\"_blank\">글자</a>"
+    desc: "링크를 새 탭으로 열기"
+    group: HTML
+  - cmd: "<a href=\"#hobby\">취미</a>"
+    desc: "같은 페이지의 id=\"hobby\"로 이동"
+    group: HTML
+  - cmd: "<a href=\"mailto:메일 주소\">"
+    desc: "누르면 메일 쓰기"
+    group: HTML
+  - cmd: "<table><tr><th>...</th></tr><tr><td>...</td></tr></table>"
+    desc: "표. tr은 줄, th는 제목 칸, td는 내용 칸"
+    group: HTML
+  - cmd: "<form action=\"보낼 곳\" method=\"post\">"
+    desc: "입력 칸을 모아 보내기. method를 안 적으면 GET"
+    group: HTML
+  - cmd: "<label for=\"칸의 id\">글자</label>"
+    desc: "누르면 짝이 되는 칸을 선택"
+    group: HTML
+  - cmd: "<input type=\"text\" id=\"...\" name=\"...\" placeholder=\"...\" maxlength=\"20\" required />"
+    desc: "글자 칸. 안내 글, 최대 글자 수, 꼭 채우기"
+    group: HTML
+  - cmd: "<input type=\"password | radio | checkbox | email | number | date\" />"
+    desc: "가린 글자, 하나 고르기, 여러 개 고르기, 이메일, 숫자, 날짜 칸"
+    group: HTML
+  - cmd: "<select><option value=\"...\" selected>...</option></select>"
+    desc: "펼침 목록. selected가 처음 값"
+    group: HTML
+  - cmd: "<textarea name=\"intro\" rows=\"5\" cols=\"30\"></textarea>"
+    desc: "여러 줄 글 칸"
+    group: HTML
+  - cmd: "<input list=\"목록 id\" /> + <datalist id=\"목록 id\">"
+    desc: "추천 목록이 뜨는 글자 칸(목록에 없는 글자도 가능)"
+    group: HTML
+  - cmd: "<fieldset><legend>제목</legend>...</fieldset>"
+    desc: "칸들을 테두리로 묶고 제목 달기"
+    group: HTML
+  - cmd: "<button type=\"submit | reset | button\">"
+    desc: "보내기, 처음 값으로 되돌리기, 그냥 버튼(안 적으면 submit)"
+    group: HTML
+  - cmd: "<header>, <nav>, <main>, <section>, <article>, <address>, <footer>"
+    desc: "시맨틱 태그. 이름이 곧 구역의 뜻"
+    group: HTML
+  - cmd: "&lt; &gt; &amp; &copy;"
+    desc: "화면에 <, >, &, 저작권 기호 보이기"
+    group: HTML
+terms:
+  - word: "HTML (HyperText Markup Language)"
+    definition: "내용을 태그로 감싸 제목, 문단, 표처럼 무엇인지 알려 주는 글. 브라우저가 읽어 화면을 그린다."
+  - word: "태그와 속성 (Tag, Attribute)"
+    definition: "태그는 내용을 감싸는 <이름>...</이름>이고, 속성은 여는 태그 안에 적는 이름=\"값\" 정보다."
+  - word: "head와 body"
+    definition: "head는 글자 종류, 탭 이름처럼 브라우저에게 주는 정보, body는 화면에 보이는 내용이다."
+  - word: "폼 (Form)"
+    definition: "입력 칸을 모아 한 번에 서버로 보내는 태그. action이 보낼 곳, method가 보내는 방법이다."
+  - word: "name 속성"
+    definition: "폼을 보낼 때 값에 붙는 이름. name이 없는 칸은 전송되지 않고, 라디오는 name이 같아야 한 묶음이 된다."
+  - word: "GET과 POST"
+    definition: "GET은 값을 주소 뒤에 붙여 보내고, POST는 요청 본문에 담아 보낸다. 비밀번호처럼 감출 값은 POST와 HTTPS를 쓴다."
+  - word: "시맨틱 태그 (Semantic Tag)"
+    definition: "header, nav, main, footer처럼 이름이 곧 뜻인 태그. 검색엔진, 화면 낭독기, 코드를 읽는 사람이 구역을 알아본다."
+  - word: "웹 접근성 (Web Accessibility)"
+    definition: "화면을 못 보거나 마우스를 못 쓰는 사람도 페이지를 쓸 수 있게 하는 것. alt, label, 시맨틱 태그가 기본이다."

@@ -1,0 +1,724 @@
+---
+title: "브라우저에게 주는 설계도: HTML 태그, 폼, 시맨틱"
+session: 26
+date: "2026-11-30"
+summary: "HTML로 첫 웹 페이지를 만들어요. 문서 뼈대, 글과 그림과 목록과 링크, 표를 적고, 회원가입 폼을 만들어 GET과 POST로 무엇이 어떻게 전송되는지 봐요. 이어서 이름이 곧 뜻인 시맨틱 태그로 프로필을 짜고, 네임카드 페이지의 고칠 곳 5군데를 찾아 고쳐요."
+slug: "26-html-tags-forms-semantic"
+module: "2-2"
+topic: "HTML"
+preStudy: ["2-2-html-css-js"]
+---
+
+오늘부터 **프론트엔드**예요. HTML 파일 하나를 만들어 브라우저로 열고, 블로그 페이지, 회원가입 폼, 프로필, 네임카드를 차례로 만들었어요.
+
+직접 따라 하려면 1절의 준비를 하고 실습 파일을 내려받아요. 절마다 "따라 하기"에 할 일과 나와야 하는 결과를 적어 뒀어요. 3\~5절의 **고쳐 보는 HTML** 칸은 아이패드에서도 바로 고칠 수 있어요.
+
+각 절의 "자세히 보기"를 펼치면 전체 코드와 설명이 있어요(동작은 모두 맥의 크롬에서 직접 열어 확인). 끝에 복습 퀴즈 5문항이 있어요.
+
+## 1. 준비: HTML은 파일 하나와 브라우저만 있으면 된다
+
+파이썬처럼 설치할 것이 없어요. 글자로 적은 `.html` 파일을 브라우저로 열면 끝이에요.
+
+> **실습 파일:** <a href="/downloads/class-26-html-basics.zip" download>class-26-html-basics.zip 내려받기</a> (약 8KB). `index.html`, `profile.html`, `challenge.html`과 정답(`answers` 폴더)이 들어 있어요.
+
+```bash
+mkdir -p ~/dev && cd ~/dev
+unzip ~/Downloads/class-26-html-basics.zip
+cd my-html
+code .
+open index.html
+```
+
+브라우저에 **나의 블로그 제목**이 큰 글씨로 보이고 아래에 가로줄이 있으면 준비 끝이에요. 이제부터는 VS Code에서 고치고 `Cmd + S`로 저장한 다음, 브라우저에서 `Cmd + R`로 새로고침해요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### 오늘의 순서
+
+<Figure label="파일 네 개로 보는 오늘">
+  <Seq
+    steps={[
+      { title: "뼈대", body: "`!doctype`, `html`, `head`, `body` 네 가지로 빈 문서를 만들어요." },
+      { title: "내용", body: "제목, 사진, 목록, 링크, 표를 `index.html`에 넣어요." },
+      { title: "폼", body: "회원가입 폼을 만들고 무엇이 전송되는지 봐요." },
+      { title: "시맨틱", body: "`profile.html`을 이름이 곧 뜻인 태그로 짜요." },
+      { title: "네임카드", body: "`challenge.html`의 고칠 곳 5군데를 찾아요." },
+    ]}
+  />
+</Figure>
+
+### 막히면
+
+- `unzip: cannot find or open`: Safari는 zip을 받자마자 풀어 둬요. 이때는 `mv ~/Downloads/my-html ~/dev/`로 폴더째 옮겨요.
+- `open index.html`이 크롬이 아닌 브라우저로 열린다: `open -a "Google Chrome" index.html`로 열어요.
+- 고쳤는데 화면이 그대로다: 저장(`Cmd + S`)을 안 했거나 새로고침(`Cmd + R`)을 안 한 거예요.
+
+### F5를 눌렀는데 연결할 수 없다고 나오면
+
+수업 폴더의 `.vscode/launch.json`은 VS Code에서 `F5`를 누를 때 크롬으로 `http://localhost:8080`을 여는 설정이에요. 주소만 열 뿐 서버를 켜 주지는 않아서, 8080번에 아무것도 없으면 연결할 수 없다고 나와요.
+
+서버로 열고 싶으면 폴더에서 이렇게 켜 두고 `F5`를 눌러요. 끌 때는 `Ctrl + C`예요.
+
+```bash
+uv run python -m http.server 8080
+```
+
+파이썬을 배울 때 쓴 그 파이썬이 폴더 안 파일을 보여 주는 간단한 서버가 돼요. 다만 이 서버는 파일을 보여 주기만 해서, 6절의 POST 폼을 보내면 `501`(Unsupported method)이 나와요. 6절은 `open`으로 연 파일에서 해요.
+
+</details>
+
+## 2. 뼈대: 브라우저에게 주는 정보는 `head`, 사람이 보는 것은 `body`
+
+HTML은 `<태그>`로 내용을 감싸 "이건 제목, 이건 문단"이라고 알려 주는 글이에요. 어떤 페이지든 아래 뼈대에서 시작해요. VS Code에서 빈 파일에 `!`를 치고 `Tab`을 누르면 한 번에 만들어져요.
+
+```html
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <title>나의 블로그</title>
+  </head>
+  <body>
+    <h1>나의 블로그 제목</h1>
+  </body>
+</html>
+```
+
+<Figure label="문서의 네 층">
+  <Layers
+    layers={[
+      [{ title: "<!doctype html>", note: "지금부터 HTML 문서라는 선언. 맨 위에 한 번", tone: "neutral" }],
+      [{ title: "<html lang=\"ko\">", note: "문서 전체. `lang`은 이 글이 한국어라는 표시", tone: "amber" }],
+      [
+        { title: "<head>", note: "화면에 안 보이는 정보", lines: ["`meta charset` 글자 종류", "`meta viewport` 휴대폰 폭", "`title` 탭에 보이는 이름"], tone: "blue" },
+        { title: "<body>", note: "화면에 보이는 내용", lines: ["`h1` 제목", "`p` 문단", "`img` 사진과 나머지 전부"], tone: "rust" },
+      ],
+    ]}
+  />
+</Figure>
+
+> **따라 하기:** `index.html`의 `<title>`을 내 이름으로 바꾸고 저장, 새로고침해요. 브라우저 **탭**의 글자만 바뀌고 본문은 그대로면 맞아요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### 태그 쓰는 법
+
+태그는 두 모양이에요. 내용을 감싸는 태그는 열고 닫고, 감쌀 내용이 없는 태그는 하나로 끝나요.
+
+```html
+<!-- 열고 닫는 태그 -->
+<p>문단이에요</p>
+
+<!-- 내용이 없는 태그 -->
+<br />
+<hr />
+<img src="./images/photo.png" alt="내 사진" />
+```
+
+여는 태그 안의 `이름="값"`은 **속성**이에요. `src`, `alt`처럼 그 태그에 필요한 정보를 적어요. `<br />`의 `/`는 있어도 없어도 같아요.
+
+<Figure label="태그 한 개 뜯어보기">
+  <Boxes
+    row={[
+      { title: "<a", note: "태그 이름", tone: "blue" },
+      { title: "href=\"...\">", note: "속성 이름과 값", tone: "amber" },
+      { title: "Database", note: "화면에 보이는 내용", tone: "rust" },
+      { title: "</a>", note: "닫는 태그", tone: "blue" },
+    ]}
+  />
+</Figure>
+
+### 주석
+
+`<!--`와 `-->` 사이는 화면에 나오지 않아요. VS Code에서는 `Cmd + /`로 달고 풀어요. 다만 페이지 소스 보기에는 그대로 보이니 비밀번호 같은 것은 적지 않아요.
+
+### `head`에 적는 것
+
+| 줄 | 하는 일 |
+| --- | --- |
+| `<meta charset="UTF-8" />` | 한글이 깨지지 않게 글자 종류를 정해요 |
+| `<meta name="viewport" ... />` | 휴대폰에서 화면 폭에 맞춰 보여요 |
+| `<title>` | 탭, 북마크, 검색 결과에 보이는 이름 |
+
+### 빈칸과 줄바꿈은 한 칸으로 줄어든다
+
+코드에서 아무리 띄어 쓰고 줄을 바꿔도 화면에는 빈칸 한 칸이에요. 줄을 바꾸려면 `<br />`, 문단을 나누려면 `<p>`를 써요.
+
+```html
+<p>가   나
+다</p>
+```
+
+```text
+가 나 다
+```
+
+`<`, `>`, `&`는 HTML이 쓰는 글자라 그대로 보이게 하려면 `&lt;`, `&gt;`, `&amp;`로 적어요. 저작권 표시는 `&copy;`예요.
+
+<Note title="`lang`과 `title`은 꼭 고친다">
+
+`!` + `Tab`이 만든 뼈대는 `lang="en"`에 `<title>Document</title>`이에요. 수업의 `profile.html`과 `challenge.html`도 `lang="en"`으로 남아 있어요. 한국어 페이지를 영어라고 알리면 화면 낭독기가 영어 발음으로 읽을 수 있고, 브라우저가 번역하겠냐고 물을 수 있어요.
+
+</Note>
+
+</details>
+
+## 3. 내용: 제목, 문단, 사진, 목록, 링크
+
+글의 종류마다 태그가 정해져 있어요. 태그를 고르는 기준은 글자 크기가 아니라 **뜻**이에요. 순서가 있으면 `ol`, 없으면 `ul`이에요.
+
+```html
+<p><img src="./images/photo.png" alt="내 사진" width="100" /></p>
+
+<ol type="i">
+  <li>Git &amp; GitHub</li>
+  <li>Docker</li>
+</ol>
+
+<ul>
+  <li>
+    <a href="https://ko.wikipedia.org/" target="_blank">Database</a>
+  </li>
+  <li>ML</li>
+</ul>
+```
+
+<HtmlPlayground preset="content" tryThis="`type`의 `i`를 `A`나 `1`로 바꿔 보세요. `ol`과 `ul`을 서로 바꾸고, `h1`을 `h3`으로도 바꿔 보세요." />
+
+> **따라 하기:** 위 코드를 `index.html`의 `<!-- 3절 -->` 주석 아래에 치고 새로고침해요. 사진 아래에 `i.`, `ii.`가 붙은 목록과 점 목록이 나오고, **Database**를 누르면 새 탭에서 위키백과가 열리면 맞아요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### 제목과 글
+
+| 태그 | 뜻 |
+| --- | --- |
+| `<h1>` \~ `<h6>` | 제목. 숫자가 클수록 작은 제목, `h1`은 페이지에 하나 |
+| `<p>` | 문단 |
+| `<br />` | 줄바꿈 |
+| `<hr />` | 주제를 나누는 가로줄 |
+| `<b>`, `<em>` | 굵게, 강조(기울임) |
+| `<small>` | 저작권 표시 같은 덧붙임 |
+| `<span>` | 뜻 없이 글 일부만 감싸기 |
+
+크롬에서 재 보면 `h1`은 32px, `h2`는 24px, `h3`은 18.72px, `h4`는 본문과 같은 16px이에요. 크기를 바꾸려고 제목 번호를 고르지 않아요. 크기는 다음에 배울 CSS가 맡아요.
+
+### 사진과 경로
+
+`src`는 사진이 있는 곳, `alt`는 사진을 못 볼 때 대신 읽을 글이에요. `width`만 적으면 높이는 비율대로 따라가요.
+
+<Figure label="./images/photo.png 읽는 법">
+  <Boxes
+    row={[
+      { title: "./", note: "이 HTML 파일이 있는 폴더에서", tone: "neutral" },
+      { arrow: "들어가서" },
+      { title: "images/", note: "`images` 폴더 안의", tone: "amber" },
+      { arrow: "찾기" },
+      { title: "photo.png", note: "이 파일", tone: "rust" },
+    ]}
+  />
+</Figure>
+
+`../`는 한 칸 위 폴더예요. `answers/index.html`은 폴더 하나 안에 있어서 `../images/photo.png`로 적었어요.
+
+### 영상
+
+수업에서는 주석으로 남겨 둔 줄이에요. `muted`(소리 끔), `autoplay`(자동 재생), `loop`(반복)처럼 값 없이 이름만 적는 속성은 **있으면 켜짐**이에요. 크롬은 소리가 나는 영상의 자동 재생을 막아서 `autoplay`는 `muted`와 같이 써요.
+
+```html
+<video src="./videos/bunny.mp4" muted width="600" autoplay loop></video>
+```
+
+### 목록과 링크
+
+- `ol`의 `type`은 번호 모양이에요. `1`, `a`, `A`, `i`, `I` 다섯 가지예요.
+- `ul`, `ol` 바로 아래에는 `li`만 와요.
+- `a`의 `href`는 갈 곳이에요. 다른 사이트 주소, `./profile.html` 같은 파일, `#hobby`처럼 같은 페이지의 `id`, `mailto:` 메일 주소를 쓸 수 있어요.
+- `target="_blank"`는 새 탭으로 열어요.
+
+<Note title="`p` 안에는 목록이나 제목을 넣을 수 없다">
+
+수업 코드는 목록과 회원가입 제목, 폼을 `<p>`로 감쌌어요. `p`는 **글만** 담는 태그라, 브라우저는 `ol`을 만나는 순간 `p`를 먼저 닫아 버려요.
+
+```html
+<p>
+  <ol>...</ol>
+</p>
+```
+
+크롬이 실제로 만든 구조는 이래요. 빈 `p`가 앞뒤로 두 개 생겨요.
+
+```text
+p
+ol
+p
+```
+
+오류가 나지 않아 눈치채기 어려워요. 감싸는 `<p>`를 지우거나 `<div>`로 바꿔요.
+
+</Note>
+
+</details>
+
+## 4. 표: `table` 안에 줄(`tr`), 줄 안에 칸(`td`)
+
+표는 **줄부터** 만들어요. `tr`이 가로 한 줄이고, 그 안에 `th`(제목 칸)나 `td`(내용 칸)를 왼쪽부터 채워요.
+
+```html
+<table border="2">
+  <tr>
+    <th>이름</th>
+    <th>점수</th>
+  </tr>
+  <tr>
+    <td>홍길동</td>
+    <td>70</td>
+  </tr>
+</table>
+```
+
+<HtmlPlayground preset="table" tryThis="성춘향 85점 줄을 하나 더 넣어 보세요. 줄마다 과목 칸도 하나씩 늘려 보세요." />
+
+> **따라 하기:** `<!-- 4절 -->` 주석 아래에 표를 치고 이몽룡 90점 줄까지 넣어요. 테두리 있는 세 줄짜리 표가 나오고 첫 줄만 굵은 가운데 글씨면 맞아요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### 줄이 먼저, 칸이 나중
+
+<Figure label="3줄 2칸짜리 표">
+  <Layers
+    layers={[
+      [
+        { title: "th 이름", note: "`tr` 첫째 줄", tone: "amber" },
+        { title: "th 점수", note: "제목 칸은 굵게, 가운데", tone: "amber" },
+      ],
+      [
+        { title: "td 홍길동", note: "`tr` 둘째 줄", tone: "blue" },
+        { title: "td 70", tone: "blue" },
+      ],
+      [
+        { title: "td 이몽룡", note: "`tr` 셋째 줄", tone: "blue" },
+        { title: "td 90", tone: "blue" },
+      ],
+    ]}
+  />
+</Figure>
+
+SQL의 표와 같아요. `tr`은 행(row), `th`에 적은 이름이 열(column) 이름이에요. 수업 코드의 `<!-- 열 -->` 주석은 `tr` 위에 있으니 **행**이 맞아요.
+
+### 적지 않은 `tbody`가 생긴다
+
+`table` 바로 아래에 `tr`을 적어도 크롬이 만든 구조에는 `tbody`가 끼어 있어요. 개발자 도구(`Cmd + Option + I`)의 **Elements** 탭에서 볼 수 있어요.
+
+```text
+table
+  tbody
+    tr
+      th
+      th
+```
+
+표가 커지면 제목 줄은 `thead`, 내용 줄은 `tbody`로 직접 감싸 나눠요. `border="2"`는 배우는 동안 선을 보려고 쓴 옛 속성이고, 실제 페이지의 선은 CSS로 그려요.
+
+</details>
+
+## 5. 폼 만들기: `label`의 `for`는 `id`를 가리킨다
+
+사용자에게 값을 받는 칸을 모아 `form`으로 감싸요. 칸마다 `label`을 달고, `label`의 `for`와 칸의 `id`를 **같은 글자**로 맞춰요. 그러면 글자를 눌러도 칸이 선택돼요.
+
+```html
+<form action="#" method="post">
+  <p>
+    <label for="userNameId">이름*</label>
+    <input type="text" id="userNameId" name="userName" required />
+  </p>
+  <p>
+    <label for="male">남성</label>
+    <input type="radio" id="male" name="gender" value="M" />
+    <label for="female">여성</label>
+    <input type="radio" id="female" name="gender" value="F" />
+  </p>
+  <p>
+    <button type="submit">가입</button>
+  </p>
+</form>
+```
+
+<HtmlPlayground preset="form" tryThis="글자 이름, 남성, Python을 눌러 보세요. 짝이 맞아서 칸이 선택돼요. `for`를 다른 글자로 바꾸면 눌러도 반응이 없어요. 여성의 `name`을 바꾸면 남성, 여성이 둘 다 골라져요." />
+
+> **따라 하기:** `<!-- 5절, 6절 -->` 주석 아래에 폼을 쳐요(전체 코드는 자세히 보기). 이름을 비우고 **가입**을 누르면 "이 입력란을 작성하세요."가 뜨고 전송되지 않으면 맞아요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### 회원가입 폼 전체
+
+```html
+<h2>회원가입</h2>
+<form action="#" method="post">
+  <p>
+    <label for="userNameId">이름*</label>
+    <input
+      type="text"
+      id="userNameId"
+      name="userName"
+      placeholder="이름을 입력하세요(최대 20자리)"
+      maxlength="20"
+      required
+    />
+  </p>
+  <p>
+    <label for="passwordId">비밀번호*</label>
+    <input type="password" id="passwordId" name="pwd" required />
+  </p>
+
+  <!-- 라디오: name이 같은 것끼리 하나만 -->
+  <p>
+    <label for="male">남성</label>
+    <input type="radio" id="male" name="gender" value="M" />
+    <label for="female">여성</label>
+    <input type="radio" id="female" name="gender" value="F" />
+  </p>
+
+  <!-- 체크박스: 여러 개 -->
+  <p>
+    <span>관심 기술 스택(중복 가능)</span>
+    <br />
+    <label for="tech1">Database</label>
+    <input
+      type="checkbox"
+      id="tech1"
+      name="techStack"
+      value="database"
+    />
+    <label for="tech2">Python</label>
+    <input
+      type="checkbox"
+      id="tech2"
+      name="techStack"
+      value="python"
+    />
+    <label for="tech3">Next.js</label>
+    <input
+      type="checkbox"
+      id="tech3"
+      name="techStack"
+      value="Next.js"
+    />
+  </p>
+
+  <p>
+    <label for="emailDomain">이메일 선택:</label>
+    <select id="emailDomain" name="emailDomain">
+      <option value="naver.com">naver.com</option>
+      <option value="gmail.com" selected>gmail.com</option>
+    </select>
+  </p>
+  <p>
+    <label for="intro">자기소개</label>
+    <textarea
+      id="intro"
+      name="intro"
+      rows="5"
+      cols="30"
+      placeholder="자기소개 입력해주세요."
+    ></textarea>
+  </p>
+  <p>
+    <label for="email">이메일</label>
+    <input type="email" id="email" name="email" />
+    <label for="age">나이</label>
+    <input type="number" id="age" name="age" />
+  </p>
+  <p>
+    <label for="joinDate">가입일</label>
+    <input type="date" id="joinDate" name="joinDate" />
+  </p>
+  <p>
+    <button type="submit">가입</button>
+  </p>
+</form>
+```
+
+### `id`와 `name`은 하는 일이 다르다
+
+<Figure label="입력 칸의 세 이름표">
+  <Boxes
+    row={[
+      { title: "label for", note: "누르면 어느 칸인지", lines: ["`userNameId`"], tone: "blue" },
+      { arrow: "같은 글자" },
+      { title: "input id", note: "페이지 안에서 이 칸의 이름", lines: ["`userNameId`", "페이지에 하나뿐"], tone: "blue" },
+    ]}
+    below={[
+      { title: "input name", note: "서버로 보낼 때의 이름. 다음 절에서 써요", lines: ["`userName`", "라디오, 체크박스는 여러 칸이 같은 `name`을 써요"], tone: "rust" },
+    ]}
+  />
+</Figure>
+
+### 칸의 종류
+
+| 코드 | 어떤 칸 |
+| --- | --- |
+| `type="text"` | 글자. `type`을 안 적으면 이것 |
+| `type="password"` | 점으로 가린 글자. 화면에서만 가려요 |
+| `type="radio"` | 하나만 고르기. `name`이 같아야 한 묶음 |
+| `type="checkbox"` | 여러 개 고르기. `value`를 안 적으면 `on`이 가요 |
+| `type="email"` | 이메일. `@`가 없으면 막아요 |
+| `type="number"` | 숫자. `1e2`처럼 `e`는 들어가요 |
+| `type="date"` | 달력. 값은 `2026-11-30` 꼴 |
+| `select` + `option` | 펼침 목록. `selected`가 처음 값 |
+| `textarea` | 여러 줄 글. `rows` 줄 수, `cols` 글자 폭 |
+| `button` | 버튼. `type`을 안 적으면 `submit` |
+
+이메일 칸에 `abc`를 적고 보내면 크롬이 이렇게 막아요.
+
+```text
+이메일 주소에 '@'를 포함해 주세요. 'abc'에 '@'가 없습니다.
+```
+
+<Note title="수업 코드에서 채운 것">
+
+- "최대 20자리"는 `placeholder`의 안내 글일 뿐이라 21자도 들어가요. `maxlength="20"`을 넣어야 20자에서 멈춰요(25자를 쳐 보면 20자만 남아요).
+- 이메일, 나이, 가입일 칸에는 라벨이 없었어요. 무엇을 적는 칸인지 알 수 없어서 라벨을 붙였어요.
+- `required`, `type="email"` 검사는 브라우저가 해 주는 **안내**예요. 개발자 도구로 지울 수 있어서 서버에서도 다시 검사해야 해요.
+
+</Note>
+
+</details>
+
+## 6. 전송: `name`이 있는 칸만, GET은 주소에 POST는 본문에
+
+**가입**을 누르면 칸마다 `name=값`을 만들어 `&`로 이어 보내요. `action`은 보낼 곳, `method`는 보내는 방법이에요. `name`이 없는 칸은 아무리 채워도 빠져요.
+
+```html
+<form action="#" method="post">
+```
+
+<FormSubmitSimulator />
+
+> **따라 하기:** `index.html`의 `method="post"`를 `method="get"`으로 바꾸고 새로고침해요. 이름 `kim`, 비밀번호 `1234`로 **가입**을 누르면 주소창 끝에 `?userName=kim&pwd=1234`가 보이면 맞아요. 확인했으면 `post`로 돌려 놔요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### 같은 폼을 두 방법으로 보내면
+
+이름 `kim`, 비밀번호 `1234`, 여성, Database와 Next.js를 고르고 자기소개에 `hi`를 적어 크롬에서 보낸 결과예요. 보내는 글자는 같고 **실리는 곳**만 달라요.
+
+```text
+POST /index.html
+본문: userName=kim&pwd=1234&gender=F&techStack=database
+      &techStack=Next.js&emailDomain=gmail.com&intro=hi
+      &email=&age=&joinDate=
+
+GET /index.html?userName=kim&pwd=1234&gender=F&techStack=database
+      &techStack=Next.js&emailDomain=gmail.com&intro=hi
+      &email=&age=&joinDate=
+```
+
+<Figure label="GET과 POST">
+  <Boxes
+    row={[
+      { title: "GET", note: "주소 뒤 `?`에 붙여 보내기", lines: ["검색, 목록 보기처럼 **가져올 때**", "주소를 복사하면 같은 화면", "방문 기록에 남음"], tone: "rust" },
+      { title: "POST", note: "요청 본문에 담아 보내기", lines: ["가입, 로그인, 글쓰기처럼 **보낼 때**", "주소창에 안 보임", "암호가 된 것은 아님(HTTPS가 필요)"], tone: "blue" },
+    ]}
+  />
+</Figure>
+
+카페 주문 API에서 `requests.get`과 `requests.post`로 나눠 부르던 것과 같은 방법이에요. 그때는 파이썬이, 지금은 브라우저의 폼이 요청을 보내요.
+
+### 칸마다 무엇이 가나
+
+- 체크박스 두 개를 고르면 `techStack=database&techStack=Next.js`처럼 **같은 이름이 두 번** 가요. 고르지 않은 것은 아예 안 가요.
+- 라디오를 하나도 안 고르면 `gender`가 통째로 빠져요.
+- 글자 칸은 비어 있어도 `email=`처럼 이름은 가요.
+- `select`는 손대지 않아도 `selected`인 `gmail.com`이 가요.
+- 한글과 특수문자는 `%EA%B9%80`처럼 바뀌어 가요. 시뮬레이터 이름 칸에 `김하늘`을 적어 보세요.
+
+### 주소에 붙는 이름은 `name`이 정한다
+
+<Note title="수업 주석의 `user_id`">
+
+수업 주석에는 `user_id = "zack"`이라고 적고 주소는 `?userName=zack&grade=VIP`로 적혀 있어요. 주소에 붙는 이름은 칸의 `name` 속성 그대로예요. `name="userName"`이면 `userName=zack`으로 가고, 서버도 `userName`으로 꺼내요.
+
+</Note>
+
+`action="#"`은 지금 페이지로 다시 보내라는 뜻이에요. 받을 서버가 아직 없어서 연습용으로 썼어요. 그래서 보내고 나면 화면이 새로고침되고 칸이 비워져요.
+
+</details>
+
+## 7. 시맨틱 태그: 이름만 봐도 어디인지 안다
+
+`div`로 나눠도 화면은 똑같지만, `header`, `nav`, `main`, `footer`로 나누면 **기계도** 어디가 머리말이고 어디가 본문인지 알아요.
+
+```html
+<header>머리말, 로고, 메뉴</header>
+<nav>이동 링크 모음</nav>
+<main>
+  <section>주제로 묶은 구역</section>
+  <article>떼어 내도 말이 되는 글 한 편</article>
+</main>
+<footer>꼬리말, 저작권</footer>
+```
+
+<Figure label="profile.html의 구역">
+  <Layers
+    layers={[
+      [{ title: "header", note: "`h1` Portfolio와 `nav` 메뉴", tone: "blue" }],
+      [
+        { title: "section#about", note: "`main` 안: 인사말", tone: "rust" },
+        { title: "section#works", note: "`main` 안: `article` 프로젝트 목록", tone: "rust" },
+        { title: "section#contact", note: "`main` 안: `address` 연락처", tone: "rust" },
+      ],
+      [{ title: "footer", note: "`small` 저작권 표시", tone: "blue" }],
+    ]}
+  />
+</Figure>
+
+> **따라 하기:** `profile.html`의 `div` 네 개를 위에서부터 `header`, `nav`, `main`, `footer`로 바꿔요(닫는 태그도). 새로고침해도 화면이 거의 그대로면 맞아요. 정답은 `answers/profile.html`이에요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### 화면은 같은데 왜 바꾸나
+
+- **검색엔진 최적화**: 검색 로봇이 어디가 본문인지 알아요.
+- **웹 접근성**: 화면 낭독기 사용자가 "본문으로", "메뉴로" 바로 건너뛰어요.
+- **소스코드 가독성**: 어디를 고쳐야 할지 이름만 보고 찾아요.
+
+정말 다른지 크롬이 보조 기기에 알려 주는 구역을 뽑아 봤어요. `div`로 짠 쪽은 구역 이름이 하나도 없고, 시맨틱 쪽은 네 개가 잡혀요.
+
+<Figure label="같은 화면, 다른 구역 정보">
+  <Boxes
+    row={[
+      { title: "div 네 개", note: "`profile.html`(고치기 전)", lines: ["구역 정보 없음"], tone: "red" },
+      { title: "시맨틱 네 개", note: "`answers/profile.html`", lines: ["`header`: banner(머리말)", "`nav`: navigation(이동)", "`main`: main(본문)", "`footer`: contentinfo(꼬리말)"], tone: "ok" },
+    ]}
+  />
+</Figure>
+
+### 태그 고르기
+
+| 태그 | 언제 |
+| --- | --- |
+| `header` | 페이지나 구역의 머리말 |
+| `nav` | 이동 링크 묶음 |
+| `main` | 이 페이지의 본문. 하나만 |
+| `section` | 제목이 붙는 주제 묶음 |
+| `article` | 따로 떼어도 말이 되는 글(게시글, 댓글, 상품) |
+| `address` | 연락처 |
+| `footer` | 꼬리말 |
+| `div` | 맞는 이름이 없을 때, 꾸미기용 묶음 |
+
+<Note title="수업 프로필에서 고칠 곳">
+
+- `nav`의 `소개`, `작업물`, `연락처`가 글자뿐이라 눌러도 안 움직여요. `<a href="#about">`처럼 링크로 감싸고, 연락처 `section`에도 `id="contact"`를 달아요.
+- 저작권 표시는 `copywrite`가 아니라 `copyright`예요. 기호 `&copy;`를 쓰면 짧아요.
+- `lang="en"`을 `ko`로 바꿔요.
+
+실습 파일은 고쳐 뒀어요.
+
+</Note>
+
+</details>
+
+## 8. 네임카드 고치기: 오류 없이 조용히 틀린 다섯 군데
+
+HTML은 틀려도 빨간 오류가 안 나요. 브라우저가 알아서 고쳐 그리기 때문에, **눌러 보고 보내 봐야** 틀린 줄 알아요. `challenge.html`에서 다섯 군데를 찾아 고쳐요.
+
+<Figure label="혼자 치기 5문제와 확인하는 법">
+  <Seq
+    steps={[
+      { title: "목록", body: "`li` 네 개를 알맞은 목록 태그로 감싸요. 왼쪽으로 쑥 들어가면 맞아요." },
+      { title: "라벨", body: "라벨 네 개와 칸을 짝지어요. 글자를 누르면 그 칸이 선택되면 맞아요." },
+      { title: "form", body: "지금 페이지(`#`)로 POST로 보내요. **남기기**를 눌러도 다른 페이지로 안 넘어가면 맞아요." },
+      { title: "전송", body: "첫인상도 전송되게 해요. 잠깐 `get`으로 바꿔 보내면 주소에 `firstImpression=`이 보이면 맞아요." },
+      { title: "마무리", body: "`footer` 자리, `lang`, `title`을 고쳐요. 탭 이름이 바뀌고 꼬리말이 `c` 대신 저작권 기호로 시작하면 맞아요." },
+    ]}
+  />
+</Figure>
+
+> **따라 하기:** `open challenge.html`로 열고 문제 주석을 따라 고쳐요. 다 고친 뒤 `answers/challenge.html`과 비교해요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### 새로 나온 것
+
+```html
+<fieldset>
+  <legend>방명록 남기기</legend>
+  <input list="impressions" name="firstImpression" />
+  <datalist id="impressions">
+    <option value="밝아요"></option>
+    <option value="차분해요"></option>
+  </datalist>
+  <button type="reset">지우기</button>
+</fieldset>
+```
+
+- `fieldset`은 칸들을 테두리로 묶고 `legend`가 그 제목이에요.
+- `datalist`는 추천 목록이에요. `input`의 `list`와 `datalist`의 `id`를 맞춰요. `select`와 달리 목록에 없는 글자도 적을 수 있어요.
+- `button type="reset"`은 칸을 처음 값으로 되돌려요.
+- `<a href="#hobby">`는 같은 페이지의 `id="hobby"`로 이동해요. 주소 끝에 `#hobby`가 붙어요.
+
+### 정답과 이유
+
+1\. `ul`로 감싸요. `li`의 부모가 `section`이면 화면에는 점이 나오지만 왼쪽 들여쓰기가 없어요(8px, 고치면 48px).
+
+2\. `for`는 **`id`** 를 가리켜요. 수업 코드는 닉네임 칸에 `id`가 없고, 체크박스 라벨은 `id`(`chk1`)가 아니라 `name`(`chkbox`)을 가리켰어요. 네 라벨 모두 눌러도 반응이 없었어요.
+
+```html
+<label for="nickname">닉네임</label><br />
+<input type="text" id="nickname" name="nickname" />
+```
+
+3\. `action="post"`는 "post라는 페이지로 보내라"예요. 방법은 `method`에 적어요. `method`가 없으면 GET이라, 크롬에서 보내면 없는 페이지로 넘어가요.
+
+```text
+GET post?nickname=kim&message=hi&together=yes
+```
+
+4\. 위 줄에 첫인상이 없어요. 칸에 `name`이 없기 때문이에요. `name="firstImpression"`을 달고 다시 보내면 네 칸의 값이 다 가요.
+
+```text
+POST challenge.html
+nickname=kim&firstImpression=%EB%B0%9D%EC%95%84%EC%9A%94
+&message=hi&together=yes
+```
+
+5\. `footer`는 `</body>` **앞**이에요. 밖에 적어도 크롬이 `body` 안으로 옮겨 그려서 티가 안 나요. `lang="ko"`, `title`은 페이지 이름으로 고쳐요.
+
+### 수업 네임카드에서 더 다듬을 것
+
+- `img src=""`는 빈 사진이에요. 실제 경로를 넣거나 지워요.
+- `datalist`의 세 값이 모두 `좋았다`예요. 서로 다른 값을 넣어야 고를 것이 생겨요.
+- 문단을 나누려고 쓴 `<br /><br />`은 `<p>`를 나눠 쓰는 것으로 바꿔요.
+- `textarea`의 `name="textarea"`는 태그 이름이라 뜻이 없어요. `message`처럼 내용으로 지어요.
+
+### 한 번에 검사하기
+
+눈으로 찾기 어려우면 검사 도구를 써요. Node.js가 있으면 폴더에서 이렇게 돌려요. 수업 `challenge.html`에서 `li` 10건, 빈 `src` 2건, `footer`를 `body` 밖에 적은 것(2건)을 찾아 줬어요.
+
+```bash
+npx html-validate challenge.html
+```
+
+`void-style`은 글자 모양 취향을 묻는 규칙이라 나와도 넘겨도 돼요. `for`가 엉뚱한 글자를 가리키는 것은 이 도구가 못 찾았어요. 그래서 라벨은 직접 눌러 봐야 해요.
+
+</details>
+
+## 오늘 꼭 기억할 주의점
+
+- 사람이 보는 것은 `body`, 브라우저에게 주는 정보는 `head`예요. `lang`과 `title`은 뼈대를 만들자마자 고쳐요.
+- 태그는 크기가 아니라 뜻으로 골라요. 크기와 색은 CSS가 맡아요.
+- `p` 안에 `ol`, `h2`, `form`을 넣으면 `p`가 먼저 닫혀요.
+- 표는 `tr`(줄)을 먼저, 그 안에 `td`(칸)예요.
+- `label`의 `for`는 `id`, 서버로 가는 이름은 `name`이에요.
+- `name`이 없는 칸은 전송되지 않아요. 라디오는 `name`이 같아야 하나만 골라져요.
+- `action`은 보낼 곳, `method`는 보내는 방법이에요. 비밀번호는 GET으로 보내지 않아요.
+- HTML은 틀려도 오류가 안 나요. 눌러 보고, 보내 보고, **Elements** 탭을 봐요.
