@@ -4,6 +4,7 @@ import { SiteNav } from "@/components/site-nav";
 import { PrintMode } from "@/components/print-mode";
 import { ScrollToTop } from "@/components/scroll-to-top";
 import { OfflineRuntime } from "@/components/offline/offline-runtime";
+import "./font-fallback.css";
 import "./globals.css";
 
 // D-15: 비밀이 아닌 값 — 환경변수가 없어도 빌드가 성공해야 한다.

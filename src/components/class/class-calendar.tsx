@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
+import { IntentLink } from "@/components/intent-link";
 import { monthGrid, weekdayIndex } from "@/lib/class-logic";
 
 // 수업 달력(2026-10-27, 설계 3.7). 서버 컴포넌트(표시 전용). 왼쪽은 그 달의 숫자 요약,
@@ -149,7 +150,7 @@ export function ClassCalendar({
               );
             }
             return (
-              <Link
+              <IntentLink
                 key={cell.date}
                 href={day.href}
                 aria-label={`${isToday ? "오늘, " : ""}${mon}월 ${dayNumber}일 ${day.session}회차 ${day.title}${day.graduated ? ", 간격 복습 마침" : ""}`}
@@ -166,7 +167,7 @@ export function ClassCalendar({
                   <span className="text-label font-bold text-accent dark:text-accent-dark">{day.session}회차</span>
                   <span className="text-label font-semibold">{day.title}</span>
                 </span>
-              </Link>
+              </IntentLink>
             );
           })}
         </div>

@@ -1,7 +1,7 @@
 import 'server-only';
 import { getUserDb } from '@/lib/supabase/db';
 import { getCurrentUserId, requireCurrentUserId } from '@/lib/current-user';
-import type { TilPost, TilTemplate, TilStatus, TilSeries } from './types';
+import type { TilPost, TilPostSummary, TilTemplate, TilStatus, TilSeries } from './types';
 
 // TIL은 계정별 저장이다 — 모든 조회/쓰기를 현재 로그인 사용자의 user_id로 좁힌다.
 // 비로그인 조회는 빈 결과로 성공을 반환한다(로그인해야 자기 글이 보인다).
@@ -11,19 +11,20 @@ import type { TilPost, TilTemplate, TilStatus, TilSeries } from './types';
 export type TilRead<T> = { ok: true; data: T } | { ok: false; error: string };
 export type TilWrite<T> = { ok: true; data: T } | { ok: false; error: string };
 
-const POST_COLUMNS =
-  'id, slug, template, title, summary, body_md, body_code, self_check, understanding, blocked_points, tags, series_id, cover_image_url, status, published_at, created_at, updated_at';
+// 목록(카드, 초고함, 태그, 시리즈)은 본문을 쓰지 않는다. 26편의 본문과 컴파일된 코드는 약 4MB라
+// 목록에서는 이 열만 읽고, 글 한 편을 열 때만 본문을 더 읽는다(2026-12-01 성능 개선).
+const SUMMARY_COLUMNS =
+  'id, slug, template, title, summary, self_check, understanding, blocked_points, tags, series_id, cover_image_url, status, published_at, created_at, updated_at' as const;
+const POST_COLUMNS = `${SUMMARY_COLUMNS}, body_md, body_code` as const;
 
 // snake_case DB 행 → camelCase 앱 타입. 컬럼 이름은 Task 1 마이그레이션과 일치.
-function rowToPost(row: Record<string, unknown>): TilPost {
+function rowToSummary(row: Record<string, unknown>): TilPostSummary {
   return {
     id: row.id as string,
     slug: row.slug as string,
     template: row.template as TilTemplate,
     title: row.title as string,
     summary: (row.summary as string) ?? null,
-    bodyMd: (row.body_md as string) ?? '',
-    bodyCode: (row.body_code as string) ?? '',
     selfCheck: (row.self_check as string) ?? null,
     understanding: (row.understanding as number) ?? null,
     blockedPoints: (row.blocked_points as string) ?? null,
@@ -37,19 +38,27 @@ function rowToPost(row: Record<string, unknown>): TilPost {
   };
 }
 
-export async function listPublishedPosts(): Promise<TilRead<TilPost[]>> {
+function rowToPost(row: Record<string, unknown>): TilPost {
+  return {
+    ...rowToSummary(row),
+    bodyMd: (row.body_md as string) ?? '',
+    bodyCode: (row.body_code as string) ?? '',
+  };
+}
+
+export async function listPublishedPosts(): Promise<TilRead<TilPostSummary[]>> {
   const userId = await getCurrentUserId();
   if (!userId) return { ok: true, data: [] };
 
   const db = await getUserDb();
   const { data, error } = await db
     .from('til_post')
-    .select(POST_COLUMNS)
+    .select(SUMMARY_COLUMNS)
     .eq('user_id', userId)
     .eq('status', 'published')
     .order('published_at', { ascending: false });
   if (error) return { ok: false, error: error.message };
-  return { ok: true, data: (data ?? []).map(rowToPost) };
+  return { ok: true, data: (data ?? []).map(rowToSummary) };
 }
 
 export async function getPublishedPostBySlug(slug: string): Promise<TilRead<TilPost | null>> {
@@ -83,35 +92,35 @@ export async function getPostBySlugAnyStatus(slug: string): Promise<TilRead<TilP
   return { ok: true, data: data ? rowToPost(data) : null };
 }
 
-export async function listDraftPosts(): Promise<TilRead<TilPost[]>> {
+export async function listDraftPosts(): Promise<TilRead<TilPostSummary[]>> {
   const userId = await getCurrentUserId();
   if (!userId) return { ok: true, data: [] };
 
   const db = await getUserDb();
   const { data, error } = await db
     .from('til_post')
-    .select(POST_COLUMNS)
+    .select(SUMMARY_COLUMNS)
     .eq('user_id', userId)
     .eq('status', 'draft')
     .order('updated_at', { ascending: false });
   if (error) return { ok: false, error: error.message };
-  return { ok: true, data: (data ?? []).map(rowToPost) };
+  return { ok: true, data: (data ?? []).map(rowToSummary) };
 }
 
-export async function listPublishedByTag(tag: string): Promise<TilRead<TilPost[]>> {
+export async function listPublishedByTag(tag: string): Promise<TilRead<TilPostSummary[]>> {
   const userId = await getCurrentUserId();
   if (!userId) return { ok: true, data: [] };
 
   const db = await getUserDb();
   const { data, error } = await db
     .from('til_post')
-    .select(POST_COLUMNS)
+    .select(SUMMARY_COLUMNS)
     .eq('user_id', userId)
     .eq('status', 'published')
     .contains('tags', [tag])
     .order('published_at', { ascending: false });
   if (error) return { ok: false, error: error.message };
-  return { ok: true, data: (data ?? []).map(rowToPost) };
+  return { ok: true, data: (data ?? []).map(rowToSummary) };
 }
 
 // upsert용 DB 행(snake_case). Server Action이 컴파일·검증을 끝낸 뒤 부른다.
@@ -247,20 +256,20 @@ export async function getSeriesBySlug(slug: string): Promise<TilRead<TilSeries |
   return { ok: true, data: data ? rowToSeries(data) : null };
 }
 
-export async function listPublishedBySeries(seriesId: string): Promise<TilRead<TilPost[]>> {
+export async function listPublishedBySeries(seriesId: string): Promise<TilRead<TilPostSummary[]>> {
   const userId = await getCurrentUserId();
   if (!userId) return { ok: true, data: [] };
 
   const db = await getUserDb();
   const { data, error } = await db
     .from('til_post')
-    .select(POST_COLUMNS)
+    .select(SUMMARY_COLUMNS)
     .eq('user_id', userId)
     .eq('status', 'published')
     .eq('series_id', seriesId)
     .order('published_at', { ascending: true });
   if (error) return { ok: false, error: error.message };
-  return { ok: true, data: (data ?? []).map(rowToPost) };
+  return { ok: true, data: (data ?? []).map(rowToSummary) };
 }
 
 export async function createSeries(title: string, slug: string): Promise<TilWrite<{ id: string }>> {

@@ -60,7 +60,12 @@ export default async function StepPage(props: PageProps<"/step/[stepId]">) {
               key={module.id}
               module={module}
               stepId={step.id}
-              lessons={getLessonsByModule(module.id)}
+              lessons={getLessonsByModule(module.id).map(({ slug, title, depth, estimatedMinutes }) => ({
+                slug,
+                title,
+                depth,
+                estimatedMinutes,
+              }))}
               defaultOpen={index === 0}
             />
           ))}

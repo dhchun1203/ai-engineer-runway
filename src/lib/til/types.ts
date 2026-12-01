@@ -22,6 +22,9 @@ export type TilPost = {
   updatedAt: string;
 };
 
+// 목록용 글. 본문(원문, 컴파일된 코드)이 없다. 본문은 편당 100KB가 넘어 목록 조회에 싣지 않는다.
+export type TilPostSummary = Omit<TilPost, 'bodyMd' | 'bodyCode'>;
+
 // 에디터 → Server Action이 넘기는 입력(컴파일 전, id는 수정 시에만).
 export type TilPostInput = {
   id?: string;

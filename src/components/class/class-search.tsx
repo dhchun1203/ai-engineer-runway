@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { IntentLink } from "@/components/intent-link";
 import { matchesQuery } from "@/lib/class-logic";
 import type { ClassSearchDoc } from "@/content/class-derived";
 import { ClassSearchField } from "@/components/class/class-search-field";
@@ -42,7 +42,7 @@ export function ClassSearch({ docs, children }: { docs: ClassSearchDoc[]; childr
           <ul className="flex flex-col gap-3">
             {found.map((doc) => (
               <li key={doc.slug}>
-                <Link href={doc.href} className="card-interactive panel flex flex-col gap-2 p-5">
+                <IntentLink href={doc.href} className="card-interactive panel flex flex-col gap-2 p-5">
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="chip text-label font-bold">{doc.session}회차</span>
                     <span className="text-label font-normal text-badge-neutral-text dark:text-badge-neutral-text-dark">
@@ -57,7 +57,7 @@ export function ClassSearch({ docs, children }: { docs: ClassSearchDoc[]; childr
                     레슨 읽기
                     <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                   </span>
-                </Link>
+                </IntentLink>
               </li>
             ))}
           </ul>

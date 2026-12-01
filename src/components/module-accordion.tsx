@@ -20,7 +20,12 @@ import { useProgress } from "@/components/progress-provider";
 // Velite 콘텐츠 매니페스트 모듈을 직접 import하지 않는다 — 타입은
 // getLessonBySlug의 반환 타입에서 파생한다(today-lesson-card.tsx/progress.ts와
 // 같은 경계).
-type Lesson = NonNullable<ReturnType<typeof getLessonBySlug>>;
+// 클라이언트 컴포넌트라 넘긴 값이 그대로 HTML에 실린다. 목록에 쓰는 네 값만 받는다
+// (레슨 전체를 넘기면 컴파일된 본문까지 실려 /step 한 장이 1MB 안팎이 된다).
+export type AccordionLesson = Pick<
+  NonNullable<ReturnType<typeof getLessonBySlug>>,
+  "slug" | "title" | "depth" | "estimatedMinutes"
+>;
 
 // 아코디언 헤더 배경에 그 모듈이 속한 Step의 상징 색을 쓴다 (D-04).
 // 모듈 헤더는 "한 단계 눌린 면"(surface-2)에 Step 색 왼쪽 굵은 선으로 소속을
@@ -40,7 +45,7 @@ export function ModuleAccordion({
 }: {
   module: Module;
   stepId: StepId;
-  lessons: Lesson[];
+  lessons: AccordionLesson[];
   defaultOpen?: boolean;
 }) {
   const { status, data } = useProgress();

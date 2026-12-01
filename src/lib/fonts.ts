@@ -16,6 +16,13 @@ export const pretendard = localFont({
   variable: "--font-pretendard",
   weight: "45 920", // variable font axis range, not 9 discrete static files
   display: "swap",
+  // 2026-12-01: preload 끔. 450KB라 미리받기를 켜면 화면 그리기에 꼭 필요한 CSS와 회선을 나눠 써서
+  // 첫 표시가 늦어진다(느린 회선에서 약 100ms). 대신 글꼴이 오기 전에 보이는 대체 글꼴의 폭과
+  // 높이를 Pretendard에 맞춰(app/font-fallback.css) 바뀌는 순간 화면이 밀리지 않게 한다. next/font의
+  // 자동 대체 글꼴(Arial)은 라틴만 맞추고 굵은 글자의 폭이 크게 달라 끈다.
+  preload: false,
+  adjustFontFallback: false,
+  fallback: ["Pretendard Fallback Apple"],
 });
 
 // 본문 라틴 — Tiempos와 같은 계열의 뉴스 세리프. opsz(광학 크기)·wght 두 축을 가진

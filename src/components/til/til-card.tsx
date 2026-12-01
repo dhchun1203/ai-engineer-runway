@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import type { TilPost } from '@/lib/til/types';
+import type { TilPostSummary } from '@/lib/til/types';
 
-export function TilCard({ post }: { post: TilPost }) {
+export function TilCard({ post }: { post: TilPostSummary }) {
   return (
     <Link href={`/til/${post.slug}`} className="card-interactive panel flex h-full flex-col gap-2 p-4 sm:p-5">
       {post.coverImageUrl ? (
