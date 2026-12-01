@@ -113,6 +113,7 @@ async function main() {
     queuedNote,
     overlayProgress,
     extractStaticAssetPaths,
+    extractCssAssetPaths,
     classifyOfflinePath,
     NOTE_KEY_PREFIX,
     parseNoteKey,
@@ -281,6 +282,19 @@ async function main() {
 
   runCase('extractStaticAssetPaths: HTML, RSC, CSS에서 같은 출처 정적 파일만', () => {
     assert.deepEqual([...extractStaticAssetPaths(ASSET_SAMPLE)].sort(), ASSET_EXPECTED);
+  });
+
+  runCase('extractCssAssetPaths: CSS 위치 기준 주소를 절대 주소로', () => {
+    const css =
+      '@font-face{src:url(../media/Pretendard-s.abc.woff2)format("woff2")}' +
+      '@font-face{src:url("../media/b.woff2?dpl=dpl_1")}' +
+      '.x{background:url(/_next/static/media/c.png)}.y{background:url(data:image/png;base64,AA)}' +
+      '.z{background:url(../../../evil.png)}.w{src:local("Arial")}';
+    assert.deepEqual([...extractCssAssetPaths(css, '/_next/static/chunks/app.css?dpl=dpl_1')].sort(), [
+      '/_next/static/media/Pretendard-s.abc.woff2',
+      '/_next/static/media/b.woff2?dpl=dpl_1',
+      '/_next/static/media/c.png',
+    ]);
   });
 
   runCase('classifyOfflinePath 표', () => {

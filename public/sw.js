@@ -108,12 +108,31 @@ async function precacheOfflinePage() {
     extractAssetPaths(html).map(async (assetPath) => {
       try {
         const asset = await fetch(assetPath, { credentials: "same-origin" });
-        if (asset.ok && !asset.redirected) await cache.put(absolute(assetPath), asset);
+        if (!asset.ok || asset.redirected) return;
+        const css = assetPath.split("?")[0].endsWith(".css") ? await asset.clone().text() : null;
+        await cache.put(absolute(assetPath), asset);
+        if (css !== null) await precacheUiFont(cache, css, assetPath);
       } catch (error) {
         // 받지 못한 파일은 다음 온라인 방문 때 캐시 먼저 규칙이 채운다.
       }
     }),
   );
+}
+
+// 화면 글꼴(Pretendard)은 미리받기를 꺼서 HTML에 주소가 없다(2026-12-01). 오프라인 목차가 기기 기본
+// 글꼴로 나오지 않게 CSS에서 주소를 찾아 함께 담는다. 본문 글꼴은 커서 레슨을 열 때 담긴다.
+function uiFontPath(css, cssPath) {
+  const match = css.match(/url\(\s*["']?([^"'()\s]*Pretendard[^"'()\s]*)/);
+  if (!match) return null;
+  const url = new URL(match[1], absolute(cssPath));
+  return url.origin === self.location.origin ? url.pathname + url.search : null;
+}
+
+async function precacheUiFont(cache, css, cssPath) {
+  const path = uiFontPath(css, cssPath);
+  if (path === null) return;
+  const font = await fetch(path, { credentials: "same-origin" });
+  if (font.ok && !font.redirected) await cache.put(absolute(path), font);
 }
 
 self.addEventListener("install", (event) => {

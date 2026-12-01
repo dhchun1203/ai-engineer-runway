@@ -24,6 +24,7 @@ import { fetchAuthState } from "./auth";
 import { clearCopies, saveNoteCopy, saveProgressCopy } from "./snapshots";
 import {
   classifyOfflinePath,
+  extractCssAssetPaths,
   extractStaticAssetPaths,
   snapshotSourceFor,
   type OfflineManifest,
@@ -253,7 +254,7 @@ async function saveUrls(
     await runPool(batch, async (assetPath) => {
       const css = await saveAsset(target, assetPath, counters);
       if (css !== null) {
-        for (const nested of extractStaticAssetPaths(css)) {
+        for (const nested of extractCssAssetPaths(css, assetPath)) {
           if (seen.has(nested)) continue;
           seen.add(nested);
           pending.push(nested);

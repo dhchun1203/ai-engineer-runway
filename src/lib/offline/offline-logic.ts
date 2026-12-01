@@ -174,6 +174,21 @@ export function extractStaticAssetPaths(text: string): string[] {
   return [...found];
 }
 
+// CSS 안의 파일 주소. 빌드된 CSS는 글꼴을 url(../media/이름.woff2)처럼 자기 위치 기준으로 적는다.
+// 그래서 CSS 파일의 주소를 기준으로 풀어야 /_next/static/media/... 를 얻는다. 글꼴 미리받기(preload)를
+// 끈 글꼴은 HTML에 주소가 없어 여기서만 찾을 수 있다(2026-12-01).
+const CSS_RELATIVE_URL_PATTERN = /url\(\s*["']?(\.{1,2}\/[^"'()\s#]+)/g;
+
+export function extractCssAssetPaths(css: string, cssPath: string): string[] {
+  const found = new Set(extractStaticAssetPaths(css));
+  for (const match of css.matchAll(CSS_RELATIVE_URL_PATTERN)) {
+    const url = new URL(match[1], new URL(cssPath, "http://offline.invalid"));
+    const assetPath = url.pathname + url.search;
+    if (url.pathname.startsWith("/_next/static/") && hasFileName(assetPath)) found.add(assetPath);
+  }
+  return [...found];
+}
+
 // ---------------------------------------------------------------------------
 // 문서 경로 분류(설계 2절, 3.1). content = 오프라인에서도 읽는 콘텐츠(저장 대상),
 // personal = 사용자별로 서버가 그리는 화면(오프라인이면 목차로 대신), bypass = 로그인 관련과
