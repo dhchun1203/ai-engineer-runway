@@ -163,16 +163,7 @@ plt.show()
 - 학습률을 0.001로 줄이면 1000 epoch 뒤에도 기울기 13.53, 절편 22.17, MSE 33.13. 걸음 크기와 걸음 수를 함께 정해야 한다
 - 상관계수: 공부 시간 0.93, 문제 풀이 0.93, 수면 0.29. 공부 시간과 문제 풀이끼리도 0.85라 비슷한 정보다
 
-## 5. 헷갈린 점, 고친 점
-
-- `X = df["hours"]`(한 겹)로 학습하면 `ValueError: Expected a 2-dimensional container but got <class 'pandas.Series'> instead.` 입력은 꼭 `df[["hours"]]`
-- 수업 노트에 "6시간 학습 96점"이라고 적었는데 `10 × 6 + 35 = 95`가 맞다
-- 손실 그래프 가로축은 epoch인데 수업 코드는 `xlabel("Loss")`였다. `label`을 줬으면 `legend()`도 불러야 범례가 나온다
-- 히트맵을 그리면 `UserWarning: Glyph 8722 (\N{MINUS SIGN}) missing from font(s) AppleGothic.` 색 막대의 음수 눈금에 쓰는 마이너스 기호가 AppleGothic에 없어서다. `plt.rcParams["axes.unicode_minus"] = False`로 해결
-- `max_iter=1000`은 `fit()`이 최대 몇 바퀴 돌지 정하는 값이다. `partial_fit`은 부를 때마다 한 바퀴만 돈다. 같은 설정으로 `sgd.fit(X, y)`를 부르면 427바퀴째에 스스로 멈추고 10.31, 34.04가 나온다
-- 학습 칸을 두 번 실행하면 이어서 배워 숫자가 달라진다. 모델 만드는 칸부터 다시 실행
-
-## 6. 실행 예시
+## 5. 실행 예시
 
 ```txt
 기울기: 10.00
