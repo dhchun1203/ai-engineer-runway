@@ -198,11 +198,14 @@ export type OfflinePathKind = "content" | "personal" | "bypass";
 
 const CONTENT_EXACT = ["/curriculum", "/concepts", "/concepts/terms", "/articles", "/glossary", "/about", "/offline"];
 const CONTENT_PREFIXES = ["/lesson/", "/step/", "/basecamp/", "/class/", "/concepts/", "/roadmap/", "/articles/"];
+// 접두사는 콘텐츠지만 사용자별로 서버가 그리는 화면(풀이 기록이 담긴다).
+const PERSONAL_EXACT = ["/class/quiz"];
 const BYPASS_ROOTS = ["/login", "/signup", "/unlock", "/api", "/_next"];
 
 export function classifyOfflinePath(pathname: string): OfflinePathKind {
   const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
   if (BYPASS_ROOTS.some((root) => path === root || path.startsWith(`${root}/`))) return "bypass";
+  if (PERSONAL_EXACT.includes(path)) return "personal";
   if (CONTENT_EXACT.includes(path)) return "content";
   if (CONTENT_PREFIXES.some((prefix) => path.startsWith(prefix))) return "content";
   return "personal";
