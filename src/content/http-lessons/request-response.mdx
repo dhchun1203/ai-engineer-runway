@@ -54,6 +54,8 @@ FastAPI에서는 함수 위에 붙이는 표시가 곧 메서드예요. `@app.ge
 
 <RequestBuilder />
 
+GET으로 바꾸면 서버가 `405 Method Not Allowed`로 답해요. 카페 API는 `/signup`을 `@app.post`로만 열어 뒀거든요. 주소는 있는데 그 메서드로는 받지 않는다는 뜻이에요.
+
 ```bash
 curl -v "http://127.0.0.1:8000/menus/1?size=L"
 ```
