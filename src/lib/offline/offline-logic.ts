@@ -196,8 +196,8 @@ export function extractCssAssetPaths(css: string, cssPath: string): string[] {
 
 export type OfflinePathKind = "content" | "personal" | "bypass";
 
-const CONTENT_EXACT = ["/curriculum", "/concepts", "/concepts/terms", "/articles", "/glossary", "/about", "/offline"];
-const CONTENT_PREFIXES = ["/lesson/", "/step/", "/basecamp/", "/class/", "/concepts/", "/roadmap/", "/articles/"];
+const CONTENT_EXACT = ["/curriculum", "/concepts", "/concepts/terms", "/http", "/articles", "/glossary", "/about", "/offline"];
+const CONTENT_PREFIXES = ["/lesson/", "/step/", "/basecamp/", "/class/", "/concepts/", "/http/", "/roadmap/", "/articles/"];
 // 접두사는 콘텐츠지만 사용자별로 서버가 그리는 화면(풀이 기록이 담긴다).
 const PERSONAL_EXACT = ["/class/quiz"];
 const BYPASS_ROOTS = ["/login", "/signup", "/unlock", "/api", "/_next"];

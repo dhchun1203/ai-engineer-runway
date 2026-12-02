@@ -371,6 +371,26 @@ export default defineConfig({
           readingMinutes: estimateBookMinutes(meta.content ?? ""),
         })),
     },
+    // 번외 "HTTP 뜯어보기"(httpLessons, 2026-12-02) — concepts와 같은 격리 자유 형식이다.
+    // 프론트엔드 수업(HTML, CSS, JavaScript) 뒤 fetch와 API 수업을 앞두고 HTTP만 압축했다.
+    // 진행률, 일정, 복습은 lessons 컬렉션만 읽으므로 여기는 어디에도 집계되지 않는다.
+    httpLessons: {
+      name: "HttpLesson",
+      pattern: "src/content/http-lessons/**/*.mdx",
+      schema: s
+        .object({
+          title: s.string(),
+          order: s.number(), // 묶음 안 순서(1..N)
+          summary: s.string(), // 목록 카드 한 줄
+          slug: s.slug("http-lessons"),
+          code: s.mdx(),
+        })
+        .transform((data, { meta }) => ({
+          ...data,
+          permalink: `/http/${data.slug}`,
+          readingMinutes: estimateBookMinutes(meta.content ?? ""),
+        })),
+    },
     // 취업 목표 트랙 "채널톡 AI Engineer 로드맵"의 별도 심화 레슨(roadmapLessons).
     // concepts와 같은 자유 형식 MDX이고, 정규 레슨의 6단 게이트·용어표·자가진단을
     // 타지 않는다. 다만 concepts(선행 개념 이해)와 목적이 다르다 — 여기는 채널톡이

@@ -1,0 +1,207 @@
+---
+title: "주소창에 URL을 치면 일어나는 일"
+order: 1
+summary: "엔터 한 번에 약 140ms. 그 안에서 주소를 가르고, DNS에 묻고, 선을 잇고, 암호를 맞춘 뒤에야 HTTP 편지 한 통이 오가요. 이 맥에서 잰 실제 시간으로 한 바퀴를 따라가요."
+slug: "url-round-trip"
+---
+
+주소창에 `https://example.com/`을 치고 엔터를 누르면 화면이 거의 바로 떠요. 그 짧은 사이에 브라우저와 서버는 네 번을 주고받아요.
+
+이 편은 그 한 바퀴를 단계별로 뜯어봐요. 시간은 모두 이 맥에서 `curl`로 직접 잰 값이에요. 다음 편부터 볼 요청, 응답, 상태 코드, `fetch`가 전부 이 한 바퀴의 마지막 단계 안에서 일어나요.
+
+## 1. 엔터 한 번에 140ms, 그 안에서 네 번 주고받는다
+
+HTTP 편지를 보내기 전에 준비가 세 단계 있어요. 상대의 숫자 주소를 알아내고(DNS), 선을 잇고(TCP), 엿듣지 못하게 암호를 맞춰요(TLS). 그다음에야 요청과 응답이 오가요.
+
+아래 재생기에서 **다음**을 눌러 한 단계씩 넘겨 보세요. 아래 막대에 단계별 시간이 쌓여요.
+
+<RoundTripPlayer />
+
+<Hint>
+`curl --http1.1`로 2026-12-02에 잰 값이에요: DNS 3ms, TCP 40ms, TLS 52ms, 요청을 보내고 첫 바이트가 올 때까지 45ms. 같은 주소를 다시 재면 몇 ms씩 달라져요.
+</Hint>
+
+준비에 든 시간(3 + 40 + 52 = 95ms)이 정작 HTTP(45ms)보다 두 배 넘게 길어요. 그래서 **같은 연결로 한 번 더**를 눌러 보면 47ms로 줄어요. 준비를 건너뛰기 때문이에요.
+
+## 2. 주소는 조각마다 맡은 일이 있다
+
+주소 한 줄은 브라우저에게 주는 작업 지시서예요. 어떤 방식으로(스킴), 어느 컴퓨터의(호스트), 몇 번 창구에서(포트), 무엇을(경로와 쿼리) 받아 올지가 다 들어 있어요.
+
+예시를 바꾸거나 직접 고쳐 보세요. 맨 아래에 이 주소로 실제 나가는 요청의 첫 부분이 보여요.
+
+<UrlAnatomy />
+
+세 가지를 짚어 보세요.
+
+- **포트는 보통 안 보여요.** `https`면 443, `http`면 80이 기본값이라 생략해요. 수업 API처럼 기본값이 아닌 8000번이면 주소에 `:8000`을 써야 해요.
+- **`#` 뒤는 서버로 안 가요.** 검색 주소의 `#top`은 요청 첫 줄에서 빠져요.
+- **한글은 바뀌어서 나가요.** 수업 API 주소의 `디저트`는 `%EB%94%94%EC%A0%80%ED%8A%B8`가 돼요. 주소에는 영문, 숫자, 몇몇 기호만 쓸 수 있어서 나머지는 이렇게 퍼센트 인코딩해요.
+
+## 3. DNS: 이름을 숫자 주소로 바꾼다
+
+컴퓨터끼리는 `example.com` 같은 이름이 아니라 `104.20.23.154` 같은 숫자 주소(IP)로 찾아가요. DNS는 이름을 숫자로 바꿔 주는 전화번호부예요.
+
+맥 터미널에서 직접 물어볼 수 있어요.
+
+```bash
+dig +noall +answer example.com A
+```
+
+```text
+example.com.		159	IN	A	104.20.23.154
+example.com.		159	IN	A	172.66.147.243
+```
+
+<Figure label="DNS 답 한 줄 읽기">
+  <Boxes
+    row={[
+      { title: "example.com.", note: "물어본 이름", tone: "blue" },
+      { title: "159", note: "이 답을 159초 동안 기억해도 된다", tone: "amber" },
+      { title: "A", note: "IPv4 주소라는 표시", tone: "neutral" },
+      { title: "104.20.23.154", note: "찾던 숫자 주소", tone: "rust" },
+    ]}
+  />
+</Figure>
+
+답이 두 줄인 건 같은 사이트를 여러 컴퓨터가 나눠 맡기 때문이에요. 브라우저는 그중 하나로 가요.
+
+159초 동안은 다시 묻지 않고 기억한 답을 써요. 재생기에서 DNS가 3ms로 아주 짧았던 것도 맥이 이미 답을 기억하고 있어서예요.
+
+<Hint>
+`127.0.0.1`이나 `localhost`는 DNS에 묻지 않아요. 둘 다 "내 컴퓨터 자신"을 뜻해서, FastAPI 수업에서 `http://127.0.0.1:8000`으로 접속할 때는 이 단계가 없어요.
+</Hint>
+
+## 4. TCP와 TLS: 말을 걸기 전에 선을 잇고 암호를 맞춘다
+
+숫자 주소를 알면 그 컴퓨터의 443번 창구와 선을 이어요. 이게 **TCP 연결**이에요. "연결해도 될까요?", "좋아요", "시작해요"를 주고받는 세 번의 악수라서 바다 건너 서버면 그만큼 시간이 들어요.
+
+`https`면 한 번 더 악수해요. **TLS**로 암호를 맞추고, 서버는 인증서로 자기가 진짜 `example.com`이라고 증명해요.
+
+<Figure label="말하기 전 준비 두 가지">
+  <Relay
+    legs={[
+      { fn: "TCP", desc: "선을 잇는다. 데이터가 빠짐없이, 순서대로 가게 해 준다", value: "40ms" },
+      { fn: "TLS", desc: "암호를 맞춘다. 인증서로 진짜 서버인지 확인한다", value: "52ms" },
+      { fn: "HTTP", desc: "이어진 선 위로 요청과 응답 글자가 오간다", value: "45ms" },
+    ]}
+  />
+</Figure>
+
+TLS가 없으면 오가는 글자를 중간에서 누구나 읽을 수 있어요. 자물쇠와 인증서 이야기는 6편에서 더 해요.
+
+## 5. 요청과 응답: 결국 글자로 된 편지 두 통이다
+
+준비가 끝나면 브라우저는 글자로 된 요청을 보내고, 서버는 글자로 된 응답을 돌려줘요. `curl -i`는 응답의 머리 부분까지 그대로 보여 줘요.
+
+```bash
+curl -i --http1.1 https://example.com/
+```
+
+```text
+HTTP/1.1 200 OK
+Date: Wed, 02 Dec 2026 08:17:15 GMT
+Content-Type: text/html; charset=utf-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+Server: cloudflare
+last-modified: Tue, 01 Dec 2026 18:03:11 GMT
+allow: GET, HEAD
+Accept-Ranges: bytes
+Age: 6
+cf-cache-status: HIT
+CF-RAY: a638e4e65925afdc-NRT
+alt-svc: h3=":443"; ma=86400
+
+<!doctype html><html lang=en><head><meta charset=utf-8>...
+```
+
+<Figure label="응답 편지의 생김새">
+  <Seq
+    steps={[
+      { title: "첫 줄", body: "`HTTP/1.1 200 OK`: 버전, 상태 코드, 짧은 말. 200은 \"잘 됐어요\"" },
+      { title: "헤더", body: "`이름: 값` 한 줄씩. `Content-Type`은 본문이 HTML이라는 라벨" },
+      { title: "빈 줄", body: "헤더가 끝났다는 표시" },
+      { title: "본문", body: "화면에 그릴 HTML 그 자체" },
+    ]}
+  />
+</Figure>
+
+헤더 한 줄 한 줄의 뜻과 요청 쪽 모양은 2편에서, `200` 같은 숫자는 3편에서 뜯어봐요.
+
+받은 HTML을 화면으로 그리는 일(파싱, 레이아웃, 페인트)은 브라우저 안의 일이에요. 그 과정은 정규 레슨 [브라우저 동작 원리와 UI 구현](/lesson/2-2-browser-and-ui)에 있어요.
+
+## 6. 두 번째부터는 빠르다: 이어 둔 선을 다시 쓴다
+
+응답 헤더의 `Connection: keep-alive`는 "선을 바로 끊지 말고 열어 두자"는 뜻이에요. 그래서 같은 서버에 또 요청하면 DNS, TCP, TLS를 건너뛰어요.
+
+<Figure label="같은 주소를 두 번 받았을 때 (curl로 연달아)">
+  <FanOut
+    call="curl https://example.com/ https://example.com/"
+    targets={[
+      { title: "첫 번째", result: "151ms", why: "DNS, TCP, TLS, HTTP를 다 거쳤다" },
+      { title: "두 번째", result: "52ms", why: "선이 열려 있어 HTTP만 했다" },
+      { title: "아낀 시간", result: "99ms", why: "준비 단계를 통째로 건너뛰었다" },
+    ]}
+  />
+</Figure>
+
+주소를 두 번 주면 `curl`이 한 선으로 연달아 받아요. 위 숫자는 이렇게 잰 첫 바이트까지의 시간(초)이에요. 재생기 값과 몇 ms씩 다른 건 잴 때마다 조금씩 달라서예요.
+
+```bash
+curl -s --http1.1 -o /dev/null -o /dev/null -w '%{time_starttransfer}\n' https://example.com/ https://example.com/
+```
+
+```text
+0.150833
+0.051541
+```
+
+이게 중요한 까닭은 페이지 하나가 요청 한 번으로 끝나지 않아서예요. HTML 안에 CSS, JavaScript, 그림 주소가 있으면 브라우저는 그 하나하나를 또 요청해요. 선을 다시 쓰지 않으면 매번 95ms씩 준비를 반복해야 해요.
+
+<Note title="HTTP/1.1 다음: HTTP/2와 HTTP/3" tone="info">
+
+이 편의 글자 모양은 읽기 쉬운 HTTP/1.1로 보여 줬어요. 그런데 `--http1.1` 없이 `curl`을 돌리면 `example.com`과는 **HTTP/2**로 이야기해요.
+
+HTTP/2는 선 하나 위에 여러 요청을 동시에 섞어 보내서, 앞 응답을 기다리느라 뒤 요청이 막히는 일을 줄여요. 응답의 `alt-svc: h3=":443"`은 "HTTP/3로도 와도 돼요"라는 안내예요. 어느 버전이든 **메서드, 헤더, 상태 코드, 본문이라는 뜻은 같아서** 이 묶음에서 배우는 내용은 그대로 통해요.
+
+</Note>
+
+## 7. 직접 해 보기: 크롬에서 한 바퀴 보기
+
+재생기의 단계를 크롬도 그대로 보여 줘요.
+
+1. 크롬에서 새 탭을 열고 `Cmd + Option + I`로 개발자 도구를 열어요.
+2. 위쪽 탭에서 **Network**를 골라요.
+3. 주소창에 `https://example.com/`을 넣고 엔터를 눌러요.
+4. 목록 첫 줄 `example.com`을 누르고 오른쪽의 **Timing** 탭을 열어요.
+
+<Figure label="재생기 단계와 크롬 Timing 탭의 이름">
+  <Boxes
+    row={[
+      { title: "DNS", note: "DNS Lookup", tone: "amber" },
+      { title: "TCP", note: "Initial connection", tone: "blue" },
+      { title: "TLS", note: "SSL", tone: "ok" },
+      { title: "HTTP", note: "Waiting for server response", tone: "rust" },
+    ]}
+  />
+</Figure>
+
+한 번 새로고침(`Cmd + R`)하면 DNS, Initial connection, SSL 막대가 사라지거나 아주 짧아져요. 6절에서 본 "이어 둔 선 다시 쓰기"예요.
+
+터미널에서는 `curl`에 시간을 찍게 하면 돼요.
+
+```bash
+curl -s --http1.1 -o /dev/null -w 'dns=%{time_namelookup} tcp=%{time_connect} tls=%{time_appconnect} ttfb=%{time_starttransfer}\n' https://example.com/
+```
+
+```text
+dns=0.002303 tcp=0.043494 tls=0.097417 ttfb=0.146057
+```
+
+숫자는 시작부터 그 단계가 **끝날 때까지** 쌓인 초예요. 그래서 단계별 시간은 앞 숫자를 빼서 구해요(TCP는 0.043 - 0.002 = 약 41ms).
+
+## 정리
+
+- 주소창의 한 줄은 **주소 풀기, DNS, TCP, TLS, HTTP** 순서로 처리돼요. 이 맥에서는 약 140ms였어요.
+- 준비 단계(95ms)가 HTTP(45ms)보다 길어서, 선을 **열어 두고 다시 쓰는 것**이 속도의 열쇠예요.
+- 결국 오가는 건 **글자로 된 요청과 응답**이에요. 다음 편에서 그 편지를 한 줄씩 뜯어봐요.

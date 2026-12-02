@@ -10,6 +10,7 @@ import { getBasecampLessonBySlug } from '@/content/basecamp-lesson-helpers';
 import { getClassLessonBySlug } from '@/content/class-lesson-helpers';
 import { getPracticeUnitBySlug } from '@/content/practice-helpers';
 import { getRoadmapLessonBySlug } from '@/content/roadmap-lesson-helpers';
+import { getHttpLessonBySlug } from '@/content/http-lesson-helpers';
 import { isRoadmapViewer } from './roadmap-access';
 import { guides } from '#site/content';
 
@@ -21,6 +22,8 @@ export async function isBookmarkablePage(key: string): Promise<boolean> {
   const slug = key.slice(sep + 1);
   if (kind === 'basecamp') return Boolean(getBasecampLessonBySlug(slug));
   if (kind === 'class') return Boolean(getClassLessonBySlug(slug));
+  // 번외 HTTP 뜯어보기(/http/<slug>).
+  if (kind === 'http') return Boolean(getHttpLessonBySlug(slug));
   if (kind === 'practice') return Boolean(getPracticeUnitBySlug(slug));
   // 수업 실습 안내(/class/mac-setup, /class/cafe-mini-project 등, guide-reader.tsx).
   if (kind === 'guide') return guides.some((g) => g.slug === slug);

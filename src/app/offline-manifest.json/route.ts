@@ -10,6 +10,7 @@ import { getOrderedLessons, getStep } from "@/content/curriculum-helpers";
 import { getOrderedBasecampLessons } from "@/content/basecamp-lesson-helpers";
 import { getOrderedClassLessons } from "@/content/class-lesson-helpers";
 import { getOrderedConcepts } from "@/content/concept-helpers";
+import { getOrderedHttpLessons } from "@/content/http-lesson-helpers";
 import { getSortedTerms } from "@/content/term-helpers";
 import { getOrderedRoadmapLessons } from "@/content/roadmap-lesson-helpers";
 import { getSortedArticles } from "@/content/article-helpers";
@@ -73,6 +74,13 @@ export async function GET() {
           ...getOrderedConcepts().map((concept) => item(`/concepts/${seg(concept.slug)}`, concept.title)),
           item("/concepts/terms", "용어 사전"),
           ...getSortedTerms().map((term) => item(`/concepts/terms/${seg(term.id)}`, term.title)),
+        ],
+      },
+      {
+        label: "HTTP 뜯어보기",
+        items: [
+          item("/http", "HTTP 뜯어보기 목차"),
+          ...getOrderedHttpLessons().map((lesson) => item(`/http/${seg(lesson.slug)}`, lesson.title)),
         ],
       },
       ...roadmapGroup,
