@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SpotIllustration } from "@/components/illustrations/spot-illustration";
 import { getOrderedHttpLessons } from "@/content/http-lesson-helpers";
+import { HttpTitle } from "@/components/http/http-title";
 
 export const metadata: Metadata = {
   title: "HTTP 뜯어보기",
@@ -39,9 +40,9 @@ export default function HttpIndexPage() {
                 <span className="shrink-0 text-label font-semibold text-badge-neutral-text dark:text-badge-neutral-text-dark">
                   {String(index + 1).padStart(2, "0")}
                 </span>
-                <h2 className="min-w-0 break-keep text-heading font-extrabold">{lesson.title}</h2>
+                <h2 className="min-w-0 break-keep text-heading font-extrabold"><HttpTitle title={lesson.title} /></h2>
               </div>
-              <p className="break-keep text-body font-normal leading-relaxed">{lesson.summary}</p>
+              <p className="break-keep text-body font-normal leading-relaxed"><HttpTitle title={lesson.summary} /></p>
               <span className="mt-auto text-label font-normal text-badge-neutral-text dark:text-badge-neutral-text-dark">
                 약 {lesson.readingMinutes}분 읽기
               </span>

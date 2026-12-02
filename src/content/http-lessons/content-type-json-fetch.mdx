@@ -1,0 +1,205 @@
+---
+title: "`Content-Type`, JSON, `fetch`"
+order: 4
+summary: "`Content-Type`은 본문 상자에 붙이는 품목 라벨이에요. 라벨 없이 JSON을 보내면 FastAPI가 422로 돌려보내는 장면, 그리고 404에도 에러를 던지지 않는 `fetch`를 Node로 직접 돌려 본 출력으로 뜯어봐요."
+slug: "content-type-json-fetch"
+---
+
+곧 수업에서 JavaScript `fetch`로 API를 불러요. 그때 가장 자주 막히는 곳이 두 군데예요. 보낼 때는 **라벨(`Content-Type`)**, 받을 때는 **`fetch`가 두 번 기다린다는 것**이에요.
+
+이 편의 출력은 2편의 카페 API에 curl과 Node.js v26.14.0의 `fetch`로 직접 보내서 받은 원문이에요.
+
+## 1. `Content-Type`은 상자에 붙인 품목 라벨이다
+
+본문은 그냥 바이트예요. 서버는 상자를 열기 전에 라벨부터 보고 "어떻게 읽을지" 정해요. 같은 `{"menu_id": 2, "qty": 1}`이라도 라벨이 다르면 결과가 달라요.
+
+라벨을 바꿔 보내 보세요. 실제로 나간 요청과 서버의 답이 나와요.
+
+<LabelSwitch />
+
+`curl -d`는 라벨을 따로 안 주면 폼 라벨(`application/x-www-form-urlencoded`)을 붙여요. FastAPI는 그 라벨을 보고 본문을 JSON으로 읽지 않아서, 주문 정보를 꺼내지 못하고 422를 돌려줘요.
+
+```text
+HTTP/1.1 422 Unprocessable Content
+server: uvicorn
+content-length: 175
+content-type: application/json
+
+{"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from","input":"{\"menu_id\": 2, \"qty\": 1}"}]}
+```
+
+`input`에 보낸 JSON이 **글자 한 덩어리**로 들어 있는 게 보여요. 서버 눈에는 객체가 아니라 그냥 문자열이었다는 뜻이에요. `-H 'Content-Type: application/json'`을 붙이면 같은 본문이 `201 Created`로 들어가요.
+
+## 2. JSON은 글자로 적은 객체다
+
+JavaScript 객체는 내 컴퓨터 메모리 안에만 있어요. 선으로 보내려면 글자로 바꿔야 하고, 그 약속된 글자 모양이 **JSON**이에요.
+
+<JsonRoundTrip />
+
+```js
+const order = { menu_id: 2, qty: 1 };
+// 객체를 JSON 글자로
+const text = JSON.stringify(order);
+console.log(text);
+// JSON 글자를 다시 객체로
+const back = JSON.parse(text);
+console.log(back.qty);
+```
+
+```text
+{"menu_id":2,"qty":1}
+1
+```
+
+JSON은 JavaScript 객체 쓰는 법과 닮았지만 더 엄격해요. 이름은 반드시 큰따옴표로 감싸요. 작은따옴표로 쓴 `{'menu_id': 2}`를 JSON 라벨로 보내면 FastAPI가 이렇게 답해요.
+
+```text
+{"detail":[{"type":"json_invalid","loc":["body",1],"msg":"JSON decode error","input":{},"ctx":{"error":"Expecting property name enclosed in double quotes"}}]}
+```
+
+그래서 직접 손으로 쓰지 말고 `JSON.stringify`에게 맡겨요.
+
+## 3. `fetch`는 두 번 기다린다: 머리 먼저, 본문 나중
+
+`fetch`는 응답의 **첫 줄과 헤더가 도착하면** 바로 끝나요. 본문은 그다음에 `response.json()`으로 따로 기다려 꺼내요. 그래서 `await`가 두 번 나와요.
+
+아래에서 한 줄씩 실행해 보세요. 각 줄에서 무엇이 도착했고 변수에 무엇이 들었는지 보여요.
+
+<FetchStepper />
+
+```js
+const BASE = "http://127.0.0.1:8000";
+
+// 첫 번째 기다림: 첫 줄과 헤더
+const res = await fetch(`${BASE}/menus`);
+console.log(res.status, res.ok, res.headers.get("content-type"));
+// 두 번째 기다림: 본문을 JSON으로 풀기
+const menus = await res.json();
+console.log(menus[0].name, menus.length);
+```
+
+```text
+200 true application/json
+아메리카노 2
+```
+
+## 4. 404여도 `fetch`는 성공이다: `res.ok`를 직접 본다
+
+3편에서 본 것처럼 404도 "응답이 잘 도착한 것"이에요. 그래서 `fetch`는 404, 422, 500에도 에러를 던지지 않아요. 상태 코드를 확인하는 건 내 몫이에요.
+
+```js
+const missing = await fetch(`${BASE}/menus/999`);
+console.log(missing.status, missing.ok);
+console.log(await missing.json());
+```
+
+```text
+404 false
+{ detail: '메뉴가 없어요' }
+```
+
+`res.ok`는 상태 코드가 200부터 299 사이면 `true`예요. 그래서 실제 코드는 보통 이렇게 써요.
+
+```js
+const res = await fetch(`${BASE}/menus/999`);
+// 2로 시작하지 않으면 여기서 멈춘다
+if (!res.ok) {
+  throw new Error(`요청 실패: ${res.status}`);
+}
+const menu = await res.json();
+```
+
+`fetch`가 정말로 에러를 던지는 건 **응답이 아예 안 왔을 때**예요. 서버가 꺼진 8001번으로 보내면 이렇게 나와요.
+
+```text
+TypeError fetch failed ECONNREFUSED
+```
+
+<Figure label="fetch가 에러를 던지는 때와 안 던지는 때">
+  <FanOut
+    call="await fetch(주소)"
+    targets={[
+      { title: "응답이 왔다 (200~299)", result: "res.ok true", why: "그대로 `res.json()`" },
+      { title: "응답이 왔다 (404, 422, 500)", result: "res.ok false", why: "에러 없음. 직접 확인해야 한다" },
+      { title: "응답이 안 왔다", result: "TypeError", why: "서버 꺼짐, 주소 틀림, CORS 막힘(6편)" },
+    ]}
+  />
+</Figure>
+
+## 5. 보낼 때는 라벨과 `JSON.stringify`를 같이 쓴다
+
+`fetch`로 JSON을 보낼 때는 세 가지를 함께 적어요. 메서드, 라벨, 글자로 바꾼 본문이에요.
+
+```js
+const created = await fetch(`${BASE}/orders`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ menu_id: 2, qty: 1 }),
+});
+console.log(created.status, await created.json());
+```
+
+```text
+201 { order_id: 7, menu_id: 2, qty: 1 }
+```
+
+라벨을 빼먹으면 어떻게 될까요? Node의 `fetch`가 실제로 보낸 편지를 받아 보니, 글자 본문에 라벨을 **`text/plain`으로 알아서 붙였어요**.
+
+```text
+POST /orders HTTP/1.1
+host: 127.0.0.1:8002
+connection: keep-alive
+content-type: text/plain;charset=UTF-8
+accept: */*
+accept-language: *
+sec-fetch-mode: cors
+user-agent: node
+accept-encoding: gzip, deflate
+content-length: 21
+
+{"menu_id":2,"qty":1}
+```
+
+그래서 카페 API는 1절과 똑같이 422를 돌려줘요. "JSON을 보냈는데 422"가 나오면 라벨부터 확인해요.
+
+## 6. 받을 때도 라벨을 본다: `res.json()`이 터지는 때
+
+`res.json()`은 본문이 JSON이라고 믿고 풀어요. 3편의 `/boom`처럼 `text/plain`인 `Internal Server Error`가 오면 풀다가 에러가 나요.
+
+```js
+const boom = await fetch(`${BASE}/boom`);
+console.log(boom.status, boom.headers.get("content-type"));
+try {
+  await boom.json();
+} catch (err) {
+  console.log(err.name, err.message);
+}
+```
+
+```text
+500 text/plain; charset=utf-8
+SyntaxError Unexpected token 'I', "Internal S"... is not valid JSON
+```
+
+`SyntaxError`가 보이면 "서버가 JSON이 아닌 걸 보냈다"는 뜻이에요. 응답 라벨과 상태 코드를 먼저 확인하면 원인이 바로 보여요.
+
+## 7. 직접 해 보기
+
+브라우저에서는 크롬 콘솔(`Cmd + Option + J`)에 바로 쳐도 돼요. `https://example.com/`을 연 탭에서 이렇게 쳐 봐요.
+
+```js
+const res = await fetch("/");
+console.log(res.status, res.headers.get("content-type"));
+```
+
+```text
+200 text/html; charset=utf-8
+```
+
+Network 탭을 열어 두면 방금 보낸 요청이 목록에 생기고, 2편에서 본 Headers 탭이 그대로 보여요.
+
+## 정리
+
+- `Content-Type`은 본문 라벨이에요. JSON을 보낼 때는 `application/json` 라벨과 `JSON.stringify`를 꼭 같이 써요.
+- `fetch`는 **머리(상태, 헤더)** 를 먼저 주고, 본문은 `res.json()`으로 한 번 더 기다려요.
+- 404, 422, 500에도 `fetch`는 에러를 안 던져요. `res.ok`를 직접 확인해요.

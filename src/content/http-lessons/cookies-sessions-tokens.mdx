@@ -1,0 +1,190 @@
+---
+title: "쿠키, 세션, 토큰: 로그인이 유지되는 원리"
+order: 5
+summary: "HTTP는 요청 하나하나를 처음 보는 사람처럼 대해요. 그런데도 로그인이 유지되는 건 매 요청에 신분증을 붙여 보내기 때문이에요. `Set-Cookie`와 `Authorization: Bearer`를 카페 API로 직접 주고받아 봐요."
+slug: "cookies-sessions-tokens"
+---
+
+로그인하고 페이지를 옮겨 다녀도 계속 로그인 상태예요. 당연해 보이지만 HTTP만 보면 신기한 일이에요. HTTP는 요청과 요청 사이에 아무것도 기억하지 않거든요.
+
+이 편은 그 빈틈을 메우는 두 가지 방법, **세션(쿠키)** 과 **토큰**을 카페 API로 직접 주고받아 봐요. 출력은 이 맥에서 curl로 받은 원문이에요(FastAPI 0.165.0, PyJWT 2.15.1, `date:` 줄은 뺐어요).
+
+## 1. 서버는 기억력이 없다
+
+`/me`는 "지금 로그인한 사람이 누구인지" 알려 주는 주소예요. 아무것도 없이 부르면 서버는 누군지 몰라요.
+
+```text
+HTTP/1.1 401 Unauthorized
+server: uvicorn
+content-length: 38
+content-type: application/json
+
+{"detail":"로그인이 필요해요"}
+```
+
+방금 로그인에 성공했더라도 마찬가지예요. 요청마다 새 편지라서, 편지에 "나 아까 로그인한 그 사람"이라는 증표가 없으면 서버는 알아볼 방법이 없어요. 이렇게 요청끼리 기억을 나누지 않는 성질을 **무상태(stateless)** 라고 해요.
+
+## 2. 쿠키는 손목 띠다: 서버가 채워 주고, 브라우저가 알아서 내민다
+
+놀이공원은 입장할 때 손목 띠를 채워 주고, 놀이기구마다 띠만 보여 주면 통과시켜요. 쿠키가 그 띠예요. 로그인에 성공하면 서버가 응답 헤더 `Set-Cookie`로 띠를 채워 줘요.
+
+```bash
+curl -v -c jar.txt -X POST http://127.0.0.1:8000/login -H 'Content-Type: application/json' -d '{"name": "kim", "pwd": "1234"}'
+```
+
+```text
+< HTTP/1.1 200 OK
+< server: uvicorn
+< content-length: 32
+< content-type: application/json
+< set-cookie: session_id=1sgPCABZMtUCAgyyxXJknA; HttpOnly; Max-Age=3600; Path=/; SameSite=lax
+<
+{"message":"로그인했어요"}
+```
+
+그다음부터는 받은 띠를 요청 헤더 `Cookie`에 붙여 보내요. 브라우저는 이걸 **알아서** 해요. curl은 `-b jar.txt`로 직접 시켜야 해요.
+
+```text
+> GET /me HTTP/1.1
+> Host: 127.0.0.1:8000
+> User-Agent: curl/8.7.1
+> Accept: */*
+> Cookie: session_id=1sgPCABZMtUCAgyyxXJknA
+>
+< HTTP/1.1 200 OK
+< server: uvicorn
+< content-length: 14
+< content-type: application/json
+<
+{"name":"kim"}
+```
+
+로그인부터 다음 요청까지를 직접 재생해 보세요. 쿠키를 지우면 어떻게 되는지도요.
+
+<LoginReplay />
+
+`Set-Cookie` 한 줄에는 띠의 규칙도 같이 적혀 있어요.
+
+<CookieAnatomy />
+
+## 3. 세션: 띠에는 번호만, 정보는 서버 장부에
+
+띠에 적힌 `1sgPCABZMtUCAgyyxXJknA`는 아무 뜻 없는 무작위 번호예요. "이 번호는 kim"이라는 정보는 서버가 자기 장부(메모리나 DB)에 따로 적어 둬요. 이게 **세션** 방식이에요.
+
+<Figure label="세션 방식: 번호는 띠에, 정보는 서버에">
+  <Boxes
+    row={[
+      { title: "브라우저", lines: ["쿠키 `session_id=1sgPC...`", "번호만 가지고 있다"], tone: "blue" },
+      { arrow: "매 요청에 `Cookie`로 번호를 내민다" },
+      { title: "서버 장부", lines: ["`1sgPC...` 는 kim", "번호로 사람을 찾는다"], tone: "rust" },
+    ]}
+  />
+</Figure>
+
+번호만 오가니 띠를 누가 들여다봐도 알 수 있는 게 없어요. 로그아웃은 서버가 장부에서 그 번호를 지우면 끝이에요. 대신 서버가 장부를 계속 들고 있어야 해요.
+
+## 4. 토큰: 내용을 적고 도장을 찍은 출입증
+
+**토큰** 방식은 장부 대신 출입증 자체에 "누구, 어떤 권한, 언제까지"를 적고, 서버만 찍을 수 있는 도장(서명)을 찍어 줘요. 가장 흔한 모양이 **JWT**예요.
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/token -H 'Content-Type: application/json' -d '{"name": "kim", "pwd": "1234"}'
+```
+
+```text
+{"access_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJraW0iLCJyb2xlIjoibWVtYmVyIiwiZXhwIjoxNzk2MjExMjAwfQ.5OnmYop_AAYoj8u72GXtwzFnLZDsp8aeLvpI9Gp7uBc","token_type":"bearer"}
+```
+
+점(`.`) 두 개로 나뉜 세 조각이에요. 조각을 눌러 풀어 보고, 내용을 고쳐서 보내 보세요.
+
+<JwtInspector />
+
+앞 두 조각은 암호가 아니라 그냥 글자를 바꿔 적은 것(base64url)이라 **누구나 풀어 읽을 수 있어요**. 그래서 토큰에 비밀번호 같은 비밀을 넣으면 안 돼요.
+
+대신 고칠 수는 없어요. `role`을 `member`에서 `admin`으로 바꿔 보내면, 도장이 내용과 맞지 않아서 서버가 거절해요.
+
+```text
+HTTP/1.1 401 Unauthorized
+server: uvicorn
+content-length: 45
+content-type: application/json
+
+{"detail":"토큰이 올바르지 않아요"}
+```
+
+## 5. 토큰은 `Authorization` 헤더에 실어 보낸다
+
+토큰은 브라우저가 알아서 붙여 주지 않아요. 요청마다 `Authorization: Bearer 토큰` 헤더를 직접 붙여요. `Bearer`는 "이걸 가진 사람"이라는 뜻이에요.
+
+```text
+> GET /me-token HTTP/1.1
+> Host: 127.0.0.1:8000
+> User-Agent: curl/8.7.1
+> Accept: */*
+> Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJraW0iLCJyb2xlIjoibWVtYmVyIiwiZXhwIjoxNzk2MjExMjAwfQ.5OnmYop_AAYoj8u72GXtwzFnLZDsp8aeLvpI9Gp7uBc
+>
+< HTTP/1.1 200 OK
+< server: uvicorn
+< content-length: 14
+< content-type: application/json
+<
+{"name":"kim"}
+```
+
+`fetch`로는 이렇게 써요.
+
+```js
+const res = await fetch("http://127.0.0.1:8000/me-token", {
+  headers: { Authorization: `Bearer ${token}` },
+});
+```
+
+같은 토큰으로 관리자 전용 `/admin/sales`를 부르면 3편의 403이 나와요. 서버가 토큰을 읽어 kim인 건 알았지만, `role`이 `member`라서 안 되는 거예요.
+
+```text
+HTTP/1.1 403 Forbidden
+server: uvicorn
+content-length: 43
+content-type: application/json
+
+{"detail":"관리자만 볼 수 있어요"}
+```
+
+## 6. 세션과 토큰, 무엇이 다른가
+
+<Figure label="같은 일, 다른 방식">
+  <Boxes
+    row={[
+      { title: "세션 (쿠키)", lines: ["띠에는 번호만", "정보는 서버 장부에", "브라우저가 `Cookie`를 알아서 붙인다", "로그아웃: 장부에서 지우면 즉시"], tone: "blue" },
+      { title: "토큰 (JWT)", lines: ["출입증에 내용과 도장", "서버는 도장만 확인", "`Authorization` 헤더를 직접 붙인다", "로그아웃: 만료 시각까지 유효"], tone: "rust" },
+    ]}
+  />
+</Figure>
+
+어느 쪽이 정답은 아니에요. 브라우저로 쓰는 웹사이트는 세션 쿠키가 편하고, 앱이나 다른 서버가 부르는 API는 토큰을 많이 써요. 이 예시의 토큰은 `exp`에 적힌 2026-12-02 20:33(한국 시간)까지만 유효해요.
+
+<Note title="HttpOnly 쿠키는 JavaScript가 못 읽어요" tone="info">
+
+`HttpOnly`가 붙은 쿠키는 `document.cookie`로 읽을 수 없어요. 페이지에 나쁜 스크립트가 끼어들어도 띠를 훔쳐 가지 못하게 막는 장치예요. 반대로 토큰을 `localStorage`에 두면 스크립트가 읽을 수 있어서, 어디에 둘지가 늘 고민거리예요.
+
+</Note>
+
+## 7. 직접 해 보기
+
+curl로 띠를 받아 두고(`-c`) 다시 내밀기(`-b`)를 해 봐요.
+
+```bash
+curl -c jar.txt -X POST http://127.0.0.1:8000/login -H 'Content-Type: application/json' -d '{"name": "kim", "pwd": "1234"}'
+```
+
+```bash
+curl -b jar.txt http://127.0.0.1:8000/me
+```
+
+크롬에서는 개발자 도구의 **Application** 탭 > **Storage** > **Cookies**에서 사이트별 쿠키를 보고 지울 수 있어요. 로그인한 사이트에서 쿠키를 지우고 새로고침하면 로그아웃된 것처럼 보여요.
+
+## 정리
+
+- HTTP는 기억이 없어요. 그래서 로그인 증표를 **매 요청에 붙여** 보내요.
+- **세션**: 서버가 `Set-Cookie`로 번호표를 주고, 브라우저가 `Cookie`로 알아서 내밀어요. 정보는 서버 장부에 있어요.
+- **토큰**: 내용과 서명을 담은 출입증을 `Authorization: Bearer`로 직접 붙여요. 누구나 읽을 수 있지만 고칠 수는 없어요.

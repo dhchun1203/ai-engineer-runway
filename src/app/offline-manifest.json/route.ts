@@ -80,7 +80,7 @@ export async function GET() {
         label: "HTTP 뜯어보기",
         items: [
           item("/http", "HTTP 뜯어보기 목차"),
-          ...getOrderedHttpLessons().map((lesson) => item(`/http/${seg(lesson.slug)}`, lesson.title)),
+          ...getOrderedHttpLessons().map((lesson) => item(`/http/${seg(lesson.slug)}`, lesson.title.replaceAll("`", ""))),
         ],
       },
       ...roadmapGroup,
