@@ -19,18 +19,28 @@ const tone = (t: Tone = "neutral") => STAGE_TONE[TONE_STAGE[t]];
 
 // ---- AnnotatedLine ---------------------------------------------------------------------------
 
+// 위 칸은 출력 한 줄 그대로(좁으면 이 칸만 가로로 밀린다), 아래는 칸마다의 뜻이다.
+// 같은 색 밑줄과 같은 색 이름표로 짝을 짓는다.
 export function AnnotatedLine({ fields }: { fields: { text: string; note: string; tone?: Tone }[] }) {
   return (
-    <div className="flex flex-wrap items-start gap-x-4 gap-y-3 rounded-md bg-surface-2 px-3 py-3 dark:bg-surface-2-dark">
-      {fields.map((f, i) => (
-        <div key={i} className="flex min-w-0 max-w-full flex-col gap-1">
-          <span className="flex w-fit max-w-full flex-col gap-1">
-            <span className={`font-mono text-body font-semibold break-all ${tone(f.tone).text}`}>{f.text}</span>
-            <span className={`h-1 w-full rounded-sm ${tone(f.tone).solid}`} aria-hidden="true" />
-          </span>
-          <span className={`max-w-32 text-label leading-snug break-keep ${MUTED}`}>{rich(f.note)}</span>
+    <div className="flex flex-col gap-3">
+      <div className="overflow-x-auto rounded-md bg-surface-2 px-3 py-3 dark:bg-surface-2-dark">
+        <div className="flex w-max items-end gap-4 font-mono text-body font-semibold whitespace-pre">
+          {fields.map((f, i) => (
+            <span key={i} className={`border-b-4 pb-1 ${tone(f.tone).border} ${tone(f.tone).text}`}>
+              {f.text}
+            </span>
+          ))}
         </div>
-      ))}
+      </div>
+      <ul className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
+        {fields.map((f, i) => (
+          <li key={i} className={`flex min-w-0 flex-col gap-0.5 border-l-4 pl-2.5 ${tone(f.tone).left}`}>
+            <span className={`font-mono text-label font-semibold break-all ${tone(f.tone).text}`}>{f.text}</span>
+            <span className={`text-label leading-snug break-keep ${MUTED}`}>{rich(f.note)}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
