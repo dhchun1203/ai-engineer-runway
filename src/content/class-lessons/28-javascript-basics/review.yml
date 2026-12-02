@@ -1,0 +1,173 @@
+# 28-javascript-basics 복습 데이터. 퀴즈 id는 오답 기록 키(cl:<slug>:<id>)라 한 번 정하면 바꾸지 않는다.
+# 문항의 출력은 맥의 Node.js 26으로 실제 실행해 확인했다.
+slug: 28-javascript-basics
+quiz:
+  - id: plus-string-concat
+    q: "두 줄의 출력은 차례로 무엇일까요?"
+    code: |-
+      console.log("3" + 4);
+      console.log("3" * 4);
+    options:
+      - "34, 12"
+      - "7, 12"
+      - "34, 34"
+      - "TypeError"
+    answer: 0
+    explain: "+ 는 글자가 하나라도 있으면 이어 붙여서 \"34\"예요. *, -, / 는 글자를 숫자로 바꿔 계산해서 12예요. 파이썬과 달리 오류가 나지 않아요."
+  - id: strict-equality
+    q: "출력은 차례로 무엇일까요?"
+    code: |-
+      console.log(1 == "1");
+      console.log(1 === "1");
+    options:
+      - "true, false"
+      - "true, true"
+      - "false, false"
+      - "false, true"
+    answer: 0
+    explain: "== 는 \"1\"을 숫자로 바꾼 뒤 비교해서 true, === 는 자료형까지 같아야 해서 false예요. 헷갈리지 않게 비교는 언제나 === 를 써요."
+  - id: typeof-null-array
+    q: "출력은 차례로 무엇일까요?"
+    code: |-
+      console.log(typeof null);
+      console.log(typeof [1, 2, 3]);
+    options:
+      - "object, object"
+      - "null, array"
+      - "undefined, object"
+      - "object, array"
+    answer: 0
+    explain: "typeof null 이 object인 것은 초기 버그가 남은 거예요. 배열도 객체라서 object예요. 배열인지는 Array.isArray([1, 2, 3])로 알아봐요."
+  - id: max-assign-bug
+    q: "최고 점수를 구하려던 코드예요. 출력은?"
+    code: |-
+      const scores = [72, 95, 88, 64, 91];
+      let max = scores[0];
+
+      for (const s of scores) {
+        if (s > max) max = 5;
+      }
+      console.log(max);
+    options:
+      - "5"
+      - "95"
+      - "72"
+      - "91"
+    answer: 0
+    explain: "95를 만나 max가 5가 되고, 그 뒤로는 88, 64, 91이 모두 5보다 커서 계속 5가 들어가요. 더 큰 값 그 자체를 넣어야 해서 max = s 로 고치면 95예요."
+  - id: continue-break-odd
+    q: "출력되는 숫자를 차례로 고르세요."
+    code: |-
+      for (let i = 0; i < 10; i++) {
+        if (i % 2 === 0) continue;
+        if (i > 7) break;
+        console.log(i);
+      }
+    options:
+      - "1, 3, 5, 7"
+      - "1, 3, 5, 7, 9"
+      - "0, 2, 4, 6"
+      - "1, 3, 5"
+    answer: 0
+    explain: "짝수는 continue로 건너뛰어요. 홀수 중 9는 7보다 커서 break로 반복이 끝나요. 그래서 1, 3, 5, 7만 찍혀요."
+commands:
+  - cmd: "node main.js"
+    desc: "터미널에서 JavaScript 파일 실행"
+    group: 터미널
+  - cmd: "brew install node"
+    desc: "맥에 Node.js 깔기"
+    group: brew
+  - cmd: "Cmd + Option + J"
+    desc: "크롬 콘솔 열기"
+    group: 단축키
+  - cmd: "<script src=\"main.js\" defer></script>"
+    desc: "HTML을 다 읽은 뒤에 JS 파일 실행"
+    group: JavaScript
+  - cmd: "console.log(값, 값)"
+    desc: "콘솔에 한 줄 찍기"
+    group: JavaScript
+  - cmd: "console.table(배열)"
+    desc: "객체 배열을 표로 찍기"
+    group: JavaScript
+  - cmd: "console.clear()"
+    desc: "콘솔의 앞 출력 지우기(브라우저)"
+    group: JavaScript
+  - cmd: "let score = 80; const week = 3;"
+    desc: "바꿀 수 있는 변수, 못 바꾸는 상수"
+    group: JavaScript
+  - cmd: "typeof 값"
+    desc: "자료형 이름을 글자로(number, string, boolean, undefined, object, bigint)"
+    group: JavaScript
+  - cmd: "`강좌: ${course}`"
+    desc: "백틱 문자열에 값 끼우기(템플릿 리터럴)"
+    group: JavaScript
+  - cmd: "str.length, str.toUpperCase(), str.toLowerCase()"
+    desc: "글자 수, 대문자로, 소문자로"
+    group: JavaScript
+  - cmd: "str.includes(\"Basic\")"
+    desc: "글자가 들어 있는지 true, false"
+    group: JavaScript
+  - cmd: "Number(\"3\")"
+    desc: "글자를 숫자로. 못 바꾸면 NaN"
+    group: JavaScript
+  - cmd: "===, !=="
+    desc: "자료형까지 같은지, 다른지 비교"
+    group: JavaScript
+  - cmd: "%, **"
+    desc: "나머지, 거듭제곱"
+    group: JavaScript
+  - cmd: "a++, ++a"
+    desc: "1 늘리기. 뒤에 붙이면 쓴 다음, 앞에 붙이면 늘린 다음 값"
+    group: JavaScript
+  - cmd: "if (조건) { } else if (조건) { } else { }"
+    desc: "조건에 따라 나눠 실행"
+    group: JavaScript
+  - cmd: "switch (값) { case \"토\": ... break; default: ... }"
+    desc: "값 하나를 여러 경우와 맞추기. break가 없으면 아래로 내려감"
+    group: JavaScript
+  - cmd: "조건 ? 참일 때 : 거짓일 때"
+    desc: "삼항 연산자. 둘 중 하나를 고르는 한 줄"
+    group: JavaScript
+  - cmd: "for (const fruit of fruits) { }"
+    desc: "배열의 값을 하나씩 꺼내기"
+    group: JavaScript
+  - cmd: "for (let i = 0; i < 10; i++) { }"
+    desc: "정한 횟수만큼 반복"
+    group: JavaScript
+  - cmd: "continue, break"
+    desc: "이번 바퀴 건너뛰기, 반복 끝내기"
+    group: JavaScript
+  - cmd: "while (조건) { }"
+    desc: "조건이 참인 동안 반복"
+    group: JavaScript
+  - cmd: "document.querySelector(\"#btn\")"
+    desc: "CSS 선택자로 태그 하나 찾기"
+    group: JavaScript
+  - cmd: "btn.addEventListener(\"click\", () => { })"
+    desc: "클릭할 때마다 함수 실행"
+    group: JavaScript
+  - cmd: "msg.textContent = \"글자\""
+    desc: "태그 안의 글자 바꾸기"
+    group: JavaScript
+  - cmd: "<button onclick=\"alert('Hello')\">"
+    desc: "태그 안에 적은 클릭 코드, 경고창 띄우기"
+    group: JavaScript
+terms:
+  - word: "JavaScript"
+    definition: "브라우저가 직접 실행하는 유일한 프로그래밍 언어. HTML이 뼈대, CSS가 옷이면 JavaScript는 움직임이다."
+  - word: "V8 엔진"
+    definition: "크롬 안에서 JavaScript를 빠르게 실행하는 엔진. Node.js도 이 엔진을 쓴다."
+  - word: "Node.js"
+    definition: "V8을 브라우저 밖으로 꺼내 터미널에서 JavaScript를 실행하게 한 환경. 화면은 없고 파일과 서버를 다룬다."
+  - word: "Ajax"
+    definition: "페이지를 새로고침하지 않고 뒤에서 서버와 데이터를 주고받아 필요한 부분만 바꾸는 방식."
+  - word: "ES2015 (ES6)"
+    definition: "2015년에 크게 바뀐 JavaScript 표준. let, const, 백틱 문자열, 화살표 함수가 이때 생겼다."
+  - word: "템플릿 리터럴 (Template Literal)"
+    definition: "백틱으로 감싼 문자열. ${} 자리에 값을 끼워 넣는다. 파이썬의 f-string과 같다."
+  - word: "엄격한 비교 (===)"
+    definition: "값과 자료형이 모두 같아야 true인 비교. == 는 자료형을 바꿔 비교해서 1 == \"1\" 이 true가 된다."
+  - word: "NaN (Not a Number)"
+    definition: "숫자로 바꿀 수 없는 값을 숫자로 바꾸려 할 때 나오는 값. typeof NaN 은 number다."
+  - word: "이벤트 (Event)"
+    definition: "클릭, 입력처럼 페이지에서 일어나는 일. addEventListener로 일어날 때마다 실행할 함수를 붙인다."

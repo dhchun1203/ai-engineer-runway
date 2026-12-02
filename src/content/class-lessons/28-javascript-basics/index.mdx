@@ -1,0 +1,608 @@
+---
+title: "화면을 움직이는 언어: JavaScript 기초 문법"
+session: 28
+date: "2026-12-02"
+summary: "HTML은 뼈대, CSS는 옷, JavaScript는 움직임이에요. 브라우저 콘솔과 Node.js로 코드를 돌리며 변수와 자료형, 문자열, 연산자, 조건문, 반복문을 익히고, 버튼을 누르면 글자가 바뀌는 첫 이벤트를 붙여요. 파이썬과 닮은 곳과 다른 곳을 짝지어 봐요."
+slug: "28-javascript-basics"
+module: "2-2"
+topic: "JavaScript"
+preStudy: ["2-2-html-css-js"]
+---
+
+오늘은 **JavaScript**의 기초 문법을 배웠어요. 변수, 자료형, 연산자, 조건문, 반복문을 차례로 익히고, 마지막에 버튼을 누르면 글자가 바뀌는 페이지를 만들었어요.
+
+파이썬에서 배운 것과 뼈대는 같아요. 그래서 절마다 **파이썬과 다른 곳**을 짚어요. 직접 따라 하려면 1절의 준비를 하고 실습 파일을 내려받아요. **실행해 보는 JavaScript** 칸은 아이패드에서도 바로 고쳐서 돌릴 수 있어요.
+
+각 절의 "자세히 보기"를 펼치면 전체 코드와 실제 출력이 있어요(맥의 Node.js 26과 크롬에서 직접 실행해 확인). 끝에 복습 퀴즈 5문항이 있어요.
+
+## 1. 준비: 브라우저 콘솔과 Node.js, 두 곳에서 돌린다
+
+JavaScript는 브라우저 안에서 돌고, 터미널에서는 Node.js로 돌아요. 실습 파일은 둘 다 되게 만들어 뒀어요.
+
+> **실습 파일:** <a href="/downloads/class-28-javascript-basics.zip" download>class-28-javascript-basics.zip 내려받기</a> (약 4KB). 절마다 실행할 `main.js`, 버튼 페이지 `basic.html`, 혼자 치기(`practice.js`)와 정답(`answers` 폴더)이 들어 있어요.
+
+```bash
+mkdir -p ~/dev && cd ~/dev
+unzip ~/Downloads/class-28-javascript-basics.zip
+cd my-js
+code .
+node main.js
+```
+
+터미널 첫 줄에 `Hello, World!`, 마지막 줄에 `25개월 뒤에 10835원이 됩니다.`가 나오면 준비 끝이에요. 브라우저로 보려면 `open index.html`로 열고 `Cmd + Option + J`로 콘솔을 열어요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### 오늘의 순서
+
+<Figure label="파이썬에서 배운 것을 JavaScript로">
+  <Seq
+    steps={[
+      { title: "도는 곳", body: "브라우저와 Node.js, `script` 태그, `console.log`" },
+      { title: "값", body: "`let`과 `const`, `typeof`로 자료형 보기" },
+      { title: "문자열", body: "백틱 템플릿, `length`, `includes`, `\"3\" + 4`" },
+      { title: "연산자", body: "`==`와 `===`, `%`, `**`, `++`" },
+      { title: "조건문", body: "`if`, `switch`, 삼항 연산자" },
+      { title: "반복문", body: "`for...of`, `for`, `continue`와 `break`, `while`" },
+      { title: "화면", body: "버튼을 누르면 글자가 바뀌게" },
+    ]}
+  />
+</Figure>
+
+### 막히면
+
+- `command not found: node`: Node.js가 없어요. `brew install node`로 깔고 `node --version`이 나오면 돼요.
+- 브라우저 콘솔이 비어 있다: 페이지를 연 **뒤에** 콘솔을 열었으면 `Cmd + R`로 새로고침해요.
+- 콘솔에 앞의 결과가 안 보인다: 코드에 `console.clear()`가 있으면 그 앞의 출력이 지워져요. 7절의 주의를 봐요.
+
+</details>
+
+## 2. 도는 곳: 브라우저가 읽는 유일한 프로그래밍 언어
+
+브라우저가 직접 실행하는 프로그래밍 언어는 JavaScript 하나예요. 크롬 안의 **V8** 엔진이 실행하고, 같은 엔진을 브라우저 밖으로 꺼낸 것이 **Node.js**예요.
+
+```html
+<head>
+  <!-- defer: HTML을 다 읽은 뒤에 실행 -->
+  <script src="main.js" defer></script>
+</head>
+```
+
+```js
+console.log("Hello, World!");
+console.log(1 + 20); // 21
+console.table([
+  { 과목: "HTML", 점수: 90 },
+  { 과목: "Python", 점수: 80 },
+]);
+```
+
+> **따라 하기:** `open index.html`로 열고 `Cmd + Option + J`로 콘솔을 열어요. `Hello, World!`, `21`, 과목과 점수 표가 차례로 보이면 맞아요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### 엔진과 실행 환경
+
+<Figure label="같은 엔진, 두 곳">
+  <Boxes
+    row={[
+      { title: "브라우저", note: "크롬 안의 V8", lines: ["화면(`document`)을 만질 수 있다", "`alert`, 클릭 이벤트"], tone: "blue" },
+      { title: "Node.js", note: "V8을 꺼낸 실행기", lines: ["터미널에서 `node main.js`", "화면은 없고 파일, 서버를 다룬다"], tone: "rust" },
+    ]}
+  />
+</Figure>
+
+수업 정리에 나온 나머지 두 낱말도 짝지어 둬요.
+
+- **Ajax**: 페이지를 새로고침하지 않고 뒤에서 서버와 데이터를 주고받는 방식이에요. 26회차의 폼은 보내면 페이지가 통째로 바뀌었는데, Ajax는 필요한 부분만 바꿔요.
+- **ES2015(ES6)**: 2015년에 크게 바뀐 JavaScript 표준이에요. `let`, `const`, 백틱 문자열, 화살표 함수(`() => {}`)가 이때 생겼어요.
+
+### `script`를 어디에 둘까
+
+`head`에 그냥 두면 아직 `body`의 태그가 만들어지기 전에 실행돼요. 크롬에서 `head`의 스크립트가 아래 `p`를 찾게 했더니 이렇게 실패했어요.
+
+```text
+Cannot set properties of null (setting 'textContent')
+```
+
+방법은 둘이에요. `head`에 두고 `defer`를 붙이거나(`index.html`), `body` 맨 끝에 두거나(`basic.html`)예요.
+
+### `console`의 세 가지
+
+| 코드 | 하는 일 |
+| --- | --- |
+| `console.log(값)` | 한 줄 찍기. 쉼표로 여러 값 |
+| `console.table(배열)` | 객체 배열을 표로 |
+| `console.clear()` | 콘솔의 앞 출력 지우기 |
+
+</details>
+
+## 3. 값 담기: `let`은 바꿀 수 있고, `const`는 못 바꾼다
+
+변수는 `let`, 상수는 `const`로 만들어요. 파이썬처럼 이름만 쓰면 안 되고 꼭 둘 중 하나를 붙여요. 기본은 `const`, 바꿔야 할 때만 `let`이에요.
+
+```js
+const userName = "김하늘";
+let score = 80;
+score = score + 15;
+console.log(userName, score); // 김하늘 95
+
+console.log(typeof 20); // number
+console.log(typeof null); // object
+console.log(typeof [1, 2, 3]); // object
+```
+
+<JsConsole preset="types" tryThis="마지막 줄 아래에 `console.log(typeof typeof 1);`을 넣어 보세요. `typeof`의 결과는 언제나 글자예요." />
+
+> **따라 하기:** `main.js`의 3절을 실행해요. `김하늘 95` 다음에 `number`, `string`, `boolean`, `undefined`, `object`, `bigint`, `object`, `object` 여덟 줄이 나오면 맞아요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### `const`에 다시 넣으면
+
+```js
+const c = 1;
+c = 2;
+```
+
+```text
+TypeError: Assignment to constant variable.
+```
+
+### `var`는 쓰지 않는다
+
+`var`는 옛날 문법이에요. `for` 안에서 만든 `var` 변수가 `for` 밖에서도 살아 있고, `let`은 블록 안에서만 살아요.
+
+```js
+for (var i = 0; i < 3; i++) {}
+console.log(i); // 3
+
+for (let j = 0; j < 3; j++) {}
+console.log(j); // ReferenceError: j is not defined
+```
+
+<Note title="브라우저에서 `name`이라는 이름은 피한다">
+
+수업 코드는 상수 이름을 `name`으로 지었어요. 브라우저에는 `window.name`이라는 이름이 이미 있어서, `var name = 30`으로 적고 크롬에서 찍어 보면 `string 30`이 나와요. 숫자를 넣었는데 글자로 바뀌어요.
+
+`const`나 `let`이면 문제는 없지만, 헷갈리지 않게 `userName`처럼 지어요. 실습 파일은 `userName`으로 바꿨어요.
+
+</Note>
+
+### 자료형
+
+<Figure label="typeof가 답하는 것">
+  <Layers
+    layers={[
+      [
+        { title: "원시값", note: "값 하나", lines: ["`number` 20, 3.14", "`string` \"hello\"", "`boolean` true", "`undefined` 값이 아직 없음", "`null` 일부러 비움", "`bigint` 10n"], tone: "blue" },
+        { title: "객체", note: "여러 값을 묶음", lines: ["배열 `[1, 2, 3]`", "객체 `{ a: 1 }`", "둘 다 `typeof`는 `object`"], tone: "rust" },
+      ],
+    ]}
+  />
+</Figure>
+
+- `typeof null`이 `object`인 것은 JavaScript 초기의 버그가 그대로 남은 거예요. `null`은 원시값이에요.
+- 배열인지 알려면 `Array.isArray([1, 2, 3])`(결과 `true`)를 써요.
+- 파이썬은 정수(`int`)와 실수(`float`)를 나누지만, JavaScript는 둘 다 `number`예요.
+
+</details>
+
+## 4. 문자열: 백틱이면 중간에 값을 끼운다
+
+`` `강좌: ${course}` ``처럼 백틱으로 감싸면 `${}` 자리에 값이 들어가요. 파이썬의 f-string과 같아요.
+
+```js
+let course = "수영기초";
+const week = 3;
+console.log(`강좌: ${course}, ${week}주`); // 강좌: 수영기초, 3주
+
+course = "Tennis Basic";
+console.log(course.length); // 12
+console.log(course.includes("Basic")); // true
+
+console.log("3" + 4); // 34
+console.log("3" * 4); // 12
+```
+
+<JsConsole preset="strings" tryThis="`&quot;3&quot; - 1`과 `Number(&quot;3a&quot;)`도 찍어 보세요. 빼기는 숫자로 바꾸고, 숫자로 못 바꾸면 `NaN`이에요." />
+
+> **따라 하기:** `main.js`의 4절을 실행해요. `TENNIS BASIC`, `tennis basic`, `true` 뒤에 `34`, `12`, `12`가 나오면 맞아요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### 문자열 도구
+
+- `course.length`: 글자 수 12. 파이썬은 `len(course)`
+- `course.toUpperCase()`: `TENNIS BASIC`. 파이썬은 `course.upper()`
+- `course.toLowerCase()`: `tennis basic`. 파이썬은 `course.lower()`
+- `course.includes("Basic")`: `true`. 파이썬은 `"Basic" in course`
+
+`length`는 괄호가 없어요. 함수가 아니라 값이에요.
+
+### `+`는 글자가 하나라도 있으면 이어 붙인다
+
+<Figure label="같은 &quot;3&quot;, 다른 결과">
+  <Boxes
+    row={[
+      { title: "\"3\" + 4", note: "`+`는 글자 이어 붙이기가 먼저", lines: ["결과 `\"34\"`"], tone: "red" },
+      { title: "\"3\" * 4", note: "`*`, `-`, `/`는 숫자로 바꿔 계산", lines: ["결과 `12`"], tone: "ok" },
+      { title: "Number(\"3\") * 4", note: "직접 숫자로 바꾸기", lines: ["결과 `12`"], tone: "ok" },
+    ]}
+  />
+</Figure>
+
+파이썬은 `"3" + 4`에서 `TypeError`를 내지만 JavaScript는 조용히 `"34"`를 만들어요. 입력 칸에서 받은 값은 늘 글자라서, 계산 전에 `Number()`로 바꿔요. 숫자로 못 바꾸는 글자는 `NaN`(Not a Number)이 돼요(`Number("abc")`).
+
+<Note title="수업 주석의 `NaN`">
+
+수업 코드는 `Number("3") * 4` 옆에 `// NaN`이라고 적었는데, 실행하면 `12`예요. `"3"`은 숫자로 바꿀 수 있어서예요. `NaN`은 `Number("abc")`처럼 바꿀 수 없을 때 나와요.
+
+</Note>
+
+</details>
+
+## 5. 연산자: 비교는 언제나 `===`
+
+`==`는 자료형을 맞춘 뒤에 비교해서 `1 == "1"`이 `true`예요. `===`는 자료형까지 같아야 `true`라, **`===`만** 써요.
+
+```js
+console.log(1 == "1"); // true
+console.log(1 === "1"); // false
+console.log(0 == false); // true
+
+console.log(10 % 3); // 1
+console.log(2 ** 10); // 1024
+console.log(10 / 0); // Infinity
+```
+
+<JsConsole preset="operators" tryThis="`null == undefined`와 `null === undefined`, `&quot;&quot; == 0`도 찍어 보세요. `==`가 왜 위험한지 보여요." />
+
+> **따라 하기:** `main.js`의 5절을 실행해요. `true`, `false`, `true`, `1`, `1024`, `Infinity`가 나오면 맞아요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### `==`가 맞다고 하는 것들
+
+Node.js에서 실행한 결과예요. 모두 `===`로 바꾸면 `false`예요.
+
+```js
+console.log("" == 0); // true
+console.log("0" == false); // true
+console.log([] == false); // true
+console.log(null == undefined); // true
+```
+
+### 산술 연산자
+
+- `10 % 3`은 1(나머지, modulo), `2 ** 10`은 1024예요. 파이썬과 같아요.
+- `10 / 3`은 3.3333333333333335예요. 몫만 원하면 `Math.floor(10 / 3)`이에요.
+- `10 / 0`은 `Infinity`예요. 파이썬은 `ZeroDivisionError`를 내요.
+- `0.1 + 0.2`는 0.30000000000000004예요. 소수 계산 오차는 파이썬과 같아요.
+
+### `++`는 앞에 붙이느냐 뒤에 붙이느냐
+
+```js
+let a = 1;
+console.log(a++); // 1, 찍은 다음에 2가 된다
+console.log(a); // 2
+console.log(++a); // 3, 3이 된 다음에 찍는다
+```
+
+파이썬에는 `++`가 없어서 `a += 1`로 썼어요. 반복문의 `i++`처럼 한 줄에 따로 쓰면 앞뒤 차이가 없어요.
+
+</details>
+
+## 6. 조건문: `if`, `switch`, 그리고 한 줄짜리 삼항
+
+`if`는 파이썬의 `elif` 대신 `else if`를 쓰고, 조건은 괄호, 몸통은 중괄호로 감싸요. 값 하나를 여러 경우와 맞춰 볼 때는 `switch`, 둘 중 하나를 고를 때는 삼항 연산자 `조건 ? 참 : 거짓`이에요.
+
+```js
+const score2 = 87;
+let grade;
+
+if (score2 >= 90) {
+  grade = "A";
+} else if (score2 >= 80) {
+  grade = "B";
+} else {
+  grade = "C";
+}
+console.log(`${score2}점은 ${grade}등급`); // 87점은 B등급
+
+const age = 18;
+console.log(age >= 19 ? "성인" : "미성년"); // 미성년
+```
+
+<JsConsole preset="branch" tryThis="`switch`의 `break`를 지우고 `day`를 `&quot;토&quot;`로 바꿔 보세요. 아래 `default`까지 내려가서 `주말`, `평일`이 둘 다 찍혀요." />
+
+> **따라 하기:** `main.js`의 6절을 실행해요. `87점은 B등급`, `평일`, `미성년`이 나오면 맞아요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### `switch`는 `break`에서 멈춘다
+
+```js
+const day = "화";
+
+switch (day) {
+  case "토":
+  case "일":
+    console.log("주말");
+    break;
+  default:
+    console.log("평일");
+}
+```
+
+`switch`는 맞는 `case`에서 시작해 **`break`를 만날 때까지** 아래로 계속 내려가요. 그래서 `case "토":` 아래를 비워 두면 `"토"`도 `"일"`과 같은 줄을 실행해요. 일부러 내려가게 할 때가 아니면 `case`마다 `break`를 적어요.
+
+<Figure label="day가 &quot;토&quot;일 때">
+  <Trail values={['case "토" 맞음', 'case "일" 줄로 내려감', '주말 찍기', 'break에서 멈춤']} tone="blue" />
+</Figure>
+
+### 삼항 연산자
+
+<Note title="수업 코드에서 채운 것">
+
+수업 코드는 `// 삼항 연산자` 주석만 있고 코드가 없어요(앞 버전에 `const age2 = 18;`만 남아 있어요). 그 값으로 한 줄을 채웠어요.
+
+</Note>
+
+```js
+const age2 = 18;
+const label = age2 >= 19 ? "성인" : "미성년";
+console.log(label); // 미성년
+```
+
+파이썬의 `"성인" if age2 >= 19 else "미성년"`과 같아요. 순서만 달라서 조건이 맨 앞이에요.
+
+### 들여쓰기는 문법이 아니다
+
+파이썬은 들여쓰기로 블록을 나누지만, JavaScript는 **중괄호**로 나눠요. 들여쓰기는 읽기 좋으라고 하는 거예요. 줄 끝의 `;`도 대부분 생략할 수 있지만 붙이는 습관을 들여요.
+
+</details>
+
+## 7. 반복문: 배열은 `for...of`, 횟수는 `for`, 조건은 `while`
+
+배열의 값을 하나씩 꺼낼 때는 `for...of`예요. 파이썬의 `for fruit in fruits`와 같은데 `in` 대신 `of`를 써요.
+
+```js
+const scores = [72, 95, 88, 64, 91];
+let sum = 0;
+let max = scores[0];
+
+for (const s of scores) {
+  sum += s;
+  if (s > max) max = s;
+}
+console.log(`평균 ${sum / scores.length}, 최고 ${max}`);
+// 평균 82, 최고 95
+```
+
+<JsConsole preset="loops" tryThis="`max = s`를 수업 코드처럼 `max = 5`로 바꿔 실행해 보세요. 최고 점수가 5가 돼요." />
+
+> **따라 하기:** `main.js`의 7절을 실행해요. `평균 82, 최고 점수 95` 다음에 `1`, `3`, `5`, `7`, 구구단 2단과 3단, 마지막에 `25개월 뒤에 10835원이 됩니다.`가 나오면 맞아요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### 최고 점수가 5가 되는 까닭
+
+<Note title="수업 코드의 `max = 5`">
+
+수업 코드는 `if (s > max) max = 5;`예요. 실행하면 `평균 82, 최고 점수 5`가 나와요.
+
+<Figure label="max가 바뀌는 순서">
+  <Trail values={["72(처음)", "95 > 72라서 5", "88 > 5라서 5", "64 > 5라서 5", "91 > 5라서 5"]} tone="red" />
+</Figure>
+
+더 큰 값을 만나면 **그 값**(`s`)을 넣어야 해요. `max = s`로 고치면 95가 나와요. `Math.max(...scores)`로 한 줄에 구할 수도 있어요.
+
+</Note>
+
+### `for`: 세 칸짜리 반복
+
+```js
+for (let i = 0; i < 10; i++) {
+  if (i % 2 === 0) continue;
+  if (i > 7) break;
+  console.log(i);
+}
+// 1, 3, 5, 7
+```
+
+<Figure label="for (시작; 조건; 한 번 돌 때마다)">
+  <Boxes
+    row={[
+      { title: "let i = 0", note: "처음 한 번", tone: "blue" },
+      { title: "i < 10", note: "참이면 몸통 실행", tone: "amber" },
+      { title: "i++", note: "몸통 끝날 때마다", tone: "rust" },
+    ]}
+  />
+</Figure>
+
+파이썬의 `for i in range(10)`과 같아요. `continue`는 이번 바퀴를 건너뛰고, `break`는 반복을 끝내요. 짝수는 건너뛰고, 9는 7보다 커서 멈추니 1, 3, 5, 7만 찍혀요.
+
+### 반복 안의 반복: 구구단
+
+```js
+for (let dan = 1; dan < 10; dan++) {
+  console.log(`${dan} 단 =====`);
+  for (let num = 1; num < 10; num++) {
+    console.log(`${dan} X ${num} = ${dan * num}`);
+  }
+}
+```
+
+바깥 한 바퀴마다 안쪽이 9바퀴 돌아서 81줄과 제목 9줄, 모두 90줄이 찍혀요.
+
+### `while`: 언제 끝날지 모를 때
+
+```js
+let amount = 1000;
+let months = 0;
+
+while (amount < 10000) {
+  amount *= 1.1;
+  months++;
+}
+console.log(`${months}개월 뒤에 ${amount}원이 됩니다.`);
+// 25개월 뒤에 10834.705943388388원이 됩니다.
+```
+
+매달 10%씩 늘면 25개월에 처음으로 10000원을 넘어요. 소수 자리가 길어서 실습 파일은 `Math.round(amount)`로 반올림해 `10835원`으로 찍어요.
+
+### `console.clear()`가 앞의 출력을 지운다
+
+<Note title="브라우저 콘솔에 구구단만 남는 이유">
+
+수업 `main.js`에는 절마다 `console.clear()`가 있어요. 크롬에서 열면 앞의 결과가 모두 지워지고 마지막 구구단만 남아요. Node.js 터미널에서는 지워지지 않아 전부 보여요.
+
+앞 결과도 보려면 `console.clear()` 줄을 주석으로 막거나, 콘솔 설정(톱니바퀴)에서 **Preserve log**를 켜요. 켜 두면 `console.clear()`가 무시돼요.
+
+</Note>
+
+</details>
+
+## 8. 화면 움직이기: 버튼을 누르면 글자가 바뀐다
+
+JavaScript가 HTML을 만지는 순서는 늘 같아요. **찾고**(`querySelector`), **기다리고**(`addEventListener`), **바꿔요**(`textContent`).
+
+```html
+<p id="msg">클릭하기 전</p>
+<button id="btn">클릭미</button>
+
+<script>
+  const btn = document.querySelector("#btn");
+  const msg = document.querySelector("#msg");
+
+  btn.addEventListener("click", () => {
+    msg.textContent = "클릭했습니다.";
+  });
+</script>
+```
+
+<Figure label="찾고, 기다리고, 바꾼다">
+  <Seq
+    steps={[
+      { title: "찾기", body: "`document.querySelector()`는 CSS 선택자(`\"#btn\"`)로 태그 하나를 찾아요." },
+      { title: "기다리기", body: "`addEventListener(\"click\", 함수)`는 클릭될 때마다 함수를 불러요." },
+      { title: "바꾸기", body: "`msg.textContent = \"...\"`로 글자를 바꿔요." },
+    ]}
+  />
+</Figure>
+
+> **따라 하기:** `open basic.html`로 열어요. **헬로**를 누르면 `Hello World` 경고창이 뜨고, **클릭미**를 누르면 위 글자가 `클릭했습니다.`로 바뀌면 맞아요. 이어서 `practice.js`의 혼자 치기를 풀어요.
+
+<Figure label="혼자 치기 5문제 (node practice.js)">
+  <Seq
+    steps={[
+      { title: "합계와 평균", body: "`for...of`로. `합계 8100, 평균 2025`가 나오면 맞아요." },
+      { title: "최고값", body: "`max`에 더 큰 값을 넣어요. `최고 3500`이면 맞아요." },
+      { title: "3의 배수", body: "1부터 20까지, `continue`로 건너뛰어요. 3부터 18까지 여섯 줄이면 맞아요." },
+      { title: "계절", body: "`switch`로 달을 계절로. `2월은 겨울`이면 맞아요." },
+      { title: "저금", body: "`while`로 10000원에서 5000원씩. `8개월 뒤 50000원`이면 맞아요." },
+    ]}
+  />
+</Figure>
+
+<details>
+<summary>자세히 보기</summary>
+
+### `onclick`과 `addEventListener`
+
+```html
+<button onclick="alert('Hello World')">헬로</button>
+```
+
+`onclick` 속성은 HTML 안에 코드를 적는 방법이에요. 짧지만 HTML과 코드가 섞여서, 27회차에서 스타일을 따로 둔 CSS 파일로 옮긴 것처럼 코드도 `script`로 옮겨 `addEventListener`를 써요. 한 버튼에 여러 동작을 붙일 수도 있어요.
+
+`alert()`는 경고창을 띄우고, 확인을 누를 때까지 다음 줄이 멈춰요. 연습용으로만 써요.
+
+### 화살표 함수
+
+`() => { ... }`는 이름 없는 함수예요. 파이썬의 `lambda`처럼 다른 함수에 넘길 때 써요. 함수는 다음 시간에 자세히 배워요.
+
+### 정답
+
+```js
+// 문제 1
+let total = 0;
+for (const price of prices) {
+  total += price;
+}
+console.log(`합계 ${total}, 평균 ${total / prices.length}`);
+
+// 문제 2
+let max = prices[0];
+for (const price of prices) {
+  if (price > max) max = price;
+}
+console.log(`최고 ${max}`);
+
+// 문제 3
+for (let i = 1; i <= 20; i++) {
+  if (i % 3 !== 0) continue;
+  console.log(i);
+}
+```
+
+```js
+// 문제 4
+let season;
+switch (month) {
+  case 12:
+  case 1:
+  case 2:
+    season = "겨울";
+    break;
+  case 3:
+  case 4:
+  case 5:
+    season = "봄";
+    break;
+  case 6:
+  case 7:
+  case 8:
+    season = "여름";
+    break;
+  default:
+    season = "가을";
+}
+console.log(`${month}월은 ${season}`);
+
+// 문제 5
+let saved = 10000;
+let count = 0;
+while (saved < 50000) {
+  saved += 5000;
+  count++;
+}
+console.log(`${count}개월 뒤 ${saved}원`);
+```
+
+### 수업 코드의 작은 오타
+
+- `"Tenies Basic"`은 `"Tennis Basic"`의 오타예요.
+- 주석의 `Moduler`는 `modulo`(나머지 연산)예요.
+
+</details>
+
+## 오늘 꼭 기억할 주의점
+
+- 변수는 `let`, 상수는 `const`예요. 기본은 `const`, `var`는 쓰지 않아요.
+- `typeof null`과 `typeof [1, 2, 3]`은 둘 다 `object`예요.
+- `+`는 글자가 하나라도 있으면 이어 붙여요(`"3" + 4`는 `"34"`). 계산 전에 `Number()`로 바꿔요.
+- 비교는 언제나 `===`예요.
+- `switch`는 `break`가 없으면 아래 `case`로 계속 내려가요.
+- 최고값을 찾을 때는 더 큰 값 **그 자체**를 넣어요(`max = s`).
+- 배열은 `for...of`, 횟수는 `for`, 끝을 모르면 `while`이에요.
+- 브라우저 콘솔에서는 `console.clear()`가 앞의 출력을 지워요.
+- 화면은 찾고(`querySelector`), 기다리고(`addEventListener`), 바꿔요(`textContent`).

@@ -41,6 +41,7 @@ import { KnnVoteSimulator } from "@/components/lesson-figures/knn-vote-simulator
 import { HtmlPlayground } from "@/components/lesson-figures/html-playground";
 import { BoxModelSimulator } from "@/components/lesson-figures/box-model-simulator";
 import { FlexSimulator } from "@/components/lesson-figures/flex-simulator";
+import { JsConsole } from "@/components/lesson-figures/js-console";
 import { FormSubmitSimulator } from "@/components/lesson-figures/form-submit-simulator";
 import { ScalingSimulator } from "@/components/lesson-figures/scaling-simulator";
 
@@ -91,4 +92,5 @@ export const lessonFigureComponents: Record<string, ComponentType> = {
   FormSubmitSimulator: FormSubmitSimulator as ComponentType,
   BoxModelSimulator: BoxModelSimulator as ComponentType,
   FlexSimulator: FlexSimulator as ComponentType,
+  JsConsole: JsConsole as ComponentType,
 };
