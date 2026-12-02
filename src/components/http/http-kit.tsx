@@ -5,6 +5,7 @@
 
 import type { ReactNode } from "react";
 import { ArrowLeft, ArrowRight, RotateCcw } from "lucide-react";
+import { STAGE_TONE, type Stage } from "@/components/http/http-tones";
 
 export const MUTED = "text-badge-neutral-text dark:text-badge-neutral-text-dark";
 
@@ -19,23 +20,28 @@ export function SimPanel({ label, children }: { label: string; children: ReactNo
 }
 
 // 오가는 글자 그대로(HTTP 메시지, DNS 답 등). 긴 줄은 이 칸 안에서만 가로로 밀린다.
+// stage를 주면 방향과 상관없이 그 단계 색으로 칠한다(재생기처럼 단계 색이 이미 정해진 곳).
 export function MessageText({
   title,
   dir,
+  stage,
   children,
 }: {
   title: string;
   dir?: "out" | "in";
+  stage?: Stage;
   children: string;
 }) {
-  const tone =
-    dir === "out"
+  const tone = stage
+    ? STAGE_TONE[stage].left
+    : dir === "out"
       ? "border-l-accent dark:border-l-accent-dark"
       : dir === "in"
         ? "border-l-action dark:border-l-action-dark"
         : "border-l-line dark:border-l-line-dark";
-  const titleTone =
-    dir === "out"
+  const titleTone = stage
+    ? STAGE_TONE[stage].text
+    : dir === "out"
       ? "text-accent dark:text-accent-dark"
       : dir === "in"
         ? "text-action dark:text-action-dark"
@@ -54,24 +60,29 @@ export function MessageText({
   );
 }
 
-// 단계 넘기기: 이전, 다음(끝이면 처음부터), "2 / 5 단계".
+// 단계 넘기기: 이전, 다음(끝이면 처음부터), "2 / 5 단계". lead를 주면 왼쪽의 "2 / 5 단계"
+// 자리에 그 단추(예: 재생)를 놓는다.
 export function StepNav({
   i,
   count,
   onChange,
   unit = "단계",
+  lead,
 }: {
   i: number;
   count: number;
   onChange: (next: number) => void;
   unit?: string;
+  lead?: ReactNode;
 }) {
   const atEnd = i === count - 1;
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <span className={`text-label tabular-nums ${MUTED}`}>
-        {i + 1} / {count} {unit}
-      </span>
+      {lead ?? (
+        <span className={`text-label tabular-nums ${MUTED}`}>
+          {i + 1} / {count} {unit}
+        </span>
+      )}
       <div className="flex items-center gap-2">
         <button
           type="button"

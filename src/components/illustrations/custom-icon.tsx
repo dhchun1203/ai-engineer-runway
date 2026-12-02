@@ -22,7 +22,8 @@ const ICONS = {
   bookmarks: { body: "M6 3h12v18l-6-5-6 5z", ink: "" },
   inbox: { body: "M3 13L6 4h12l3 9v7H3z", ink: "M3 13h5l1.5 3h5L16 13h5" },
   concepts: { body: "M6 6h12v12H6z", ink: "M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4M10 10h4v4h-4z" },
-  http: { body: "M2 5h5v14H2zM17 5h5v14h-5z", ink: "M9.5 9h5M12.5 7l2 2-2 2M14.5 15h-5M11.5 13l-2 2 2 2" },
+  // 두 기둥(브라우저, 서버) 사이로 요청이 가고 응답이 돌아온다. 재생기의 기둥 그림과 같은 짝이다.
+  http: { body: "M2 3h3v18H2zM19 3h3v18h-3z", ink: "M7 8h10M14 5l3 3-3 3M17 16H7M10 13l-3 3 3 3" },
   practice: { body: "M2 6h20v12H2z", ink: "M6 10h1M10 10h1M14 10h1M18 10h1M7 14h10" },
   articles: { body: "M3 4h15v16H3z", ink: "M18 8h3v12h-3M6 8h9M6 12h9M6 16h6" },
   print: { body: "M3 9h18v9H3z", ink: "M7 9V3h10v6M7 14h10v7H7z" },

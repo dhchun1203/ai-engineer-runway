@@ -1,21 +1,45 @@
 "use client";
 
-// 1편: 주소 한 줄을 조각으로 가른다. 가르는 일은 브라우저의 URL 파서(new URL)가 그대로 한다.
-// 그래서 한글이 퍼센트 인코딩으로 바뀌는 것, 기본 포트가 빠지는 것, # 뒤가 서버로 안 가는
-// 것이 실제 브라우저와 같다. 아래 "나가는 요청"은 HTTP/1.1 요청의 첫 줄과 Host 헤더 모양이다.
+// 1편: 주소 한 줄이 어디로 갈라져 쓰이는지 본다. 가르는 일은 브라우저의 URL 파서(new URL)가
+// 그대로 한다. 그래서 한글이 퍼센트 인코딩으로 바뀌는 것, 기본 포트가 빠지는 것, # 뒤가 서버로
+// 안 가는 것이 실제 브라우저와 같다.
+//
+// 조각 색은 그 조각을 쓰는 단계 색이다(재생기와 같은 색): 호스트 = DNS, 포트 = TCP,
+// 스킴 = TLS, 경로와 쿼리 = HTTP. 아래 "요청 편지"는 HTTP/1.1 요청의 첫 줄과 Host 헤더 모양이다.
 
-import { useId, useState } from "react";
-import { Choice, MessageText, MUTED, SimPanel } from "@/components/http/http-kit";
+import { useId, useState, type ReactNode } from "react";
+import { ArrowDown, Lock, LockOpen, Mail, Plug, Trash2 } from "lucide-react";
+import { Choice, MUTED, SimPanel } from "@/components/http/http-kit";
+import { STAGE_TONE, type Stage } from "@/components/http/http-tones";
 
 const PRESETS = [
   "https://example.com/",
   "https://www.google.com/search?q=http&hl=ko#top",
   "http://127.0.0.1:8000/menus?category=디저트",
 ] as const;
+const PRESET_NAMES = ["간단한 주소", "검색 주소", "수업 API 주소"];
 
 const DEFAULT_PORT: Record<string, string> = { "http:": "80", "https:": "443" };
 
-type Part = { key: string; name: string; text: string; tone: string; note: string };
+type PieceKey = "scheme" | "host" | "port" | "path" | "query" | "hash";
+
+// 조각마다 맡는 단계 색. 조각(#)은 어느 단계에도 안 쓰여서 잉크 색이다.
+const PIECE_STAGE: Record<PieceKey, Stage | null> = {
+  scheme: "tls",
+  host: "dns",
+  port: "tcp",
+  path: "http",
+  query: "http",
+  hash: null,
+};
+const PIECE_NAME: Record<PieceKey, string> = {
+  scheme: "스킴",
+  host: "호스트",
+  port: "포트",
+  path: "경로",
+  query: "쿼리",
+  hash: "조각",
+};
 
 function parse(input: string): { url: URL } | { error: string } {
   const trimmed = input.trim();
@@ -31,84 +55,42 @@ function parse(input: string): { url: URL } | { error: string } {
   }
 }
 
+// 사람이 읽는 모양(주소창에 보이는 모양). 퍼센트 인코딩을 풀되, 풀 수 없으면 그대로 둔다.
+function readable(s: string): string {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+}
+
+const isLoopbackOrIp = (host: string) => host === "localhost" || /^[\d.]+$/.test(host) || host.startsWith("[");
+
 export function UrlAnatomy() {
   const id = useId();
   const [input, setInput] = useState<string>(PRESETS[1]);
+  const [focus, setFocus] = useState<PieceKey | null>(null);
   const result = parse(input);
   const preset = (PRESETS as readonly string[]).includes(input) ? input : "";
 
-  let parts: Part[] = [];
-  let request = "";
-  if ("url" in result) {
-    const u = result.url;
-    const scheme = u.protocol.slice(0, -1);
-    const port = u.port || DEFAULT_PORT[u.protocol];
-    parts = [
-      {
-        key: "scheme",
-        name: "스킴",
-        text: u.protocol + "//",
-        tone: "text-accent dark:text-accent-dark",
-        note: scheme === "https" ? "암호를 걸어 주고받는 HTTP예요." : "암호 없는 HTTP예요. 내 컴퓨터 안 연습 서버에서 흔해요.",
-      },
-      {
-        key: "host",
-        name: "호스트",
-        text: u.hostname,
-        tone: "text-action dark:text-action-dark",
-        note: /^[\d.]+$/.test(u.hostname)
-          ? "이미 숫자 주소(IP)라서 DNS에 물어볼 게 없어요. 127.0.0.1은 내 컴퓨터 자신이에요."
-          : "DNS에 \"이 이름의 IP 주소가 뭐예요?\" 하고 물어볼 이름이에요.",
-      },
-      {
-        key: "port",
-        name: "포트",
-        text: u.port ? ":" + u.port : "",
-        tone: "text-warn dark:text-warn-dark",
-        note: u.port
-          ? `컴퓨터 한 대 안의 창구 번호예요. ${port}번 창구로 가요.`
-          : `주소에는 없지만 ${scheme}의 기본값 ${port}번으로 가요.`,
-      },
-      {
-        key: "path",
-        name: "경로",
-        text: u.pathname,
-        tone: "text-ok dark:text-ok-dark",
-        note: "서버 안에서 무엇을 달라는지예요. 요청 첫 줄에 그대로 실려요.",
-      },
-      {
-        key: "query",
-        name: "쿼리",
-        text: u.search,
-        tone: "text-destructive dark:text-destructive-dark",
-        note: u.search
-          ? "? 뒤의 이름=값 묶음이에요. 여럿이면 &로 잇고, 경로와 함께 요청 첫 줄에 실려요."
-          : "이 주소에는 없어요.",
-      },
-      {
-        key: "hash",
-        name: "조각",
-        text: u.hash,
-        tone: MUTED,
-        note: u.hash
-          ? "# 뒤는 서버로 가지 않아요. 받은 페이지 안에서 위치를 찾을 때 브라우저만 써요."
-          : "이 주소에는 없어요.",
-      },
-    ];
-    request = `GET ${u.pathname}${u.search} HTTP/1.1\nHost: ${u.host}`;
-  }
-
-  const queryPairs = "url" in result ? [...result.url.searchParams.entries()] : [];
-  const encoded =
-    "url" in result && (result.url.pathname + result.url.search).includes("%");
+  const pick = (k: PieceKey) => setFocus((f) => (f === k ? null : k));
+  // 고른 조각이 있으면 나머지를 흐리게. 아무것도 안 골랐으면 모두 또렷하게.
+  const dim = (k: PieceKey | PieceKey[]) => {
+    if (!focus) return "";
+    const keys = Array.isArray(k) ? k : [k];
+    return keys.includes(focus) ? "" : "opacity-30";
+  };
 
   return (
     <SimPanel label="주소 분해기: 주소를 고르거나 직접 고쳐 보세요">
       <Choice
         label="예시 주소 고르기"
         value={preset}
-        onChange={(v) => setInput(v)}
-        options={PRESETS.map((p, i) => ({ value: p, text: ["간단한 주소", "검색 주소", "수업 API 주소"][i] }))}
+        onChange={(v) => {
+          setInput(v);
+          setFocus(null);
+        }}
+        options={PRESETS.map((p, i) => ({ value: p, text: PRESET_NAMES[i] }))}
       />
       <div>
         <label htmlFor={`${id}-url`} className="block text-label font-semibold">
@@ -132,50 +114,216 @@ export function UrlAnatomy() {
           {result.error}
         </p>
       ) : (
-        <>
-          <p className="rounded-md bg-surface-2 px-3 py-3 font-mono text-body font-semibold break-all dark:bg-surface-2-dark" aria-label="조각별로 색을 입힌 주소">
-            {parts.map((p) => (p.text ? <span key={p.key} className={p.tone}>{p.text}</span> : null))}
-          </p>
-
-          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {parts.map((p) => (
-              <li key={p.key} className="min-w-0 border border-line px-3 py-2.5 dark:border-line-dark">
-                <p className="flex min-w-0 items-baseline gap-2">
-                  <span className={`shrink-0 text-label font-bold ${p.tone}`}>{p.name}</span>
-                  <span className="min-w-0 truncate font-mono text-label">
-                    {p.key === "port" && !p.text ? (
-                      <span className={MUTED}>(생략)</span>
-                    ) : p.text ? (
-                      p.text
-                    ) : (
-                      <span className={MUTED}>없음</span>
-                    )}
-                  </span>
-                </p>
-                <p className={`mt-1 text-label leading-relaxed ${MUTED}`}>{p.note}</p>
-                {p.key === "query" && queryPairs.length > 0 ? (
-                  <ul className="mt-1.5 flex flex-col gap-0.5 font-mono text-label">
-                    {queryPairs.map(([k, v], i) => (
-                      <li key={i} className="break-all">
-                        {k} = {v}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-
-          <MessageText title="이 주소로 나가는 요청의 첫 부분" dir="out">
-            {request}
-          </MessageText>
-          <p className={`-mt-2 text-label leading-relaxed ${MUTED}`} aria-live="polite">
-            {encoded
-              ? "한글이나 빈칸은 퍼센트 인코딩으로 바뀌어 나가요(디는 %EB%94%94, 빈칸은 %20). 서버가 받아서 다시 글자로 풀어요."
-              : "스킴과 호스트는 첫 줄에 없어요. 연결은 이미 그 서버로 맺었고, 호스트 이름은 Host 헤더에 따로 실려요."}
-          </p>
-        </>
+        <Anatomy url={result.url} focus={focus} pick={pick} dim={dim} />
       )}
     </SimPanel>
+  );
+}
+
+function Anatomy({
+  url: u,
+  focus,
+  pick,
+  dim,
+}: {
+  url: URL;
+  focus: PieceKey | null;
+  pick: (k: PieceKey) => void;
+  dim: (k: PieceKey | PieceKey[]) => string;
+}) {
+  const scheme = u.protocol.slice(0, -1);
+  const port = u.port || DEFAULT_PORT[u.protocol];
+  const ipHost = isLoopbackOrIp(u.hostname);
+  const pairs = [...u.searchParams.entries()];
+  const encoded = (u.pathname + u.search).includes("%");
+
+  // 주소창에 보이는 모양으로 자른 조각. 포트는 생략돼도 자리를 보여 준다(점선).
+  const pieces: { key: PieceKey; text: string; ghost?: boolean }[] = [
+    { key: "scheme", text: u.protocol + "//" },
+    { key: "host", text: u.hostname },
+    { key: "port", text: ":" + port, ghost: !u.port },
+    { key: "path", text: readable(u.pathname) },
+  ];
+  if (u.search) pieces.push({ key: "query", text: readable(u.search) });
+  if (u.hash) pieces.push({ key: "hash", text: readable(u.hash) });
+
+  const notes: Record<PieceKey, string> = {
+    scheme:
+      scheme === "https"
+        ? "https는 \"암호를 걸어 주고받자\"는 뜻이에요. 그래서 TLS 악수를 하고, 기본 창구는 443번이에요."
+        : "http는 암호 없이 주고받아요. TLS 악수가 없고, 기본 창구는 80번이에요. 내 컴퓨터 안 연습 서버에서 흔해요.",
+    host: ipHost
+      ? `${u.hostname}은 이미 숫자 주소(또는 내 컴퓨터 자신)라 DNS에 물어볼 게 없어요. 요청의 Host 헤더에는 그대로 실려요.`
+      : `DNS에 "${u.hostname}의 IP 주소가 뭐예요?" 하고 물어볼 이름이에요. 요청의 Host 헤더에도 실려요.`,
+    port: u.port
+      ? `컴퓨터 한 대 안의 창구 번호예요. ${port}번 창구에 선을 이어요. 기본값이 아니라서 Host 헤더에도 붙어요.`
+      : `주소에는 없지만 ${scheme}의 기본값 ${port}번 창구에 선을 이어요. 생략된 자리를 점선으로 보여 줬어요.`,
+    path: "서버 안에서 무엇을 달라는지예요. 요청 첫 줄에 그대로 실려요.",
+    query: "? 뒤의 이름=값 묶음이에요. 여럿이면 &로 잇고, 경로와 함께 요청 첫 줄에 실려요.",
+    hash: "# 뒤는 서버로 가지 않아요. 받은 페이지 안에서 위치를 찾을 때 브라우저만 써요.",
+  };
+
+  const toneText = (k: PieceKey) => (PIECE_STAGE[k] ? STAGE_TONE[PIECE_STAGE[k]!].text : MUTED);
+  const toneBar = (k: PieceKey) => (PIECE_STAGE[k] ? STAGE_TONE[PIECE_STAGE[k]!].solid : "bg-line dark:bg-line-dark");
+
+  return (
+    <>
+      {/* 주소 조각. 하나를 누르면 그 조각이 가는 곳만 또렷해진다. */}
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-end gap-x-0.5 gap-y-2 rounded-md bg-surface-2 px-2 py-2.5 dark:bg-surface-2-dark" role="group" aria-label="주소 조각">
+          {pieces.map((p) => (
+            <button
+              key={p.key}
+              type="button"
+              onClick={() => pick(p.key)}
+              aria-pressed={focus === p.key}
+              className={`tap-feedback flex min-h-11 max-w-full min-w-0 flex-col items-stretch rounded-sm px-0.5 pt-1 text-left transition-opacity ${dim(p.key)} ${
+                focus === p.key ? "bg-surface ring-2 ring-foreground dark:bg-surface-dark dark:ring-foreground-dark" : ""
+              }`}
+            >
+              <span
+                className={`font-mono text-body font-semibold break-all ${p.ghost ? `border border-dashed border-line px-0.5 dark:border-line-dark ${MUTED}` : toneText(p.key)} ${
+                  p.key === "hash" ? "line-through decoration-2" : ""
+                }`}
+              >
+                {p.text}
+              </span>
+              <span className={`mt-1 h-1 w-full rounded-sm ${p.ghost ? "bg-line dark:bg-line-dark" : toneBar(p.key)}`} aria-hidden="true" />
+              <span className={`pt-0.5 pb-1 text-label leading-tight whitespace-nowrap ${MUTED}`}>
+                {PIECE_NAME[p.key]}
+                {p.ghost ? "(생략)" : ""}
+              </span>
+            </button>
+          ))}
+        </div>
+        <p className="text-label leading-relaxed break-keep" aria-live="polite">
+          {focus ? (
+            <>
+              <span className={`font-bold ${toneText(focus)}`}>{PIECE_NAME[focus]}</span> {notes[focus]}
+            </>
+          ) : (
+            <span className={MUTED}>조각을 누르면 그 조각이 하는 일과 가는 곳만 또렷하게 보여요.</span>
+          )}
+        </p>
+      </div>
+
+      <p className={`flex items-center justify-center gap-1.5 text-label font-semibold ${MUTED}`}>
+        <ArrowDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+        주소는 세 갈래로 나뉘어 쓰여요
+        <ArrowDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+      </p>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {/* 갈래 1: 연결 준비 */}
+        <div className="flex min-w-0 flex-col gap-2 border-2 border-foreground p-3 dark:border-foreground-dark">
+          <p className="flex items-center gap-1.5 text-label font-bold">
+            <Plug className="h-4 w-4 shrink-0" aria-hidden="true" />
+            연결 준비에 쓰여요
+          </p>
+          <ul className="flex flex-col gap-2 text-label leading-snug">
+            <Route stage="dns" name="DNS" className={dim("host")}>
+              {ipHost ? (
+                <>
+                  <span className="font-mono">{u.hostname}</span>은 숫자 주소라 <strong>건너뜀</strong>
+                </>
+              ) : (
+                <>
+                  <span className={`font-mono font-semibold ${STAGE_TONE.dns.text}`}>{u.hostname}</span>의 IP 묻기
+                </>
+              )}
+            </Route>
+            <Route stage="tcp" name="TCP" className={dim("port")}>
+              <span className={`font-mono font-semibold ${STAGE_TONE.tcp.text}`}>{port}</span>번 창구에 선 잇기
+            </Route>
+            <Route stage="tls" name="TLS" className={dim("scheme")}>
+              {scheme === "https" ? (
+                <span className="inline-flex items-center gap-1">
+                  <Lock className={`h-3.5 w-3.5 shrink-0 ${STAGE_TONE.tls.text}`} aria-hidden="true" />
+                  <span className={`font-mono font-semibold ${STAGE_TONE.tls.text}`}>https</span>라 암호 맞추기
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1">
+                  <LockOpen className={`h-3.5 w-3.5 shrink-0 ${MUTED}`} aria-hidden="true" />
+                  <span className="font-mono">http</span>라 <strong>없음</strong>
+                </span>
+              )}
+            </Route>
+          </ul>
+        </div>
+
+        {/* 갈래 2: 요청 편지 */}
+        <div className="flex min-w-0 flex-col gap-2 border-2 border-foreground p-3 dark:border-foreground-dark">
+          <p className="flex items-center gap-1.5 text-label font-bold">
+            <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
+            요청 편지에 실려요
+          </p>
+          <div className="overflow-x-auto font-mono text-label leading-relaxed whitespace-pre" aria-label="이 주소로 나가는 요청의 첫 부분">
+            <span className={dim([])}>GET </span>
+            <span className={`font-semibold ${STAGE_TONE.http.text} ${dim("path")}`}>{u.pathname}</span>
+            {u.search ? (
+              <span className={`font-semibold underline decoration-dashed underline-offset-4 ${STAGE_TONE.http.text} ${dim("query")}`}>{u.search}</span>
+            ) : null}
+            <span className={dim([])}> HTTP/1.1</span>
+            {"\n"}
+            <span className={dim(["host", "port"])}>Host: </span>
+            <span className={`font-semibold ${STAGE_TONE.dns.text} ${dim("host")}`}>{u.hostname}</span>
+            {u.port ? <span className={`font-semibold ${STAGE_TONE.tcp.text} ${dim("port")}`}>:{u.port}</span> : null}
+          </div>
+          {pairs.length > 0 ? (
+            <ul className={`flex flex-col gap-0.5 font-mono text-label ${dim("query")}`} aria-label="쿼리 이름과 값">
+              {pairs.map(([k, v], i) => (
+                <li key={i} className="break-all">
+                  <span className={MUTED}>{k} =</span> {v}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <p className={`mt-auto text-label leading-relaxed break-keep ${MUTED}`}>
+            {encoded
+              ? "한글이나 빈칸은 퍼센트 인코딩으로 바뀌어 나가요(디는 %EB%94%94, 빈칸은 %20). 서버가 받아서 다시 글자로 풀어요."
+              : "스킴은 편지에 없어요. 호스트 이름은 Host 헤더에 따로 실려요."}
+          </p>
+        </div>
+      </div>
+
+      {/* 갈래 3: 서버로 안 감 */}
+      <div
+        className={`flex min-w-0 items-start gap-2 border-2 border-dashed border-line px-3 py-2.5 text-label leading-snug dark:border-line-dark ${dim("hash")}`}
+      >
+        <Trash2 className={`mt-0.5 h-4 w-4 shrink-0 ${MUTED}`} aria-hidden="true" />
+        <p className="min-w-0 break-keep">
+          <span className="font-bold">서버로 안 가요: </span>
+          {u.hash ? (
+            <>
+              <span className="font-mono break-all line-through decoration-2">{readable(u.hash)}</span>
+              <span className={MUTED}> 브라우저가 받은 페이지 안에서 위치를 찾을 때만 써요.</span>
+            </>
+          ) : (
+            <span className={MUTED}>이 주소에는 # 뒤 조각이 없어요. 검색 주소를 골라 보세요.</span>
+          )}
+        </p>
+      </div>
+    </>
+  );
+}
+
+function Route({
+  stage,
+  name,
+  className = "",
+  children,
+}: {
+  stage: Stage;
+  name: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <li className={`flex min-w-0 items-baseline gap-2 transition-opacity ${className}`}>
+      <span className={`w-11 shrink-0 rounded-sm px-1 py-0.5 text-center text-label font-bold text-surface dark:text-background-dark ${STAGE_TONE[stage].solid}`}>
+        {name}
+      </span>
+      <span className="min-w-0 break-keep wrap-anywhere">{children}</span>
+    </li>
   );
 }

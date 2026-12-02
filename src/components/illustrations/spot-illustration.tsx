@@ -44,6 +44,45 @@ const SPOT_ART = {
       <line className="il-ink" x1="8" y1="104" x2="152" y2="104"/>
     </>
   ),
+  // HTTP 뜯어보기: 브라우저 창과 서버 사이로 편지가 가고(주황) 답이 돌아온다(파랑).
+  // 서버 위 자물쇠는 TLS, 편지는 글자로 된 요청과 응답이다.
+  http: (
+    <>
+      <path className="il-stroke-blue" d="M26 94h8M30 90v8"/>
+      <path className="il-stroke-orange" d="M54 16h8M58 12v8"/>
+      <g className="il-shadow" transform="translate(5 5)">
+        <rect className="il-paper" x="10" y="30" width="58" height="52"/>
+      </g>
+      <rect className="il-paper" x="10" y="30" width="58" height="52"/>
+      <rect className="il-orange" x="10" y="30" width="58" height="11"/>
+      <rect className="il-soft" x="17" y="48" width="44" height="8"/>
+      <path className="il-thin" d="M17 64h44M17 71h30"/>
+      <g className="il-shadow" transform="translate(5 5)">
+        <rect className="il-blue" x="112" y="30" width="34" height="74"/>
+      </g>
+      <rect className="il-blue" x="112" y="30" width="34" height="74"/>
+      <rect className="il-paper" x="119" y="40" width="20" height="7"/>
+      <rect className="il-paper" x="119" y="54" width="20" height="7"/>
+      <rect className="il-paper" x="119" y="68" width="20" height="7"/>
+      <rect className="il-solid" x="121" y="90" width="4" height="4"/>
+      <path className="il-ink" d="M124 22v-5a5 5 0 0 1 10 0v5"/>
+      <g className="il-shadow" transform="translate(5 5)">
+        <rect className="il-amber" x="119" y="21" width="20" height="14"/>
+      </g>
+      <rect className="il-amber" x="119" y="21" width="20" height="14"/>
+      <path className="il-ink" d="M129 26v4"/>
+      <path className="il-stroke-orange il-thick" d="M72 54h30"/>
+      <polyline className="il-stroke-orange il-thick" points="96,47 104,54 96,61"/>
+      <path className="il-stroke-blue il-thick" d="M108 80H80"/>
+      <polyline className="il-stroke-blue il-thick" points="86,73 78,80 86,87"/>
+      <g className="il-shadow" transform="translate(5 5)">
+        <rect className="il-paper" x="74" y="18" width="28" height="20"/>
+      </g>
+      <rect className="il-paper" x="74" y="18" width="28" height="20"/>
+      <path className="il-ink" d="M74 18l14 10 14-10"/>
+      <line className="il-ink" x1="4" y1="104" x2="156" y2="104"/>
+    </>
+  ),
   // 베이스캠프: 산과 텐트, 정상의 깃발
   basecamp: (
     <>

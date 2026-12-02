@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CustomIcon } from "@/components/illustrations/custom-icon";
+import { SpotIllustration } from "@/components/illustrations/spot-illustration";
 import { getOrderedHttpLessons } from "@/content/http-lesson-helpers";
 
 export const metadata: Metadata = {
@@ -25,7 +25,7 @@ export default function HttpIndexPage() {
             진행률과는 별개라 궁금한 편부터 골라 읽어도 돼요.
           </p>
         </div>
-        <CustomIcon name="http" bold className="hidden h-24 w-24 shrink-0 sm:block lg:h-28 lg:w-28" />
+        <SpotIllustration name="http" className="hidden w-28 shrink-0 sm:block lg:w-36" />
       </header>
 
       <ol className="grid grid-cols-1 gap-4 sm:grid-cols-2">
