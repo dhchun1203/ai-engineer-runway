@@ -114,7 +114,7 @@ export function AuthVsForbidden() {
           </div>
           <Gate n={1} ask="누구세요? (토큰이 있나)" pass={false} stopped />
           <Gate n={2} ask="관리자인가요?" pass={false} skipped />
-          <Wire text={RES_401} after={<>"누군지 모르겠다"예요. 로그인해서 토큰을 받아 오면 풀려요.</>} />
+          <Wire text={RES_401} after={<>&quot;누군지 모르겠다&quot;예요. 로그인해서 토큰을 받아 오면 풀려요.</>} />
         </div>
 
         <div className="flex min-w-0 flex-col gap-2">
@@ -130,7 +130,7 @@ export function AuthVsForbidden() {
           </div>
           <Gate n={1} ask="누구세요? (토큰이 있나)" pass />
           <Gate n={2} ask="관리자인가요?" pass={false} stopped />
-          <Wire text={RES_403} after={<>"kim인 건 아는데 너는 안 된다"예요. 다시 로그인해도 안 풀려요. 권한이 있어야 해요.</>} />
+          <Wire text={RES_403} after={<>&quot;kim인 건 아는데 너는 안 된다&quot;예요. 다시 로그인해도 안 풀려요. 권한이 있어야 해요.</>} />
         </div>
       </div>
     </Figure>

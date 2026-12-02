@@ -71,7 +71,7 @@ export function RequestLetter() {
         {/* 빈 줄 */}
         <div className={`${ROW} border-t border-t-line bg-surface-2 dark:border-t-line-dark dark:bg-surface-2-dark ${PART.blank.left}`}>
           <span className={`${LABEL} ${PART.blank.text}`}>빈 줄</span>
-          <span className={`pt-0.5 ${NOTE}`}>아무 글자 없는 줄 하나. "메모 끝, 여기부터 본문"이라는 표시예요.</span>
+          <span className={`pt-0.5 ${NOTE}`}>아무 글자 없는 줄 하나. &quot;메모 끝, 여기부터 본문&quot;이라는 표시예요.</span>
         </div>
 
         {/* 본문: 한 글자가 한 칸. 21칸을 세어 Content-Length와 잇는다. */}
@@ -90,7 +90,7 @@ export function RequestLetter() {
             </div>
             <span className={NOTE}>
               세어 보면 <span className={`font-bold ${PART.body.text}`}>21글자(21바이트)</span>. 헤더의 <span className={`font-bold ${PART.body.text}`}>Content-Length: 21</span>이 바로 이 숫자예요. 서버는
-              이만큼 읽고 "편지 다 받았다"고 판단해요.
+              이만큼 읽고 &quot;편지 다 받았다&quot;고 판단해요.
             </span>
           </div>
         </div>

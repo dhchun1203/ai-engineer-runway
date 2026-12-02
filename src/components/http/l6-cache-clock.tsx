@@ -361,7 +361,7 @@ export function CacheClock() {
               <NoMsg>요청이 나가지 않았어요. 오간 글자가 한 줄도 없어요.</NoMsg>
             ) : (
               <div className="grid min-w-0 grid-cols-1 gap-3">
-                <Msg title="요청" dir="out" text={request(last.sentEtag)} mark={["if-none-match:"]} />
+                <Msg title="요청" dir="out" aside="curl로 재현한 원문(크롬은 User-Agent가 달라요)" text={request(last.sentEtag)} mark={["if-none-match:"]} />
                 <Msg
                   title="응답"
                   dir="in"

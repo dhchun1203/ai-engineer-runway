@@ -117,7 +117,7 @@ function buildStages(page: Page, kind: Kind, allow: Allow): Stage[] {
             다른 출처로 가는 요청이라 <C>Origin</C> 줄을 저절로 붙여 보내요
           </>
         ),
-        body: <Msg title="요청" dir="out" text={TEXT.getReq(page)} mark={["origin:"]} />,
+        body: <Msg title="요청" dir="out" aside="curl로 재현한 원문(크롬은 User-Agent가 달라요)" text={TEXT.getReq(page)} mark={["origin:"]} />,
       },
       {
         actor: "server",
@@ -169,7 +169,7 @@ function buildStages(page: Page, kind: Kind, allow: Allow): Stage[] {
       body: (
         <Msg
           title="사전 요청"
-          dir="out"
+          dir="out" aside="curl로 재현한 원문(크롬은 User-Agent가 달라요)"
           text={TEXT.preReq(page)}
           mark={["origin:", "access-control-request-method:", "access-control-request-headers:"]}
         />
@@ -220,7 +220,7 @@ function buildStages(page: Page, kind: Kind, allow: Allow): Stage[] {
           허락을 받았으니 이제 본 요청 <C>POST</C>를 보내요
         </>
       ),
-      body: <Msg title="본 요청" dir="out" text={TEXT.postReq(page)} mark={["origin:"]} />,
+      body: <Msg title="본 요청" dir="out" aside="curl로 재현한 원문(크롬은 User-Agent가 달라요)" text={TEXT.postReq(page)} mark={["origin:"]} />,
     },
     {
       actor: "server",

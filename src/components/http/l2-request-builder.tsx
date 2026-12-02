@@ -158,7 +158,7 @@ export function RequestBuilder() {
                     </>
                   ) : (
                     <>
-                      값이 <strong>본문</strong>으로 갔어요. 본문이 생기니 칠한 두 줄이 따라 생겼어요: 길이 {bytes(payload)}바이트와 "폼 모양"이라는 라벨.
+                      값이 <strong>본문</strong>으로 갔어요. 본문이 생기니 칠한 두 줄이 따라 생겼어요: 길이 {bytes(payload)}바이트와 &quot;폼 모양&quot;이라는 라벨.
                     </>
                   )}
                   {changed ? " 한글, 빈칸, 기호는 %와 +로 바뀌어 실려요." : ""} 비밀번호는 어느 쪽이든 편지에 글자 그대로 있어요.

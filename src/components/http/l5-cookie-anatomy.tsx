@@ -67,7 +67,7 @@ export function CookieAnatomy() {
   return (
     <SimPanel label="set-cookie 한 줄 읽기: 조각을 눌러 보세요">
       <div className="rounded-md bg-surface-2 px-3 py-2 dark:bg-surface-2-dark">
-        <div className="flex flex-wrap items-end gap-x-1 gap-y-1 font-mono text-body font-semibold whitespace-pre">
+        <div className="flex flex-wrap items-end gap-x-1 gap-y-1 font-mono text-label font-semibold whitespace-pre sm:text-body">
           <span className={`pb-2 ${MUTED}`}>set-cookie: </span>
           {PIECES.map((p, i) => (
             <span key={p.key} className="flex items-end">
