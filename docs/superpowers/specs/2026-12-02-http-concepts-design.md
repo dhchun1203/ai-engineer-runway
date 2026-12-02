@@ -26,7 +26,7 @@
 - **헬퍼**: `src/content/http-lesson-helpers.ts`(`getOrderedHttpLessons`, `getHttpLessonBySlug`, `getAdjacentHttpLessons`).
 - **인덱스 `/http`**: `/concepts`와 같은 정적 페이지. 머리글 칩 "번외 커리큘럼", 제목 "HTTP 뜯어보기", 번호 붙은 카드 6장.
 - **리더 `/http/[slug]`**: 정적 생성. `/concepts` 리더의 머리글과 이전/다음에, 수업 리더가 쓰는 공통 장치를 더한다.
-  - 페이지당 책갈피 하나: `PageBookmark pageKey="http:<slug>"`. `src/lib/bookmark-pages.ts`에 `http` 접두어, `/bookmarks` 목록에 제목과 링크가 나오게 잇는다.
+  - 페이지당 책갈피 하나: `PageBookmark pageKey="http:<slug>"`. `src/lib/bookmark-pages.ts`에 `http` 접두어를 더한다(`/bookmarks` 목록은 정규 레슨만 보여 주는 기존 방침 그대로).
   - 목차 막대: `StageChips compact`.
   - 독서 도우미: `ReadingAssistant`.
   - 본문 부품: 수업 레슨 그림 부품(`lessonFigureComponents`: `Figure`, `Hint`, `Seq`, `Note` 등) + HTTP 전용 시뮬레이터 맵(`src/components/http/`).
