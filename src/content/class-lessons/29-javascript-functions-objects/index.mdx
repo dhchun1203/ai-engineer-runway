@@ -1,0 +1,662 @@
+---
+title: "함수로 나누고 객체로 담는다: JavaScript 함수, 배열, 객체, JSON"
+session: 29
+date: "2026-12-03"
+summary: "어제 쓴 코드를 함수로 나누고, 여러 값은 배열과 객체에 담아요. 호이스팅과 스코프, 함수를 만드는 세 가지 모양, 기본값과 ??, 콜백, 배열 메서드, 객체와 JSON을 익히고, 수강료 계산기 미션을 1일차(조건문, 반복문)와 2일차(함수, 객체)로 두 번 만들어요."
+slug: "29-javascript-functions-objects"
+module: "2-2"
+topic: "JavaScript"
+preStudy: []
+---
+
+오늘은 어제 배운 JavaScript 문법 위에 **함수**, **배열**, **객체**, **JSON**을 얹었어요. 같은 계산을 함수로 나누고, 수강생 여러 명을 객체 배열에 담아 한 번에 처리해요.
+
+파이썬에서 배운 `def`, 리스트, 딕셔너리, `json` 모듈과 거의 같아요. 그래서 절마다 **파이썬과 다른 곳**을 짚어요. **실행해 보는 JavaScript** 칸은 아이패드에서도 바로 고쳐서 돌릴 수 있어요.
+
+각 절의 "자세히 보기"를 펼치면 전체 코드와 실제 출력이 있어요(맥의 Node.js 26으로 직접 실행해 확인). 끝에 복습 퀴즈 5문항이 있어요.
+
+## 1. 준비: 어제 만든 `my-js` 폴더에 오늘 파일을 더한다
+
+오늘은 화면 없이 터미널의 Node.js로만 돌려요. 실습 파일을 어제의 `my-js` 폴더 옆에 풀면 새 파일만 더해져요.
+
+> **실습 파일:** <a href="/downloads/class-29-javascript-functions.zip" download>class-29-javascript-functions.zip 내려받기</a> (약 9KB). 절마다 실행할 `functions.js`, 수강료 계산기 미션 `mission.js`(1일차)와 `mission2.js`(2일차), 정답(`answers` 폴더)이 들어 있어요.
+
+```bash
+cd ~/dev
+unzip -n ~/Downloads/class-29-javascript-functions.zip
+cd my-js
+code .
+node functions.js
+```
+
+터미널 첫 줄에 `undefined`, 마지막 줄에 `object`가 나오면 준비 끝이에요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### 오늘의 순서
+
+<Figure label="어제의 문법을 묶고 담는다">
+  <Seq
+    steps={[
+      { title: "끌어올림", body: "호이스팅: 선언보다 먼저 부르면 어떻게 되나, 스코프: 변수가 보이는 범위" },
+      { title: "함수", body: "선언문, 표현식, 화살표 함수, `return`" },
+      { title: "빈 자리", body: "매개변수 기본값과 `??`" },
+      { title: "콜백", body: "함수를 다른 함수에 넘기기" },
+      { title: "배열", body: "`push`, `unshift`, `at`, `indexOf`, `includes`, `slice`" },
+      { title: "객체와 JSON", body: "속성 추가, 수정, 삭제, `JSON.stringify`, `JSON.parse`" },
+      { title: "미션", body: "수강료 계산기 1일차, 2일차" },
+    ]}
+  />
+</Figure>
+
+### 어제 폴더가 없다면
+
+`unzip`이 `my-js` 폴더를 새로 만들어요. 위 명령 그대로 쓰면 돼요. `-n`은 같은 이름의 파일이 이미 있으면 덮어쓰지 않는다는 뜻이에요.
+
+### 막히면
+
+- `command not found: node`: Node.js가 없어요. `brew install node`로 깔고 `node --version`이 나오면 돼요.
+- `unzip: cannot find or open`: 내려받은 파일 이름이 다를 수 있어요. `ls ~/Downloads | grep class-29`로 이름을 확인해요.
+- `ReferenceError`가 났다: 오류 재현 줄의 `//`를 지운 채예요. 다시 `//`를 붙이면 다음 줄로 넘어가요.
+
+</details>
+
+## 2. 끌어올림: `var`는 비어 있고, `let`은 막히고, 함수 선언문은 된다
+
+JavaScript는 코드를 실행하기 전에 선언을 먼저 훑어요. 이것을 **호이스팅**(끌어올림)이라고 해요. 그래서 선언보다 위에서 부르면 무엇으로 선언했는지에 따라 결과가 달라요.
+
+```js
+console.log(a); // undefined
+var a = "전역변수";
+
+getData(); // Data...
+function getData() {
+  console.log("Data...");
+}
+
+console.log(bb); // ReferenceError
+let bb = 20;
+```
+
+<JsConsole preset="hoisting" tryThis="마지막 두 줄의 순서를 바꿔 `let bb = 20;`을 위로 올려 보세요. 오류가 사라지고 `20`이 나와요." />
+
+> **따라 하기:** `node functions.js`의 첫 네 줄이 `undefined`, `20`, `Data...`, `로그인 성공`이면 맞아요. `// console.log(bb);`의 `//`를 지우면 `ReferenceError`가 나요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### 넷을 나란히
+
+<Figure label="선언보다 먼저 부르면">
+  <Boxes
+    row={[
+      { title: "var", note: "이름만 올라가고 값은 비어 있다", lines: ["`undefined`", "오류가 안 나서 더 위험"], tone: "amber" },
+      { title: "let, const", note: "올라가지만 잠겨 있다", lines: ["`ReferenceError`", "화살표 함수, 함수 표현식도 `const`에 담겨서 같다"], tone: "red" },
+      { title: "function 선언문", note: "함수 통째로 올라간다", lines: ["위에서 불러도 된다"], tone: "ok" },
+    ]}
+  />
+</Figure>
+
+`let`과 `const`가 선언 줄까지 잠겨 있는 구간을 **TDZ**(Temporal Dead Zone)라고 해요. 이 구간에서 쓰면 이런 오류가 나요.
+
+```text
+ReferenceError: Cannot access 'bb' before initialization
+```
+
+`var`는 쓰지 않아요. 실수로 먼저 써도 `undefined`로 조용히 넘어가서 버그를 늦게 찾게 돼요.
+
+### 스코프: 변수는 `{ }` 안에서만 보인다
+
+`let`과 `const`는 자기를 감싼 중괄호 `{ }` 안에서만 보여요. 이 범위를 **스코프**라고 해요.
+
+```js
+function getWeatherData() {
+  const b = "오늘 날씨";
+  if (true) {
+    const c = "if문 내에서 선언된 변수";
+    // 바깥의 b는 안에서 보인다
+    console.log(b);
+    console.log(c);
+  }
+  // 여기서 c를 찍으면 ReferenceError: c is not defined
+}
+getWeatherData();
+```
+
+```text
+오늘 날씨
+if문 내에서 선언된 변수
+```
+
+파이썬은 `if` 안에서 만든 변수를 `if` 밖에서도 썼어요. JavaScript의 `let`, `const`는 `if`, `for`의 중괄호만 벗어나도 사라져요.
+
+<Note title="수업 코드에서 고친 것">
+
+수업 코드는 `let bb = 20;` **다음 줄**에서 `console.log(bb);`를 하고 주석에 `// ReferenceError`라고 적었어요. 이 순서면 오류 없이 `20`이 나와요. `ReferenceError`를 보려면 `console.log(bb);`를 `let` 줄 **위로** 올려야 해서, 실습 파일은 두 줄을 따로 뒀어요.
+
+</Note>
+
+</details>
+
+## 3. 함수: 선언문, 표현식, 화살표 세 가지 모양
+
+함수는 `function 이름(매개변수) { return 값; }`으로 만들어요. 파이썬의 `def`예요. 같은 함수를 변수에 담는 **함수 표현식**, 더 짧게 쓰는 **화살표 함수**도 있어요.
+
+```js
+// 함수 선언문
+function add(a, b) {
+  return a + b;
+}
+
+// 함수 표현식
+const sub = function (a, b) {
+  return a - b;
+};
+
+// 화살표 함수: 한 줄이면 { }와 return을 생략
+const mul = (a, b) => a * b;
+
+console.log(add(10, 20)); // 30
+console.log(sub(10, 5)); // 5
+console.log(mul(5, 5)); // 25
+```
+
+> **따라 하기:** `functions.js` 3절의 출력이 `30`, `7`, `뺄셈 연산 : 함수표현식 5`, `화살표 함수:  25`면 맞아요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### 무엇을 고를까
+
+<Figure label="세 가지 모양">
+  <Boxes
+    row={[
+      { title: "function add(a, b) { }", note: "함수 선언문", lines: ["호이스팅된다", "이름 있는 큰 일 단위에"], tone: "blue" },
+      { title: "const sub = function () { }", note: "함수 표현식", lines: ["변수에 담긴 값", "선언 아래에서만 쓴다"], tone: "neutral" },
+      { title: "const mul = () => { }", note: "화살표 함수", lines: ["가장 짧다", "콜백으로 넘길 때 주로"], tone: "rust" },
+    ]}
+  />
+</Figure>
+
+### 화살표 함수를 줄이는 규칙
+
+```js
+// 기본 모양
+const mul1 = (a, b) => {
+  return a * b;
+};
+
+// 본문이 한 줄이면 { }와 return 생략
+const mul2 = (a, b) => a * b;
+
+// 매개변수가 하나면 ( )도 생략 가능
+const double = n => n * 2;
+```
+
+`{ }`를 쓰면 `return`을 꼭 써야 해요. `{ }`만 두고 `return`을 빼면 `undefined`가 돌아와요.
+
+### `return`과 `console.log`
+
+`return`은 값을 **돌려주고** 함수를 끝내요. `console.log`는 화면에 **찍기만** 해요. `add(10, 20)`의 결과를 `result`에 담아 다시 쓸 수 있는 것은 `return` 덕분이에요.
+
+```js
+let result = add(10, 20);
+console.log(result); // 30
+console.log(add(5, 2)); // 7
+```
+
+</details>
+
+## 4. 빈 자리 채우기: 기본값은 인수가 없을 때, `??`는 결과가 비었을 때
+
+매개변수에 `= 값`을 적으면 인수를 안 줬을 때 그 값이 들어가요. `왼쪽 ?? 오른쪽`은 왼쪽이 `null`이나 `undefined`면 오른쪽을 돌려줘요.
+
+```js
+function loginWithId(userId = "방문자") {
+  console.log(userId, " 로그인 성공했습니다.");
+}
+loginWithId("zack"); // zack  로그인 성공했습니다.
+loginWithId(); // 방문자  로그인 성공했습니다.
+
+function divide(a, b) {
+  if (b === 0) return null;
+  return a / b;
+}
+console.log(divide(10, 2) ?? "0으로 나눌수 없습니다."); // 5
+console.log(divide(10, 0) ?? "0으로 나눌수 없습니다.");
+```
+
+<JsConsole preset="functions" tryThis="`loginWithId();`를 `loginWithId(&quot;&quot;);`로 바꿔 보세요. 빈 글자도 값이라서 기본값 `방문자`가 들어가지 않아요." />
+
+<details>
+<summary>자세히 보기</summary>
+
+### `??`와 `||`는 다르다
+
+`||`도 비슷하게 쓰지만 `0`, `""`, `false`까지 빈 것으로 봐요. 그래서 계산 결과가 `0`일 때 엉뚱한 글자로 바뀌어요.
+
+```js
+console.log(0 ?? "없음"); // 0
+console.log(0 || "없음"); // 없음
+```
+
+값이 `0`일 수 있는 수강료, 점수, 재고에는 `??`를 써요.
+
+### 파이썬과 다른 곳
+
+파이썬은 인수 개수가 틀리면 `TypeError`가 나요. JavaScript는 모자란 매개변수에 `undefined`를 넣고 그냥 실행해요. 기본값이 있으면 `undefined` 자리에 기본값이 들어가요.
+
+</details>
+
+## 5. 콜백: 함수도 값이라서 다른 함수에 넘긴다
+
+JavaScript에서 함수는 숫자, 글자처럼 **값**이에요. 그래서 다른 함수의 인수로 넘길 수 있어요. 이렇게 넘겨서 나중에 불리는 함수를 **콜백**이라고 해요.
+
+```js
+function repeat(time, action) {
+  for (let i = 0; i < time; i++) {
+    action(i);
+  }
+}
+
+repeat(5, (n) => console.log(`${n}번째 실행`));
+```
+
+<JsConsole preset="callback" tryThis="`repeat(2, shout);`을 `repeat(2, shout());`로 바꿔 보세요. 함수를 넘기지 않고 **실행한 결과**를 넘겨서 오류가 나요." />
+
+> **따라 하기:** `functions.js` 5절에서 `0번째 실행`부터 `4번째 실행`까지 다섯 줄이 나오면 맞아요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### 넘겨진 함수가 불리는 순서
+
+<Figure label="repeat(3, action)">
+  <Trail label="i가 바뀔 때마다 action을 부른다" values={["action(0)", "action(1)", "action(2)", "반복 끝"]} tone="blue" />
+</Figure>
+
+`repeat`은 "몇 번"만 알고, "무엇을"은 몰라요. 무엇을 할지는 부르는 쪽이 함수로 넘겨요. 어제 버튼에 붙인 `addEventListener("click", () => { })`의 두 번째 인수도 콜백이었어요.
+
+### 이름 있는 함수도 넘길 수 있다
+
+```js
+function actionFunc(n) {
+  console.log(`${n}번째 실행`);
+}
+
+// 괄호 없이 이름만 넘긴다
+repeat(10, actionFunc);
+```
+
+`actionFunc()`처럼 괄호를 붙이면 그 자리에서 **실행한 결과**(`undefined`)가 넘어가요. 넘길 때는 괄호 없이 이름만 써요.
+
+</details>
+
+## 6. 배열: 앞뒤로 넣고, 찾고, 잘라 낸다
+
+배열은 파이썬의 리스트예요. 넣고 찾고 자르는 메서드 이름만 달라요.
+
+```js
+const fruits = ["사과", "바나나"];
+fruits.push("포도"); // 맨 뒤에 넣기
+fruits.unshift("딸기"); // 맨 앞에 넣기
+console.log(fruits);
+// [ '딸기', '사과', '바나나', '포도' ]
+
+console.log(fruits.length, fruits[2], fruits.at(-1));
+// 4 바나나 포도
+console.log(fruits.indexOf("망고")); // -1
+console.log(fruits.includes("망고")); // false
+console.log(fruits.slice(1, 3)); // [ '사과', '바나나' ]
+```
+
+<JsConsole preset="arrays" tryThis="`fruits[-1]`도 찍어 보세요. 파이썬과 달리 `undefined`예요. 뒤에서 세려면 `at(-1)`을 써요." />
+
+<details>
+<summary>자세히 보기</summary>
+
+### 파이썬 리스트와 짝짓기
+
+| JavaScript | 파이썬 | 하는 일 |
+| --- | --- | --- |
+| `push(값)` | `append(값)` | 맨 뒤에 넣기 |
+| `unshift(값)` | `insert(0, 값)` | 맨 앞에 넣기 |
+| `length` | `len(리스트)` | 개수(괄호 없음) |
+| `at(-1)` | `리스트[-1]` | 뒤에서 첫 번째 |
+| `indexOf(값)` | `index(값)` | 위치. 없으면 `-1`(파이썬은 오류) |
+| `includes(값)` | `값 in 리스트` | 들어 있는지 |
+| `slice(1, 3)` | `리스트[1:3]` | 1번부터 2번까지 새 배열로 |
+
+### `slice`는 원본을 건드리지 않는다
+
+<Figure label="fruits.slice(1, 3)">
+  <Boxes
+    row={[
+      { title: "fruits", lines: ["0 딸기", "1 사과", "2 바나나", "3 포도"], tone: "neutral" },
+      { arrow: "1번부터 3번 앞까지 복사" },
+      { title: "copyArray", lines: ["0 사과", "1 바나나"], tone: "blue" },
+    ]}
+  />
+</Figure>
+
+`slice` 뒤에 `fruits`를 다시 찍어도 네 개 그대로예요. 끝 번호(`3`)는 포함하지 않아요. 파이썬 슬라이스와 같아요.
+
+### `const` 배열인데 `push`가 된다
+
+`const`는 **다른 배열로 바꿔 끼우는 것**만 막아요. 배열 안에 넣고 빼는 것은 돼요. 7절의 객체도 같아요.
+
+</details>
+
+## 7. 객체는 이름표 붙은 상자, JSON은 그 상자를 글자로 포장한 것
+
+객체는 파이썬의 딕셔너리예요. 다만 키에 따옴표가 없고, 값은 `user.name`처럼 **점**으로 꺼내요.
+
+```js
+const user = {
+  name: "김하늘",
+  age: 30,
+  skills: ["HTML", "Javascript", "DB"],
+};
+user.age = 28; // 수정
+user.skills.push("TS"); // 배열 속성에 추가
+
+// 객체 → JSON 글자 (직렬화)
+const jsonStr = JSON.stringify(user);
+// JSON 글자 → 객체 (역직렬화)
+const backObj = JSON.parse(jsonStr);
+console.log(typeof jsonStr, typeof backObj);
+// string object
+```
+
+<JsConsole preset="json" tryThis="`JSON.stringify(user)`를 `JSON.stringify(user, null, 2)`로 바꿔 보세요. 사람이 읽기 좋게 줄을 바꿔 줘요." />
+
+> **따라 하기:** `functions.js` 7절에서 `재고 금액 합계: 129,000원`, `품절 상품 : 마우스` 다음에 JSON 한 줄과 `string`, `김하늘 28 Javascript`, `object`가 나오면 맞아요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### 추가, 수정, 삭제
+
+<Figure label="user 객체">
+  <DictView
+    name="user"
+    pairs={[["name", "\"김하늘\""], ["age", "28"], ["skills", "[HTML, Javascript, DB, TS]"]]}
+    keyLabel="속성 이름(키)"
+    valueLabel="값"
+  />
+</Figure>
+
+```js
+// 없는 키에 넣으면 추가
+user.email = "하늘의 메일 주소";
+// 있는 키에 넣으면 수정
+user.age = 28;
+// delete로 삭제
+delete user.email;
+```
+
+파이썬은 `user["name"]`이었어요. JavaScript도 `user["name"]`이 되지만, 키가 평범한 이름이면 `user.name`으로 써요. 없는 키를 꺼내면 오류 대신 `undefined`가 나와요.
+
+### 객체 배열을 `for...of`로 돌기
+
+```js
+const products = [
+  { name: "키보드", price: 3000, stock: 3 },
+  { name: "마우스", price: 5000, stock: 0 },
+  { name: "모니터", price: 12000, stock: 10 },
+];
+
+let total = 0;
+const soldOut = [];
+for (const p of products) {
+  total += p.price * p.stock;
+  if (p.stock === 0) soldOut.push(p.name);
+}
+console.log(`재고 금액 합계: ${total.toLocaleString()}원`);
+console.log(`품절 상품 : ${soldOut}`);
+```
+
+```text
+재고 금액 합계: 129,000원
+품절 상품 : 마우스
+```
+
+`toLocaleString()`은 숫자에 천 단위 쉼표를 넣어 글자로 바꿔요(9,000 + 0 + 120,000). 배열을 템플릿 리터럴에 넣으면 `사과,바나나`처럼 쉼표로 이어 붙은 글자가 돼요.
+
+### JSON은 왜 필요한가
+
+<Figure label="주고받을 때는 글자로">
+  <Boxes
+    row={[
+      { title: "user", note: "객체(object)", lines: ["점으로 꺼내 쓴다", "프로그램 안에서만 산다"], tone: "blue" },
+      { arrow: "JSON.stringify" },
+      { title: "jsonStr", note: "글자(string)", lines: ["파일에 저장, 서버로 전송", "다른 언어도 읽는다"], tone: "rust" },
+      { arrow: "JSON.parse" },
+      { title: "backObj", note: "다시 객체", lines: ["다시 점으로 꺼낸다"], tone: "blue" },
+    ]}
+  />
+</Figure>
+
+```text
+{"name":"김하늘","age":28,"skills":["HTML","Javascript","DB","TS"]}
+```
+
+JSON은 키를 반드시 큰따옴표로 감싸요. 파이썬의 `json.dumps`, `json.loads`와 같은 일이에요. 서버와 데이터를 주고받을 때(어제 배운 Ajax) 이 모양으로 오가요.
+
+<Note title="수업 코드의 `return;`">
+
+수업 코드는 JSON 다음 줄에 `return;`을 두어 아래 코드를 멈춰 두었어요. Node.js는 파일을 함수로 감싸 실행해서 이 줄에서 조용히 끝나요. 같은 파일을 브라우저에서 열면 `SyntaxError: Illegal return statement`로 **파일 전체가** 실행되지 않아요. 실습 파일은 `return;`을 빼고 아래 코드까지 이어서 실행하게 했어요. 주석의 `stringity`는 `stringify`의 오타예요.
+
+</Note>
+
+</details>
+
+## 8. 수강료 계산기: 1일차는 조건문과 반복문, 2일차는 함수와 객체로
+
+같은 수강료 계산기를 두 번 만들어요. 1일차(`mission.js`)는 어제 배운 조건문, 반복문, 배열로, 2일차(`mission2.js`)는 오늘 배운 함수, 객체 배열, 콜백, JSON으로 다시 짜요.
+
+요금 규칙은 **1 → 2 → 3 → 4 순서**로 계산해요.
+
+1. 기본 요금: 19세 이하 40,000원, 20~64세 60,000원, 65세 이상 30,000원
+2. 토요일, 일요일은 5,000원 추가
+3. 회원은 (1 + 2)에서 10% 할인하고 `Math.round`로 반올림
+4. 회원이면서 쿠폰이 있으면 5,000원 더 할인(비회원은 쿠폰이 있어도 안 됨)
+
+<Figure label="이수영(17세, 토요일, 회원, 쿠폰)의 수강료">
+  <Relay
+    legs={[
+      { fn: "getBaseFee", desc: "19세 이하 기본 요금", ex: "17세", value: "40000" },
+      { fn: "getWeekendFee", desc: "주말이면 5000원 더하기", ex: "토요일", value: "45000" },
+      { fn: "applyDiscount", desc: "회원 10% 할인, 반올림", ex: "× 0.9", value: "40500" },
+      { fn: "applyDiscount", desc: "쿠폰이 있으면 더 빼기", ex: "- 5000", value: "35500" },
+    ]}
+  />
+</Figure>
+
+> **따라 하기:** `mission.js`의 주석을 읽으며 단계마다 `node mission.js`로 실행해요. 1일차를 끝내면 `mission2.js`로 넘어가요. 막히면 `answers` 폴더의 정답을 `node answers/mission2.js`로 돌려 비교해요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### 1일차: 단계별로 나와야 하는 것
+
+<Figure label="mission.js 다섯 단계와 도전">
+  <Seq
+    steps={[
+      { title: "1단계 회원 정보", body: "`const` 여섯 개를 템플릿 리터럴로 한 줄에" },
+      { title: "2단계 기본 요금", body: "`Number(ageText)`와 `typeof`, `if / else if / else`. `\"30\"`, `\"70\"`으로 바꿔 60000원, 30000원도 보고 `\"17\"`로 되돌려요" },
+      { title: "3단계 할인", body: "`switch`로 토, 일을 한 `case`에, 삼항 연산자로 회원, 비회원" },
+      { title: "4단계 누적", body: "`for`로 1~6개월, `while`로 30만 원을 넘는 첫 달" },
+      { title: "5단계 명단", body: "`[이름, 나이, 요일, 회원, 쿠폰]` 배열 네 개를 돌며 `fees.push()`" },
+      { title: "도전", body: "정우주(`\"abc\"`)는 `Number.isNaN()`이면 `continue`, 주말반 세기, 쉼표 넣기" },
+    ]}
+  />
+</Figure>
+
+4단계의 `while`은 VS Code의 디버거로 한 바퀴씩 보면 좋아요. 줄 번호 왼쪽을 눌러 빨간 점(중단점)을 찍고, 왼쪽의 **실행 및 디버그**에서 Node.js로 실행하면 그 줄에서 멈춰 `total`과 `months`가 보여요. 반복이 끝나지 않으면 터미널에서 `Ctrl + C`로 멈춰요.
+
+도전까지 마친 `node mission.js`의 전체 출력이에요.
+
+```text
+회원: 이수영 / 나이: 17세 / 강좌: 수영기초 (토요일)
+string number
+구분: 청소년 / 기본 요금: 40000원
+수영기초 주말반 / 회원 → 월 수강료 35500원
+1개월: 35500원
+2개월: 71000원
+3개월: 106500원
+4개월: 142000원
+5개월: 177500원
+6개월: 213000원
+9개월째에 누적 319500원으로 30만 원 이상이 됩니다.
+=== 수강생별 월 수강료 ===
+이수영: 35500원
+김도윤: 54000원
+박건강: 35000원
+최하늘: 60000원
+정우주: 나이를 확인해 주세요
+수강생 4명 / 합계 184500원 / 평균 46125원
+주말반 수강생: 2명
+합계(쉼표 표시): 184,500원
+```
+
+김도윤은 60000 → 54000(쿠폰 없음), 박건강은 쿠폰이 있지만 비회원이라 30000 + 5000 = 35000이에요. 인원은 정우주를 뺀 `fees.length`, 4명이에요.
+
+### 2일차 문제 1: 요금 규칙을 함수 넷으로
+
+```js
+// 함수 선언문
+function getBaseFee(age) {
+  if (Number.isNaN(age)) return null;
+  if (age <= 19) return 40000;
+  if (age <= 64) return 60000;
+  return 30000;
+}
+
+// 함수 표현식
+const getWeekendFee = function (day) {
+  switch (day) {
+    case "토":
+    case "일":
+      return 5000;
+    default:
+      return 0;
+  }
+};
+```
+
+```js
+// 화살표 함수
+const applyDiscount = (fee, isMember, hasCoupon = false) => {
+  if (!isMember) return fee;
+  const discounted = Math.round(fee * 0.9);
+  return hasCoupon ? discounted - 5000 : discounted;
+};
+
+function calcFee(ageText, day, isMember, hasCoupon) {
+  const baseFee = getBaseFee(Number(ageText));
+  if (baseFee === null) return null;
+  const fee = baseFee + getWeekendFee(day);
+  return applyDiscount(fee, isMember, hasCoupon);
+}
+```
+
+`switch` 안의 `return`은 값을 돌려주며 함수를 끝내서 `break`가 필요 없어요. 김도윤처럼 네 번째 인수를 빼고 부르면 `hasCoupon`이 `undefined`로 넘어가고, `applyDiscount`의 기본값 `false`가 들어가요.
+
+파일 맨 위에서 `getBaseFee(17)`을 부르면 `호이스팅 확인: 40000원`이 나와요(함수 선언문). `applyDiscount`를 위에서 부르면 2절의 그 오류가 나요.
+
+```text
+ReferenceError: Cannot access 'applyDiscount' before initialization
+```
+
+### 2일차 문제 2: 객체 배열과 콜백
+
+```js
+function forEachMember(list, action) {
+  for (const item of list) {
+    action(item);
+  }
+}
+
+forEachMember(members, (m) => {
+  names.push(m.name);
+  const fee = calcFee(m.ageText, m.day, m.isMember, m.hasCoupon);
+  if (fee === null) {
+    console.log(`${m.name}: 나이를 확인해 주세요`);
+    // 콜백만 끝내고 다음 사람으로
+    return;
+  }
+  fees.push(fee);
+  console.log(`${m.name}: ${fee}원`);
+});
+```
+
+콜백 안의 `return`은 1일차의 `continue`와 같은 역할이에요. 콜백 한 번만 끝나고 `forEachMember`의 반복은 다음 사람으로 넘어가요.
+
+```text
+=== 수강생 명단 ===
+수강생 6명 / 첫 번째: 한바다 / 마지막: 정우주
+한바다: 40500원
+이수영: 35500원
+김도윤: 54000원
+박건강: 35000원
+최하늘: 60000원
+정우주: 나이를 확인해 주세요
+계산 완료 5명 / 합계 225,000원 / 평균 45,000원
+박건강 등록 여부: true / 최하늘 위치: 4 / 강하늘 위치: -1
+기존 수강생: 이수영,김도윤,박건강,최하늘
+```
+
+`unshift`로 한바다가 0번에 들어가서 최하늘은 4번이에요. `slice(1, 5)`는 1번부터 4번까지, 1일차부터 있던 네 명이에요.
+
+### 2일차 문제 3: `const` 객체를 고치고 JSON으로
+
+```js
+center.phone = "02-765-4321";
+delete center.memo;
+center.openTime = "06:00";
+center.courses.push("필라테스");
+center.monthlyTotal = total;
+
+const json = JSON.stringify(center);
+const saved = JSON.parse(json);
+console.log(typeof json, typeof saved); // string object
+```
+
+```text
+=== 센터 정보 JSON ===
+{"name":"늘봄 체육센터","phone":"02-765-4321","courses":["수영기초","아쿠아로빅","필라테스"],"openTime":"06:00","monthlyTotal":225000}
+string object
+늘봄 체육센터 / 강좌 3개 (최근 추가: 필라테스) / 이번 달 수강료 225,000원
+```
+
+<Figure label="const center가 막는 것과 막지 않는 것">
+  <SharedRef
+    names={["center (const)"]}
+    target={{ title: "{ name, phone, courses, ... }", lines: ["안의 속성은 바꾸고, 넣고, 지울 수 있다"] }}
+    trail={{ label: "막히는 것", values: ["center = { }", "TypeError: Assignment to constant variable."] }}
+  />
+</Figure>
+
+`const`는 이름표가 **다른 상자를 가리키게** 하는 것만 막아요. 상자 안을 고치는 것은 돼요.
+
+### 수업 자료와 달라진 것
+
+- 수업 자료의 기관명과 수강생 이름 하나는 가상 이름(`늘봄 체육센터`, `김도윤`)으로 바꿨어요. 금액은 그대로예요.
+- 출력의 구분 기호는 ` / `로 통일했어요.
+
+</details>
+
+## 오늘 꼭 기억할 주의점
+
+- 함수 선언문만 선언보다 위에서 부를 수 있어요. `let`, `const`, 화살표 함수는 `ReferenceError`예요.
+- `var`는 먼저 써도 `undefined`로 조용히 넘어가서 쓰지 않아요.
+- `let`, `const`는 감싼 `{ }` 안에서만 보여요.
+- 화살표 함수에 `{ }`를 쓰면 `return`을 꼭 적어요.
+- 기본값은 인수를 **안 줬을 때**, `??`는 값이 `null`이나 `undefined`일 때 쓰여요. `0`은 `??`를 통과해요.
+- 콜백은 괄호 없이 이름만 넘겨요(`repeat(2, shout)`).
+- 없는 값을 찾으면 `indexOf`는 `-1`, 없는 키를 꺼내면 `undefined`예요. 오류가 나지 않아요.
+- 뒤에서 세는 것은 `arr[-1]`이 아니라 `arr.at(-1)`이에요.
+- `const` 배열과 객체도 안은 바꿀 수 있어요.
+- 주고받을 때는 `JSON.stringify`로 글자로, 받으면 `JSON.parse`로 객체로 되돌려요.

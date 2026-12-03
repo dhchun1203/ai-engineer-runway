@@ -1,6 +1,6 @@
 "use client";
 
-// 28회차(JavaScript 기초): 코드를 고치고 실행하면 console.log 결과를 아래에 보여 주는 칸.
+// 28, 29회차(JavaScript): 코드를 고치고 실행하면 console.log 결과를 아래에 보여 주는 칸.
 // 코드는 페이지와 떨어진 Web Worker에서 돈다. 화면(document)이 없고, 2초가 넘으면 멈춘다
 // (무한 반복을 써도 탭이 굳지 않게). 출력 모양은 Node.js의 console.log와 비슷하게 맞췄다
 // (배열은 [ 1, 2, 3 ], 문자열은 따옴표 없이). 예시의 출력은 Node.js 26으로 직접 실행해 확인했다.
@@ -93,6 +93,80 @@ let a = 1;
 console.log(a++);
 console.log(a);
 console.log(++a);`,
+  // 29회차(함수, 배열, 객체, JSON)
+  hoisting: `console.log(a);
+var a = "전역변수";
+
+getData();
+function getData() {
+  console.log("Data...");
+}
+
+console.log(bb);
+let bb = 20;`,
+  functions: `function add(a, b) {
+  return a + b;
+}
+const sub = function (a, b) {
+  return a - b;
+};
+const mul = (a, b) => a * b;
+
+console.log(add(10, 20));
+console.log(sub(10, 5));
+console.log(mul(5, 5));
+
+function loginWithId(userId = "방문자") {
+  console.log(userId, "로그인 성공");
+}
+loginWithId("zack");
+loginWithId();
+
+function divide(a, b) {
+  if (b === 0) return null;
+  return a / b;
+}
+console.log(divide(10, 0) ?? "0으로 나눌 수 없어요");`,
+  callback: `function repeat(time, action) {
+  for (let i = 0; i < time; i++) {
+    action(i);
+  }
+}
+
+repeat(3, (n) => console.log(\`\${n}번째 실행\`));
+
+function shout(n) {
+  console.log(\`\${n}번째 외침!\`);
+}
+repeat(2, shout);`,
+  arrays: `const fruits = ["사과", "바나나"];
+fruits.push("포도");
+fruits.unshift("딸기");
+console.log(fruits);
+
+console.log(fruits.length, fruits[2], fruits.at(-1));
+console.log(fruits.indexOf("사과"));
+console.log(fruits.indexOf("망고"));
+console.log(fruits.includes("망고"));
+
+const copy = fruits.slice(1, 3);
+console.log(copy);
+console.log(fruits);`,
+  json: `const user = {
+  name: "김하늘",
+  age: 30,
+  skills: ["HTML", "Javascript", "DB"],
+};
+user.age = 28;
+user.skills.push("TS");
+
+const jsonStr = JSON.stringify(user);
+console.log(jsonStr);
+console.log(typeof jsonStr);
+
+const backObj = JSON.parse(jsonStr);
+console.log(backObj.name, backObj.skills[3]);
+console.log(typeof backObj);`,
 } as const;
 
 type Line = { kind: "log" | "error" | "info"; text: string };

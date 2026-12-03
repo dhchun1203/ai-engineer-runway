@@ -1,0 +1,151 @@
+# 29-javascript-functions-objects 복습 데이터. 퀴즈 id는 오답 기록 키(cl:<slug>:<id>)라 한 번 정하면 바꾸지 않는다.
+# 문항의 출력은 맥의 Node.js 26으로 실제 실행해 확인했다.
+slug: 29-javascript-functions-objects
+quiz:
+  - id: hoisting-var-let
+    q: "네 줄을 차례로 실행하면 어떻게 될까요?"
+    code: |-
+      console.log(a);
+      var a = 1;
+      console.log(b);
+      let b = 2;
+    options:
+      - "undefined가 찍히고, 그다음 줄에서 ReferenceError"
+      - "1, 2"
+      - "첫 줄부터 ReferenceError"
+      - "undefined, undefined"
+    answer: 0
+    explain: "var는 이름만 끌어올려지고 값은 비어 있어서 undefined예요. let은 끌어올려지지만 선언 줄까지 잠겨 있어서(TDZ) ReferenceError: Cannot access 'b' before initialization 이 나요."
+  - id: arrow-braces-no-return
+    q: "출력은 무엇일까요?"
+    code: |-
+      const mul = (a, b) => { a * b; };
+      console.log(mul(2, 3));
+    options:
+      - "undefined"
+      - "6"
+      - "SyntaxError"
+      - "NaN"
+    answer: 0
+    explain: "화살표 함수에 { }를 쓰면 return을 직접 적어야 해요. return이 없으니 undefined가 돌아와요. (a, b) => a * b 처럼 { }를 빼거나 { return a * b; }로 고치면 6이에요."
+  - id: nullish-keeps-zero
+    q: "출력은 무엇일까요?"
+    code: |-
+      console.log(0 ?? "없음", null ?? "없음");
+    options:
+      - "0 없음"
+      - "없음 없음"
+      - "0 null"
+      - "없음 null"
+    answer: 0
+    explain: "?? 는 왼쪽이 null이나 undefined일 때만 오른쪽을 돌려줘요. 0은 값이라 그대로 0이에요. || 를 썼다면 0도 빈 것으로 봐서 없음이 나와요."
+  - id: slice-keeps-original
+    q: "출력은 무엇일까요?"
+    code: |-
+      const arr = ["a", "b", "c", "d"];
+      const s = arr.slice(1, 3);
+      console.log(s, arr.length);
+    options:
+      - "[ 'b', 'c' ] 4"
+      - "[ 'b', 'c', 'd' ] 4"
+      - "[ 'b', 'c' ] 2"
+      - "[ 'a', 'b', 'c' ] 4"
+    answer: 0
+    explain: "slice(1, 3)은 1번부터 3번 앞(2번)까지를 새 배열로 복사해요. 원본은 건드리지 않아서 arr는 여전히 4개예요."
+  - id: const-object-json
+    q: "출력은 무엇일까요?"
+    code: |-
+      const user = { age: 30 };
+      user.age = 28;
+      const text = JSON.stringify(user);
+      console.log(typeof text, text);
+    options:
+      - "string {\"age\":28}"
+      - "TypeError: Assignment to constant variable."
+      - "object { age: 28 }"
+      - "string {\"age\":30}"
+    answer: 0
+    explain: "const는 user가 다른 객체를 가리키게 하는 것만 막아요. 안의 속성은 바꿀 수 있어서 age는 28이에요. JSON.stringify의 결과는 글자(string)이고, 키를 큰따옴표로 감싸요."
+commands:
+  - cmd: "node functions.js"
+    desc: "터미널에서 JavaScript 파일 실행"
+    group: 터미널
+  - cmd: "unzip -n 파일.zip"
+    desc: "압축 풀기. 같은 이름의 파일은 덮어쓰지 않음"
+    group: 터미널
+  - cmd: "Ctrl + C"
+    desc: "끝나지 않는 실행을 터미널에서 멈추기"
+    group: 단축키
+  - cmd: "function add(a, b) { return a + b; }"
+    desc: "함수 선언문. 호이스팅되어 선언보다 위에서도 부를 수 있음"
+    group: JavaScript
+  - cmd: "const sub = function (a, b) { return a - b; };"
+    desc: "함수 표현식. 변수에 담긴 함수"
+    group: JavaScript
+  - cmd: "const mul = (a, b) => a * b;"
+    desc: "화살표 함수. 한 줄이면 { }와 return 생략"
+    group: JavaScript
+  - cmd: "function loginWithId(userId = \"방문자\") { }"
+    desc: "매개변수 기본값. 인수를 안 주면 기본값이 들어감"
+    group: JavaScript
+  - cmd: "값 ?? \"대신할 값\""
+    desc: "널 병합 연산자. 왼쪽이 null, undefined면 오른쪽"
+    group: JavaScript
+  - cmd: "repeat(5, (n) => console.log(n))"
+    desc: "콜백. 함수를 다른 함수의 인수로 넘기기"
+    group: JavaScript
+  - cmd: "arr.push(값), arr.unshift(값)"
+    desc: "배열 맨 뒤에 넣기, 맨 앞에 넣기"
+    group: JavaScript
+  - cmd: "arr.length, arr[0], arr.at(-1)"
+    desc: "개수, 첫 번째, 뒤에서 첫 번째"
+    group: JavaScript
+  - cmd: "arr.indexOf(값), arr.includes(값)"
+    desc: "위치(없으면 -1), 들어 있는지 true, false"
+    group: JavaScript
+  - cmd: "arr.slice(1, 3)"
+    desc: "1번부터 2번까지 새 배열로 복사. 원본은 그대로"
+    group: JavaScript
+  - cmd: "obj.키 = 값"
+    desc: "객체 속성 추가(없는 키) 또는 수정(있는 키)"
+    group: JavaScript
+  - cmd: "delete obj.키"
+    desc: "객체 속성 삭제"
+    group: JavaScript
+  - cmd: "for (const p of products) { }"
+    desc: "객체 배열을 하나씩 꺼내 p.name처럼 쓰기"
+    group: JavaScript
+  - cmd: "JSON.stringify(obj)"
+    desc: "객체를 JSON 글자로(직렬화)"
+    group: JavaScript
+  - cmd: "JSON.parse(text)"
+    desc: "JSON 글자를 객체로(역직렬화)"
+    group: JavaScript
+  - cmd: "n.toLocaleString(\"ko-KR\")"
+    desc: "숫자에 천 단위 쉼표를 넣은 글자로"
+    group: JavaScript
+  - cmd: "Number.isNaN(값)"
+    desc: "숫자로 못 바꾼 값(NaN)인지 true, false"
+    group: JavaScript
+  - cmd: "Math.round(x)"
+    desc: "반올림"
+    group: JavaScript
+terms:
+  - word: "호이스팅 (Hoisting)"
+    definition: "실행 전에 선언을 먼저 훑어 끌어올리는 동작. var는 undefined로, 함수 선언문은 통째로 올라가고, let과 const는 올라가도 선언 줄까지 쓸 수 없다."
+  - word: "TDZ (Temporal Dead Zone)"
+    definition: "let, const 변수가 선언 줄에 닿기 전까지 잠겨 있는 구간. 이 구간에서 쓰면 ReferenceError가 난다."
+  - word: "스코프 (Scope)"
+    definition: "변수가 보이는 범위. let과 const는 자기를 감싼 중괄호 안에서만 보인다."
+  - word: "화살표 함수 (Arrow Function)"
+    definition: "(a, b) => a * b 처럼 짧게 쓰는 함수. 콜백으로 넘길 때 주로 쓴다. 호이스팅되지 않는다."
+  - word: "널 병합 연산자 (??)"
+    definition: "왼쪽이 null이나 undefined일 때만 오른쪽 값을 돌려주는 연산자. 0과 빈 글자는 그대로 둔다."
+  - word: "콜백 함수 (Callback Function)"
+    definition: "다른 함수에 인수로 넘겨져 그 함수 안에서 나중에 불리는 함수."
+  - word: "객체 (Object)"
+    definition: "이름(키)과 값을 짝지어 담는 상자. 파이썬의 딕셔너리처럼 쓰고, user.name처럼 점으로 꺼낸다."
+  - word: "JSON"
+    definition: "객체를 주고받기 위한 글자 형식. 키를 큰따옴표로 감싸고, 다른 언어도 읽을 수 있다."
+  - word: "직렬화와 역직렬화 (Serialize, Deserialize)"
+    definition: "객체를 저장, 전송용 글자로 바꾸는 것(JSON.stringify)과 그 글자를 다시 객체로 되돌리는 것(JSON.parse)."
