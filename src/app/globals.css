@@ -1768,6 +1768,13 @@ code[data-theme*=" "] span {
 .dark .prose code:not(pre code) {
   background-color: transparent;
 }
+/* 제목 안의 코드는 고정 15px, 보통 굵기라 큰 굵은 한글 옆에서 작고 가늘어 보였다
+   (사용자 지적 2026-12-04). 제목 글자 크기와 굵기를 따라가게 한다. 모노 글꼴은
+   같은 크기에서 한글보다 커 보여 0.9em으로 맞춘다. */
+.prose :is(h1, h2, h3, h4) code:not(pre code) {
+  font-size: 0.9em;
+  font-weight: inherit;
+}
 
 /* <details>/<summary> 정답 접기 UI 터치 타깃·다크모드 (D-61, RESEARCH Pitfall 3).
    `.prose [data-code-block] > button` 규칙 쌍(라이트 기본 + `.dark` 오버라이드)과
