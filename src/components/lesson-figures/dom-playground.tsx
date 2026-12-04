@@ -92,6 +92,28 @@ signup.addEventListener("submit", (event) => {
   signup.reset();
 });`,
   },
+  // 진짜 서버 요청이다. sandbox iframe에서도 이 주소는 어느 출처에서든 읽게 열려 있어 응답이 온다.
+  fetch: {
+    html: `<button id="load" type="button">사용자 불러오기</button>
+<p id="output"></p>`,
+    js: `const load = document.querySelector("#load");
+const output = document.querySelector("#output");
+
+async function loadUser() {
+  output.textContent = "불러오는 중...";
+  try {
+    const response = await fetch("https://jsonplaceholder.typicode.com/users/1");
+    console.log(response.status);
+    const user = await response.json();
+    output.textContent = user.name;
+  } catch (error) {
+    console.log(error.name);
+    output.textContent = "불러오기 실패";
+  }
+}
+
+load.addEventListener("click", loadUser);`,
+  },
 } as const;
 
 type Line = { kind: "log" | "error" | "info"; text: string };

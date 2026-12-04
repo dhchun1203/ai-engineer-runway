@@ -1,5 +1,5 @@
 # 30-javascript-dom-events 복습 데이터. 퀴즈 id는 오답 기록 키(cl:<slug>:<id>)라 한 번 정하면 바꾸지 않는다.
-# 문항의 결과는 맥의 크롬에서 실제로 실행해 확인했다.
+# 문항의 결과는 맥의 크롬과 Node.js에서 실제로 실행해 확인했다.
 slug: 30-javascript-dom-events
 quiz:
   - id: nodelist-not-live
@@ -17,33 +17,6 @@ quiz:
       - "3 2"
     answer: 0
     explain: "querySelectorAll의 결과는 찾은 그 순간의 목록이라 붙인 뒤에도 items는 2개 그대로예요. 다시 찾아야 지금의 3개가 나와요."
-  - id: toggle-twice
-    q: "처음에 active 클래스가 있는 p예요. 출력은?"
-    code: |-
-      // <p id="p" class="active">글</p>
-      const p = document.querySelector("#p");
-      p.classList.toggle("active");
-      p.classList.toggle("active");
-      console.log(p.classList.contains("active"));
-    options:
-      - "true"
-      - "false"
-      - "undefined"
-      - "TypeError"
-    answer: 0
-    explain: "toggle은 있으면 끄고 없으면 켜요. 처음 있던 active를 한 번 끄고 다시 켜서 true예요."
-  - id: textcontent-shows-tags
-    q: "이 코드 뒤 화면의 box에는 무엇이 보일까요?"
-    code: |-
-      const box = document.querySelector("#box");
-      box.textContent = "<b>굵게</b>";
-    options:
-      - "<b>굵게</b> 글자가 그대로 보인다"
-      - "굵은 글씨로 굵게만 보인다"
-      - "아무것도 안 보인다"
-      - "SyntaxError가 난다"
-    answer: 0
-    explain: "textContent는 넣은 것을 글자 그대로 보여 줘요. 태그로 읽게 하려면 innerHTML을 쓰지만, 사용자가 친 글은 innerHTML에 넣지 않아요."
   - id: submit-without-preventdefault
     q: "가입 폼의 submit 함수에서 event.preventDefault()를 지우고 가입을 누르면 어떻게 될까요?"
     code: |-
@@ -58,23 +31,51 @@ quiz:
       - "TypeError가 난다"
     answer: 0
     explain: "폼의 기본 동작은 값을 주소에 붙여 페이지를 새로 읽는 거예요. 함수가 글자를 넣긴 하지만 바로 새로 읽혀서 사라져요. 화면에서 처리하려면 preventDefault로 막아요."
-  - id: formdata-fromentries
-    q: "출력은 무엇일까요?"
+  - id: settimeout-zero-order
+    q: "출력 순서는?"
     code: |-
-      // <form id="f">
-      //   <input name="nickname" value="하늘">
-      //   <input name="age" value="30">
-      //   <input value="무시">
-      // </form>
-      const form = document.querySelector("#f");
-      console.log(Object.fromEntries(new FormData(form)));
+      console.log("A");
+      setTimeout(() => console.log("B"), 0);
+      console.log("C");
     options:
-      - "{nickname: '하늘', age: '30'}"
-      - "{nickname: '하늘', age: 30}"
-      - "{nickname: '하늘', age: '30', '': '무시'}"
-      - "[['nickname', '하늘'], ['age', '30']]"
+      - "A C B"
+      - "A B C"
+      - "B A C"
+      - "C A B"
     answer: 0
-    explain: "FormData는 name이 있는 칸만 모으고, 값은 숫자를 넣어도 글자예요. Object.fromEntries가 [키, 값] 쌍들을 객체로 바꿔요."
+    explain: "setTimeout은 0초여도 콜백을 대기 줄에 세워 두고 바로 다음 줄로 가요. 지금 코드(A, C)가 다 끝난 뒤에 이벤트 루프가 B를 꺼내 실행해요."
+  - id: finally-before-return-value
+    q: "출력되는 순서는?"
+    code: |-
+      function parse(text) {
+        try {
+          return JSON.parse(text);
+        } catch (error) {
+          return null;
+        } finally {
+          console.log("끝");
+        }
+      }
+      console.log(parse('{"a": 1}'));
+    options:
+      - "끝, 그다음 { a: 1 }"
+      - "{ a: 1 }, 그다음 끝"
+      - "{ a: 1 }만"
+      - "끝만"
+    answer: 0
+    explain: "finally는 return이 있어도 언제나 실행되고, 함수가 값을 돌려주기 직전에 돌아요. 바깥의 console.log는 함수가 끝난 뒤에 값을 받아서 끝이 먼저 찍혀요."
+  - id: nullish-vs-or-zero
+    q: "출력은?"
+    code: |-
+      const user = { level: 0 };
+      console.log(user.level ?? 50, user.level || 50);
+    options:
+      - "0 50"
+      - "50 50"
+      - "0 0"
+      - "50 0"
+    answer: 0
+    explain: "??는 왼쪽이 null이나 undefined일 때만 오른쪽을 써서 0이 그대로예요. ||는 0을 거짓으로 쳐서 50으로 넘어가요."
 commands:
   - cmd: "open dom.html"
     desc: "HTML 파일을 기본 브라우저로 열기"
@@ -133,6 +134,54 @@ commands:
   - cmd: "str.trim()"
     desc: "앞뒤 띄어쓰기 지우기"
     group: JavaScript
+  - cmd: "node try.js"
+    desc: "오후 실습 파일을 터미널에서 실행"
+    group: 터미널
+  - cmd: "node async.js"
+    desc: "비동기 실습 파일 실행(블록을 하나씩 주석을 풀어)"
+    group: 터미널
+  - cmd: "Cmd + /"
+    desc: "VS Code에서 고른 줄에 주석 달기, 풀기"
+    group: 단축키
+  - cmd: "try { } catch (error) { } finally { }"
+    desc: "실패할 수 있는 코드 감싸기, 오류 받기, 언제나 실행"
+    group: JavaScript
+  - cmd: "error.name, error.message"
+    desc: "오류 종류(SyntaxError 등)와 메시지"
+    group: JavaScript
+  - cmd: "throw new Error(\"메시지\")"
+    desc: "오류를 직접 만들어 던지기"
+    group: JavaScript
+  - cmd: "JSON.parse(text)"
+    desc: "JSON 글자를 객체로(규칙에 어긋나면 SyntaxError)"
+    group: JavaScript
+  - cmd: "[...arr, 4], { ...obj, key: 값 }"
+    desc: "배열, 객체를 펼쳐 새로 담기(같은 키는 뒤가 이긴다)"
+    group: JavaScript
+  - cmd: "obj.a?.b, obj.fn?.()"
+    desc: "앞이 null이나 undefined면 오류 대신 undefined"
+    group: JavaScript
+  - cmd: "A ?? B"
+    desc: "A가 null이나 undefined면 B, 아니면 A"
+    group: JavaScript
+  - cmd: "setTimeout(콜백, ms)"
+    desc: "ms 뒤에 콜백 실행(지금 코드가 다 끝난 뒤)"
+    group: JavaScript
+  - cmd: "new Promise((resolve, reject) => { })"
+    desc: "나중에 올 결과를 담는 Promise 만들기"
+    group: JavaScript
+  - cmd: "promise.then().catch().finally()"
+    desc: "성공, 실패, 끝났을 때 할 일"
+    group: JavaScript
+  - cmd: "async function f() { await ... }"
+    desc: "Promise가 끝날 때까지 함수 안에서 기다리기"
+    group: JavaScript
+  - cmd: "await fetch(url)"
+    desc: "주소로 요청을 보내고 응답(Response) 받기"
+    group: JavaScript
+  - cmd: "response.status, await response.json()"
+    desc: "HTTP 상태 코드, 본문을 객체로"
+    group: JavaScript
 terms:
   - word: "DOM (Document Object Model)"
     definition: "브라우저가 HTML을 읽어 태그마다 객체를 만들고 나무 모양으로 이어 둔 것. JavaScript는 이것을 바꿔 화면을 바꾼다."
@@ -150,3 +199,19 @@ terms:
     definition: "폼 안의 name 있는 입력칸 값을 [키, 값] 쌍으로 모은 것. Object.fromEntries로 객체로 바꿔 쓴다."
   - word: "XSS (Cross-Site Scripting)"
     definition: "남이 넣은 글 속 코드가 내 페이지에서 실행되는 공격. 사용자 글을 innerHTML에 넣으면 생긴다."
+  - word: "예외 (Exception)"
+    definition: "실행 중에 생긴 오류. try로 감싸면 catch가 받아 프로그램이 멈추지 않는다."
+  - word: "스프레드 (Spread)"
+    definition: "...로 배열이나 객체의 내용을 펼쳐 새 배열, 새 객체에 담는 문법."
+  - word: "옵셔널 체이닝 (Optional Chaining)"
+    definition: "?.로 앞이 null이나 undefined면 뒤를 읽지 않고 undefined를 돌려주는 문법."
+  - word: "널 병합 연산자 (Nullish Coalescing)"
+    definition: "??. 왼쪽이 null이나 undefined일 때만 오른쪽 값을 쓴다. 0과 빈 글자는 그대로 둔다."
+  - word: "비동기 (Asynchronous)"
+    definition: "오래 걸리는 일을 맡겨 두고 기다리지 않고 다음 줄로 가는 방식. 결과는 끝난 뒤 콜백이나 Promise로 받는다."
+  - word: "이벤트 루프 (Event Loop)"
+    definition: "실행 중인 코드가 비면 대기 줄(태스크 큐)의 콜백을 하나씩 꺼내 실행하는 장치."
+  - word: "Promise"
+    definition: "나중에 올 결과를 담는 객체. pending에서 fulfilled(성공)나 rejected(실패)로 끝난다."
+  - word: "async와 await"
+    definition: "async 함수는 언제나 Promise를 돌려주고, 그 안의 await는 Promise가 끝날 때까지 함수를 멈춘다."

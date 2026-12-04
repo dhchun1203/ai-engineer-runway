@@ -4,12 +4,15 @@
 // 코드는 페이지와 떨어진 Web Worker에서 돈다. 화면(document)이 없고, 2초가 넘으면 멈춘다
 // (무한 반복을 써도 탭이 굳지 않게). 출력 모양은 Node.js의 console.log와 비슷하게 맞췄다
 // (배열은 [ 1, 2, 3 ], 문자열은 따옴표 없이). 예시의 출력은 Node.js 26으로 직접 실행해 확인했다.
+// 30회차부터는 비동기도 돈다. 코드가 다 끝난 뒤에도 남은 타이머, 서버 요청이 있으면 그 출력을 기다린다
+// (최대 5초). Promise를 찍으면 Node.js처럼 찍는 순간의 상태(<pending>, 값, <rejected>)를 보여 준다.
 
 import { useEffect, useId, useRef, useState } from "react";
 import { rich } from "@/components/lesson-figures/figures";
 
 const MUTED = "text-badge-neutral-text dark:text-badge-neutral-text-dark";
 const TIME_LIMIT_MS = 2000;
+const ASYNC_LIMIT_MS = 5000;
 
 const PRESETS = {
   types: `console.log(typeof 20);
@@ -167,34 +170,199 @@ console.log(typeof jsonStr);
 const backObj = JSON.parse(jsonStr);
 console.log(backObj.name, backObj.skills[3]);
 console.log(typeof backObj);`,
+  // 30회차(예외 처리, 스프레드, 옵셔널 체이닝, 비동기)
+  tryCatch: `function parseUser(text) {
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    console.log("읽기 실패", error.name);
+    return null;
+  } finally {
+    console.log("JSON 파싱 작업 종료");
+  }
+}
+console.log(parseUser('{"name": "김하늘"}'));
+console.log(parseUser('{ name : "홍길동"}'));`,
+  throwError: `function withdraw(balance, amount) {
+  if (amount > balance) {
+    throw new Error(\`잔액이 부족합니다. (잔액: \${balance}원)\`);
+  }
+  return balance - amount;
+}
+try {
+  console.log(withdraw(10000, 3000));
+  withdraw(10000, 20000);
+  console.log("이 줄은 안 찍혀요");
+} catch (error) {
+  console.log("실패:", error.message);
+}`,
+  spread: `const nums = [1, 2, 3];
+const total = [...nums, 4, 5];
+console.log(total);
+
+const settings = { theme: "dark", fontSize: 16 };
+const globalSettings = { ...settings, fontFamily: "nanum gothic" };
+console.log(globalSettings);
+
+const user = { name: "김하늘", age: 23, level: 10 };
+console.log(user.profile?.image);
+console.log(user.getLevel?.());
+console.log(user.level ?? 50);
+console.log(user.nickname ?? "익명사용자");`,
+  asyncOrder: `console.log("1. 시작");
+setTimeout(() => console.log("3. 타이머 (1000ms)"), 1000);
+console.log("2. 종료");
+
+async function getScore() {
+  return 100;
+}
+getScore().then((score) => console.log("점수:", score));`,
 } as const;
 
 type Line = { kind: "log" | "error" | "info"; text: string };
 
 // Worker 안에서 도는 부분. console.log, console.table, console.clear를 바꿔 끼워 결과를 보낸다.
-const WORKER_SOURCE = `
-const fmt = (v, depth = 0) => {
+// 타이머, fetch, 응답 본문 읽기를 세어 두었다가, 코드가 끝나고 남은 일이 0이 되면 "done"을 보낸다.
+const WORKER_SOURCE = String.raw`
+const nativeSetTimeout = self.setTimeout.bind(self);
+const nativeSetInterval = self.setInterval.bind(self);
+const nativeClear = self.clearTimeout.bind(self);
+const post = (m) => postMessage(m);
+const SENTINEL = {};
+let pending = 0;
+let emitting = 0;
+let evaluated = false;
+let finished = false;
+let chain = Promise.resolve();
+
+const fmt = (v, depth, found) => {
   if (typeof v === "string") return depth === 0 ? v : "'" + v + "'";
   if (typeof v === "bigint") return v + "n";
   if (typeof v === "function") return "[Function]";
-  if (Array.isArray(v)) return v.length === 0 ? "[]" : "[ " + v.map((x) => fmt(x, depth + 1)).join(", ") + " ]";
+  if (v instanceof Promise) {
+    found.push(v);
+    return "\u0000" + (found.length - 1) + "\u0000";
+  }
+  if (v instanceof Error) return v.name + ": " + v.message;
+  if (Array.isArray(v)) return v.length === 0 ? "[]" : "[ " + v.map((x) => fmt(x, depth + 1, found)).join(", ") + " ]";
   if (v && typeof v === "object") {
     const keys = Object.keys(v);
-    return keys.length === 0 ? "{}" : "{ " + keys.map((k) => k + ": " + fmt(v[k], depth + 1)).join(", ") + " }";
+    return keys.length === 0 ? "{}" : "{ " + keys.map((k) => k + ": " + fmt(v[k], depth + 1, found)).join(", ") + " }";
   }
   return String(v);
 };
-const send = (kind, text) => postMessage({ kind, text });
-console.log = (...args) => send("log", args.map((a) => fmt(a)).join(" "));
-console.table = (rows) => send("log", JSON.stringify(rows, null, 1).replace(/\\n\\s*/g, " "));
-console.clear = () => postMessage({ kind: "clear" });
+// 찍는 순간의 상태를 본다. 이미 끝난 Promise면 그 값이, 아니면 SENTINEL이 먼저 온다.
+const promiseText = (p) =>
+  Promise.race([p, SENTINEL]).then(
+    (v) => (v === SENTINEL ? "Promise { <pending> }" : "Promise { " + fmt(v, 1, []) + " }"),
+    (e) => "Promise { <rejected> " + fmt(e, 1, []) + " }",
+  );
+const check = () =>
+  nativeSetTimeout(() => {
+    if (finished || !evaluated || pending > 0 || emitting > 0) return;
+    finished = true;
+    post({ kind: "done" });
+  }, 0);
+const emit = (kind, text, found) => {
+  if (emitting === 0 && found.length === 0) {
+    post({ kind, text });
+    return;
+  }
+  emitting += 1;
+  const ready = Promise.all(found.map(promiseText));
+  chain = chain
+    .then(() => ready)
+    .then((texts) => {
+      post({ kind, text: text.replace(/\u0000(\d+)\u0000/g, (_, i) => texts[Number(i)]) });
+      emitting -= 1;
+      check();
+    });
+};
+const emitError = (err) => emit("error", err && err.name ? err.name + ": " + err.message : String(err), []);
+const track = (promise) => {
+  pending += 1;
+  const settle = () => {
+    pending -= 1;
+    check();
+  };
+  promise.then(settle, settle);
+  return promise;
+};
+
+console.log = (...args) => {
+  const found = [];
+  emit("log", args.map((a) => fmt(a, 0, found)).join(" "), found);
+};
+console.info = console.log;
+console.warn = console.log;
+console.debug = console.log;
+console.error = (...args) => {
+  const found = [];
+  emit("error", args.map((a) => fmt(a, 0, found)).join(" "), found);
+};
+console.table = (rows) => emit("log", JSON.stringify(rows, null, 1).replace(/\n\s*/g, " "), []);
+console.clear = () => post({ kind: "clear" });
+
+const live = new Set();
+self.setTimeout = (fn, ms, ...args) => {
+  pending += 1;
+  const id = nativeSetTimeout(() => {
+    live.delete(id);
+    try {
+      if (typeof fn === "function") fn(...args);
+    } catch (err) {
+      emitError(err);
+    }
+    pending -= 1;
+    check();
+  }, ms);
+  live.add(id);
+  return id;
+};
+self.setInterval = (fn, ms, ...args) => {
+  pending += 1;
+  const id = nativeSetInterval(() => {
+    try {
+      if (typeof fn === "function") fn(...args);
+    } catch (err) {
+      emitError(err);
+    }
+  }, ms);
+  live.add(id);
+  return id;
+};
+self.clearTimeout = (id) => {
+  if (!live.delete(id)) return;
+  nativeClear(id);
+  pending -= 1;
+  check();
+};
+self.clearInterval = self.clearTimeout;
+
+if (typeof self.fetch === "function") {
+  const nativeFetch = self.fetch.bind(self);
+  self.fetch = (...args) => track(nativeFetch(...args));
+  for (const name of ["json", "text", "arrayBuffer", "blob", "formData"]) {
+    const original = Response.prototype[name];
+    Response.prototype[name] = function (...args) {
+      return track(original.apply(this, args));
+    };
+  }
+}
+self.addEventListener("unhandledrejection", (e) => {
+  e.preventDefault();
+  emitError(e.reason);
+});
+
 self.onmessage = (e) => {
   try {
     (0, eval)(e.data);
   } catch (err) {
-    send("error", (err && err.name ? err.name + ": " + err.message : String(err)));
+    emitError(err);
   }
-  postMessage({ kind: "done" });
+  evaluated = true;
+  post({ kind: "evaluated" });
+  check();
 };
 `;
 
@@ -227,6 +395,16 @@ export function JsConsole({ preset = "types", tryThis }: { preset?: keyof typeof
     setRunning(true);
     worker.onmessage = (e: MessageEvent<{ kind: string; text?: string }>) => {
       const { kind, text = "" } = e.data;
+      if (kind === "evaluated") {
+        // 코드가 끝까지 달렸다. 여기서부터는 맡겨 둔 일(타이머, 서버 요청)의 출력을 기다린다.
+        if (timerRef.current) clearTimeout(timerRef.current);
+        timerRef.current = setTimeout(() => {
+          stop();
+          out.push({ kind: "info", text: "5초가 지나도 끝나지 않은 일이 있어서 여기서 멈췄어요." });
+          setLines([...out]);
+        }, ASYNC_LIMIT_MS);
+        return;
+      }
       if (kind === "done") {
         stop();
         if (out.length === 0) setLines([{ kind: "info", text: "출력이 없어요. console.log로 찍어 보세요." }]);
