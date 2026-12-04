@@ -1,0 +1,395 @@
+---
+title: "찾고, 바꾸고, 기다린다: DOM 조작과 이벤트"
+session: 30
+date: "2026-12-04"
+summary: "JavaScript로 화면을 직접 다뤄요. querySelector로 태그를 찾고, textContent와 classList로 바꾸고, createElement와 append로 붙이고 remove로 지워요. 클릭과 입력 이벤트를 붙이고, 폼은 preventDefault로 새로고침을 막은 뒤 FormData로 값을 꺼내요."
+slug: "30-javascript-dom-events"
+module: "2-2"
+topic: "JavaScript"
+preStudy: []
+---
+
+오늘은 JavaScript로 **화면을 직접 바꿨어요**. 태그를 찾고, 글자와 클래스를 바꾸고, 새 태그를 붙이고 지웠어요. 이어서 클릭, 입력, 폼 전송 같은 **이벤트**가 올 때마다 함수가 불리게 했어요.
+
+28회차 끝에서 버튼을 누르면 글자가 바뀌는 페이지를 만들었죠. 그때 "찾고, 기다리고, 바꾼다"로 짧게 본 것을 오늘 하나씩 펼쳐요. **실행해 보는 DOM** 칸은 아이패드에서도 버튼을 눌러 보고 코드를 고쳐 다시 돌릴 수 있어요.
+
+각 절의 "자세히 보기"를 펼치면 전체 코드와 실제 결과가 있어요(맥의 크롬에서 직접 열어 확인). 끝에 복습 퀴즈 5문항이 있어요.
+
+## 1. 준비: 오늘은 브라우저에서 연다
+
+오늘 코드는 화면(`document`)을 만져서 Node.js가 아니라 **브라우저**에서 돌려요. 실습 파일을 어제의 `my-js` 폴더 옆에 풀면 새 파일만 더해져요.
+
+> **실습 파일:** <a href="/downloads/class-30-javascript-dom-events.zip" download>class-30-javascript-dom-events.zip 내려받기</a> (약 5KB). DOM 연습 `dom.html`, 이벤트 연습 `event.html`, 혼자 치기 `todo.html`과 정답(`answers/todo.js`)이 들어 있어요.
+
+```bash
+cd ~/dev
+unzip -n ~/Downloads/class-30-javascript-dom-events.zip
+cd my-js
+code .
+open dom.html
+```
+
+크롬에서 `Cmd + Option + J`로 콘솔을 열고 `Cmd + R`로 새로고침해요. 콘솔에 `DOM 연습`, `3`, `홈`, `소개`, `연락처`, `true`가 나오고, 화면 제목이 **제목 변경**이면 준비 끝이에요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### 오늘의 순서
+
+<Figure label="화면을 다루는 네 동작">
+  <Seq
+    steps={[
+      { title: "찾기", body: "`querySelector`, `querySelectorAll`" },
+      { title: "바꾸기", body: "`textContent`, `classList`, `innerHTML`" },
+      { title: "붙이고 지우기", body: "`createElement`, `append`, `remove`" },
+      { title: "기다리기", body: "`addEventListener`로 `click`, `input`, `submit`" },
+      { title: "폼 다루기", body: "`preventDefault`, `FormData`, `reset`" },
+    ]}
+  />
+</Figure>
+
+### 막히면
+
+- 크롬이 아니라 사파리로 열린다: `open -a "Google Chrome" dom.html`로 크롬을 골라 열어요.
+- 콘솔이 비어 있다: 페이지를 연 **뒤에** 콘솔을 열었으면 `Cmd + R`로 새로고침해요.
+- `Cannot read properties of null`: 찾는 태그가 없을 때예요. `#`, `.`을 빠뜨렸는지, `script`에 `defer`가 있는지 봐요.
+
+</details>
+
+## 2. 찾기: `querySelector`는 하나, `querySelectorAll`은 전부
+
+브라우저는 HTML을 읽어 태그마다 객체를 만들고 나무 모양으로 이어 둬요. 이것이 **DOM**(Document Object Model)이에요. JavaScript는 `document`에서 CSS 선택자로 태그를 찾아요.
+
+```js
+// id는 #
+const title = document.querySelector("#title");
+// class는 . , 맞는 것 전부
+const items = document.querySelectorAll(".item");
+
+console.log(title.textContent); // DOM 연습
+console.log(items.length); // 3
+items.forEach((item) => console.log(item.textContent));
+// 홈, 소개, 연락처
+```
+
+> **따라 하기:** `open dom.html`로 열고 콘솔을 봐요. `DOM 연습`, `3`, 그리고 `홈`, `소개`, `연락처`가 한 줄씩 나오면 맞아요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### `dom.html`의 DOM 나무
+
+<Figure label="document 아래로 이어진 태그들">
+  <Layers
+    layers={[
+      [{ title: "document", note: "페이지 전체", tone: "neutral" }],
+      [{ title: "body", via: "안에", tone: "neutral" }],
+      [
+        { title: "h1#title", via: "자식들", lines: ["`DOM 연습`"], tone: "blue" },
+        { title: "ul.menu", lines: ["`li.item` 홈", "`li.item` 소개", "`li.item` 연락처"], tone: "rust" },
+        { title: "div#box", lines: ["처음엔 비어 있다"], tone: "neutral" },
+      ],
+    ]}
+  />
+</Figure>
+
+선택자는 27회차 CSS에서 배운 그대로예요. `#title`은 id, `.item`은 class, `ul > li`처럼 이어 쓸 수도 있어요.
+
+### 둘의 차이
+
+| 코드 | 돌려주는 것 | 없으면 |
+| --- | --- | --- |
+| `querySelector("#title")` | 맞는 **첫 번째** 태그 하나 | `null` |
+| `querySelectorAll(".item")` | 맞는 태그 **전부**(NodeList) | 빈 NodeList(`length`가 0) |
+
+NodeList는 배열처럼 `length`, `[0]`, `forEach`를 써요. 어제 배운 콜백이 여기서 쓰여요(`items.forEach((item) => ...)`).
+
+</details>
+
+## 3. 바꾸기: 글자는 `textContent`, 모양은 `classList`
+
+찾은 태그의 글자는 `textContent`로, 스타일은 CSS에 클래스를 만들어 두고 `classList`로 켜고 꺼요. 스타일을 JavaScript에 직접 적지 않아요.
+
+```js
+title.textContent = "제목 변경";
+
+// .active { color: blueviolet; font-weight: 700; }
+items[0].classList.add("active");
+items[1].classList.toggle("active");
+console.log(items[1].classList.contains("active")); // true
+
+const box = document.querySelector("#box");
+box.innerHTML = "<b><u>굵게</u></b>";
+```
+
+<DomPlayground preset="dom" tryThis="`toggle` 줄을 한 번 더 써 보세요. 두 번 뒤집혀서 **소개**가 원래대로 돌아오고 콘솔의 `true`가 `false`가 돼요. `innerHTML`을 `textContent`로 바꾸면 태그 글자가 그대로 보여요." />
+
+> **따라 하기:** `dom.html`의 화면에서 제목이 **제목 변경**, **홈**과 **소개**가 보라색 굵은 글씨, 아래에 밑줄 친 **굵게**가 보이면 맞아요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### `classList`의 네 가지
+
+| 코드 | 하는 일 |
+| --- | --- |
+| `classList.add("active")` | 클래스 켜기(이미 있으면 그대로) |
+| `classList.remove("active")` | 클래스 끄기 |
+| `classList.toggle("active")` | 있으면 끄고, 없으면 켜기 |
+| `classList.contains("active")` | 있는지 `true`, `false` |
+
+`toggle`은 좋아요 버튼, 다 한 일에 줄 긋기처럼 **누를 때마다 뒤집는** 곳에 써요. 7절의 혼자 치기에서 써요.
+
+### `textContent`와 `innerHTML`
+
+<Figure label="같은 글자를 넣었을 때">
+  <Boxes
+    row={[
+      { title: "textContent", note: "글자 그대로", lines: ["`<b>굵게</b>`가 화면에 그대로 보인다", "안전하다"], tone: "ok" },
+      { title: "innerHTML", note: "HTML로 읽는다", lines: ["태그가 적용되어 굵은 **굵게**", "남이 쓴 글을 넣으면 위험"], tone: "red" },
+    ]}
+  />
+</Figure>
+
+크롬에서 `box.textContent = "<b>굵게</b>"`로 바꾸면 화면에 `<b>굵게</b>` 글자가 그대로 보여요. 브라우저가 `<`를 `&lt;`로 바꿔 담기 때문이에요.
+
+`innerHTML`에 사용자가 입력한 글을 그대로 넣으면, 그 안에 숨긴 `<img src=x onerror="...">` 같은 코드가 실행될 수 있어요(XSS). 그래서 글자는 `textContent`, 내가 직접 쓴 태그만 `innerHTML`이에요.
+
+</details>
+
+## 4. 붙이고 지우기: `createElement`로 만들고, `append`로 붙인다
+
+새 태그는 `document.createElement("li")`로 만들어요. 만들기만 하면 화면에 없어서, 부모를 찾아 `append`로 붙여야 보여요. 지울 때는 `remove()`예요.
+
+```js
+const menu = document.querySelector(".menu");
+const li = document.createElement("li");
+li.className = "item";
+li.textContent = "블로그";
+
+// 맨 뒤에 붙이기
+menu.append(li);
+// 세 번째(연락처) 지우기
+items[2].remove();
+```
+
+> **따라 하기:** 메뉴가 **홈, 소개, 블로그** 세 줄이면 맞아요. 크롬 개발자 도구의 **Elements** 탭에서 `ul` 안에 `<li class="item">블로그</li>`가 생긴 것도 봐요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### 차례대로 본 목록
+
+<Figure label="ul.menu 안의 li">
+  <Trail values={["홈, 소개, 연락처", "append: 홈, 소개, 연락처, 블로그", "remove: 홈, 소개, 블로그"]} tone="blue" />
+</Figure>
+
+`append`는 맨 뒤, `prepend`는 맨 앞에 붙여요. 어제 배운 배열의 `push`, `unshift`와 짝이에요.
+
+### `items`는 늘지 않는다
+
+`querySelectorAll`이 돌려준 `items`는 **찾은 그 순간**의 목록이에요. 블로그를 붙인 뒤에도 `items.length`는 3 그대로예요(크롬에서 확인). 그래서 `items[2]`는 여전히 **연락처**를 가리키고, 연락처가 지워져요.
+
+지금 몇 개인지 알려면 다시 찾아요.
+
+```js
+console.log(document.querySelectorAll(".item").length); // 3
+```
+
+### `className`과 `classList`
+
+`li.className = "item"`은 클래스 글자 전체를 **통째로** 넣어요. 클래스가 여럿일 때 하나만 켜고 끄려면 `classList`를 써요.
+
+</details>
+
+## 5. 기다리기: 이벤트가 오면 넘겨 둔 함수가 불린다
+
+`addEventListener("이벤트", 함수)`는 그 일이 일어날 때마다 함수를 불러요. 어제 배운 **콜백**이에요. 함수는 이벤트 정보를 담은 `event` 객체를 받아요.
+
+```js
+let likes = 0;
+
+like.addEventListener("click", (event) => {
+  likes += 1;
+  count.textContent = likes;
+  console.log(event.type, event.target.id); // click like
+});
+
+memo.addEventListener("input", (e) => {
+  len.textContent = `${e.target.value.length}/50`;
+});
+```
+
+<DomPlayground preset="event" tryThis="`likes += 1;`을 `likes += 10;`으로 바꿔 실행해 보세요. 그다음 `event.preventDefault();` 앞에 `//`를 붙이고 가입해 보세요. 페이지가 새로 읽혀 좋아요 수도 0으로 돌아가요." />
+
+> **따라 하기:** `open event.html`로 열어요. **좋아요**를 세 번 누르면 옆 숫자가 `3`, 콘솔에 `click like`가 세 줄, 메모에 "안녕하세요 반가워요"를 치면 `10/50`이 나오면 맞아요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### 이벤트가 오고 나서
+
+<Figure label="좋아요를 누르면">
+  <Seq
+    steps={[
+      { title: "누름", body: "브라우저가 `click` 이벤트를 만든다" },
+      { title: "부름", body: "붙여 둔 함수를 `event` 객체와 함께 부른다" },
+      { title: "바꿈", body: "`likes`를 1 늘리고 `count.textContent`에 넣는다" },
+    ]}
+  />
+</Figure>
+
+`likes`는 함수 **바깥**에 `let`으로 둬요. 안에 두면 누를 때마다 0에서 다시 시작해요.
+
+### 오늘 쓴 이벤트
+
+| 이벤트 | 언제 | 쓴 곳 |
+| --- | --- | --- |
+| `click` | 눌렀을 때 | 좋아요 버튼 |
+| `input` | 글자가 바뀔 때마다 | 메모 글자 수 |
+| `submit` | 폼을 보낼 때 | 가입 폼(6절) |
+
+### `event` 객체
+
+- `event.type`: 무슨 이벤트인지(`click`)
+- `event.target`: 이벤트가 일어난 태그(좋아요 버튼). `event.target.id`는 `like`, 입력칸이면 `event.target.value`가 지금 글자예요.
+
+메모칸은 HTML의 `maxlength="50"` 때문에 50자에서 더 쳐지지 않고 `50/50`에서 멈춰요.
+
+</details>
+
+## 6. 폼: `preventDefault`로 새로고침을 막고 `FormData`로 꺼낸다
+
+폼의 기본 동작은 값을 주소에 붙여 **페이지를 새로 읽는 것**이에요(26회차). 화면에서 바로 처리하려면 `submit` 이벤트에서 `event.preventDefault()`로 그 기본 동작을 막아요.
+
+```js
+signup.addEventListener("submit", (event) => {
+  // 새로고침 막기
+  event.preventDefault();
+
+  // [키, 값] 쌍들을 객체로
+  const data = Object.fromEntries(new FormData(signup));
+  msg.textContent = `${data.nickname}님 환영합니다!`;
+
+  // 입력칸 비우기
+  signup.reset();
+});
+```
+
+> **따라 하기:** 닉네임에 `하늘`을 넣고 **가입**을 눌러요. 아래에 `하늘님 환영합니다!`가 나오고 입력칸이 비면 맞아요. 빈 칸으로 누르면 "이 입력란을 작성하세요." 말풍선이 떠요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### 막지 않으면
+
+<Figure label="preventDefault가 있을 때와 없을 때">
+  <Boxes
+    row={[
+      { title: "있으면", note: "페이지 그대로", lines: ["`하늘님 환영합니다!`", "좋아요 수도 그대로"], tone: "ok" },
+      { title: "없으면", note: "페이지가 새로 읽힌다", lines: ["주소 끝에 `?nickname=`", "환영 문구와 좋아요 수가 처음으로"], tone: "red" },
+    ]}
+  />
+</Figure>
+
+크롬에서 `preventDefault` 줄만 지우고 `하늘`로 가입하면 주소가 `event.html?nickname=`이 되고, 환영 문구는 비고 좋아요 수는 `0`으로 돌아가요. 함수가 글자를 넣긴 했지만 곧바로 페이지가 새로 읽혀 사라진 거예요.
+
+주소의 `nickname` 값이 빈 것은 함수가 먼저 다 돌고 나서 전송되기 때문이에요. 함수 끝의 `signup.reset()`이 입력칸을 비운 뒤에 브라우저가 값을 모아 보내요. `reset()` 줄까지 지우면 `?nickname=%ED%95%98%EB%8A%98`(하늘)이 붙어요.
+
+### `FormData`와 `Object.fromEntries`
+
+`new FormData(폼)`은 폼 안의 `name`이 있는 입력칸 값을 `[키, 값]` 쌍으로 모아요. `Object.fromEntries`가 그 쌍들을 객체로 바꿔요.
+
+```js
+// [["nickname", "하늘"], ["age", "30"]]
+// 를 객체로 바꾸면
+// { nickname: "하늘", age: "30" }
+```
+
+입력칸에 `name`이 없으면 `FormData`에 들어가지 않아요. 숫자를 넣어도 값은 언제나 글자(`"30"`)예요.
+
+### `required`가 먼저 막는다
+
+`required`인 칸이 비어 있으면 브라우저가 `submit` 이벤트를 **보내지 않아요**. 그래서 함수가 불리지 않고 말풍선만 떠요. 값 확인을 HTML이 한 번, JavaScript가 한 번 할 수 있어요.
+
+<Note title="수업 코드의 작은 오타">
+
+주석의 `Object.fromEntiries`는 `Object.fromEntries`의 오타예요. 실습 파일은 고쳐 뒀어요.
+
+</Note>
+
+</details>
+
+## 7. 혼자 치기: 할 일 목록을 만든다
+
+오늘 배운 것을 모두 써서 할 일 목록을 만들어요. `todo.html`을 열고 `todo.js`의 문제 다섯 개를 차례로 풀어요.
+
+<Figure label="혼자 치기 5문제 (open todo.html)">
+  <Seq
+    steps={[
+      { title: "새로고침 막기", body: "`submit`에서 `preventDefault`. 추가를 눌러도 주소 끝에 `?todo=`가 안 붙으면 맞아요." },
+      { title: "붙이기", body: "`FormData`로 꺼내 `li`를 만들어 `append`, 폼 `reset`. **장보기**가 목록에 생기면 맞아요." },
+      { title: "빈 글자 막기", body: "`trim()`이 빈 글자면 `return`. 띄어쓰기만 넣어도 그대로면 맞아요." },
+      { title: "개수 세기", body: "`list.querySelectorAll(\"li\").length`. 두 개 넣으면 **할 일 2개**." },
+      { title: "줄 긋기와 지우기", body: "`li` 클릭에 `classList.toggle(\"done\")`, 모두 지우기는 `list.innerHTML = \"\"`" },
+    ]}
+  />
+</Figure>
+
+> **따라 하기:** 문제마다 저장하고 `Cmd + R`로 새로고침해 확인해요. 막히면 `todo.html`의 `src="todo.js"`를 `src="answers/todo.js"`로 바꿔 정답을 열어 봐요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### 정답
+
+```js
+function updateTotal() {
+  const count = list.querySelectorAll("li").length;
+  total.textContent = `할 일 ${count}개`;
+}
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+
+  const data = Object.fromEntries(new FormData(form));
+  const text = data.todo.trim();
+  if (text === "") return;
+
+  const li = document.createElement("li");
+  li.textContent = text;
+  li.addEventListener("click", () => {
+    li.classList.toggle("done");
+  });
+
+  list.append(li);
+  form.reset();
+  updateTotal();
+});
+
+clear.addEventListener("click", () => {
+  list.innerHTML = "";
+  updateTotal();
+});
+```
+
+크롬에서 정답으로 **장보기**, 빈 칸, 띄어쓰기 세 번, **운동**을 차례로 넣으면 목록은 두 줄, `할 일 2개`예요. 첫 줄을 누르면 회색 줄이 그어지고, 한 번 더 누르면 풀려요. 모두 지우기 뒤에는 `할 일 0개`예요.
+
+### 세 가지를 짚기
+
+- 글자는 사용자가 친 것이라 `li.textContent`로 넣어요. `innerHTML`로 넣으면 3절의 위험이 생겨요.
+- 개수는 4절처럼 매번 **다시 찾아** 세요.
+- 클릭 이벤트는 `li`를 만들 때 바로 붙여요. 나중에 생길 태그는 처음 실행할 때 찾을 수 없어서예요.
+
+</details>
+
+## 오늘 꼭 기억할 주의점
+
+- `querySelector`는 첫 번째 하나(없으면 `null`), `querySelectorAll`은 전부(NodeList)예요.
+- `querySelectorAll`의 결과는 찾은 순간의 목록이라, 붙이거나 지워도 저절로 늘거나 줄지 않아요.
+- 글자는 `textContent`, 사용자가 친 글을 `innerHTML`에 넣지 않아요.
+- 스타일은 CSS 클래스로 만들고 `classList.add`, `remove`, `toggle`로 켜고 꺼요.
+- `createElement`로 만든 태그는 `append`로 붙여야 화면에 보여요.
+- 이벤트 함수 안에서 바꿀 값(`likes`)은 함수 바깥에 둬요.
+- 폼은 `event.preventDefault()`가 없으면 페이지가 새로 읽혀 화면의 변화가 사라져요.
+- `FormData`는 `name`이 있는 칸만 모으고, 값은 언제나 글자예요.

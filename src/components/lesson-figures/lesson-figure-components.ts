@@ -38,6 +38,7 @@ import { AgeFillHistogram } from "@/components/lesson-figures/age-fill-histogram
 import { OfficeRegressionSimulator } from "@/components/lesson-figures/office-regression-simulator";
 import { GradientDescentSimulator } from "@/components/lesson-figures/gradient-descent-simulator";
 import { KnnVoteSimulator } from "@/components/lesson-figures/knn-vote-simulator";
+import { DomPlayground } from "@/components/lesson-figures/dom-playground";
 import { HtmlPlayground } from "@/components/lesson-figures/html-playground";
 import { BoxModelSimulator } from "@/components/lesson-figures/box-model-simulator";
 import { FlexSimulator } from "@/components/lesson-figures/flex-simulator";
@@ -88,6 +89,7 @@ export const lessonFigureComponents: Record<string, ComponentType> = {
   GradientDescentSimulator: GradientDescentSimulator as ComponentType,
   ScalingSimulator: ScalingSimulator as ComponentType,
   KnnVoteSimulator: KnnVoteSimulator as ComponentType,
+  DomPlayground: DomPlayground as ComponentType,
   HtmlPlayground: HtmlPlayground as ComponentType,
   FormSubmitSimulator: FormSubmitSimulator as ComponentType,
   BoxModelSimulator: BoxModelSimulator as ComponentType,

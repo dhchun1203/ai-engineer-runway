@@ -1,0 +1,152 @@
+# 30-javascript-dom-events 복습 데이터. 퀴즈 id는 오답 기록 키(cl:<slug>:<id>)라 한 번 정하면 바꾸지 않는다.
+# 문항의 결과는 맥의 크롬에서 실제로 실행해 확인했다.
+slug: 30-javascript-dom-events
+quiz:
+  - id: nodelist-not-live
+    q: "ul 안에 li.item이 두 개 있을 때, 마지막 줄의 출력은?"
+    code: |-
+      const items = document.querySelectorAll(".item");
+      const li = document.createElement("li");
+      li.className = "item";
+      document.querySelector("ul").append(li);
+      console.log(items.length, document.querySelectorAll(".item").length);
+    options:
+      - "2 3"
+      - "3 3"
+      - "2 2"
+      - "3 2"
+    answer: 0
+    explain: "querySelectorAll의 결과는 찾은 그 순간의 목록이라 붙인 뒤에도 items는 2개 그대로예요. 다시 찾아야 지금의 3개가 나와요."
+  - id: toggle-twice
+    q: "처음에 active 클래스가 있는 p예요. 출력은?"
+    code: |-
+      // <p id="p" class="active">글</p>
+      const p = document.querySelector("#p");
+      p.classList.toggle("active");
+      p.classList.toggle("active");
+      console.log(p.classList.contains("active"));
+    options:
+      - "true"
+      - "false"
+      - "undefined"
+      - "TypeError"
+    answer: 0
+    explain: "toggle은 있으면 끄고 없으면 켜요. 처음 있던 active를 한 번 끄고 다시 켜서 true예요."
+  - id: textcontent-shows-tags
+    q: "이 코드 뒤 화면의 box에는 무엇이 보일까요?"
+    code: |-
+      const box = document.querySelector("#box");
+      box.textContent = "<b>굵게</b>";
+    options:
+      - "<b>굵게</b> 글자가 그대로 보인다"
+      - "굵은 글씨로 굵게만 보인다"
+      - "아무것도 안 보인다"
+      - "SyntaxError가 난다"
+    answer: 0
+    explain: "textContent는 넣은 것을 글자 그대로 보여 줘요. 태그로 읽게 하려면 innerHTML을 쓰지만, 사용자가 친 글은 innerHTML에 넣지 않아요."
+  - id: submit-without-preventdefault
+    q: "가입 폼의 submit 함수에서 event.preventDefault()를 지우고 가입을 누르면 어떻게 될까요?"
+    code: |-
+      signup.addEventListener("submit", (event) => {
+        const data = Object.fromEntries(new FormData(signup));
+        msg.textContent = `${data.nickname}님 환영합니다!`;
+      });
+    options:
+      - "페이지가 새로 읽혀 주소에 ?nickname=이 붙고 환영 문구가 사라진다"
+      - "환영 문구가 그대로 남는다"
+      - "submit 이벤트가 아예 불리지 않는다"
+      - "TypeError가 난다"
+    answer: 0
+    explain: "폼의 기본 동작은 값을 주소에 붙여 페이지를 새로 읽는 거예요. 함수가 글자를 넣긴 하지만 바로 새로 읽혀서 사라져요. 화면에서 처리하려면 preventDefault로 막아요."
+  - id: formdata-fromentries
+    q: "출력은 무엇일까요?"
+    code: |-
+      // <form id="f">
+      //   <input name="nickname" value="하늘">
+      //   <input name="age" value="30">
+      //   <input value="무시">
+      // </form>
+      const form = document.querySelector("#f");
+      console.log(Object.fromEntries(new FormData(form)));
+    options:
+      - "{nickname: '하늘', age: '30'}"
+      - "{nickname: '하늘', age: 30}"
+      - "{nickname: '하늘', age: '30', '': '무시'}"
+      - "[['nickname', '하늘'], ['age', '30']]"
+    answer: 0
+    explain: "FormData는 name이 있는 칸만 모으고, 값은 숫자를 넣어도 글자예요. Object.fromEntries가 [키, 값] 쌍들을 객체로 바꿔요."
+commands:
+  - cmd: "open dom.html"
+    desc: "HTML 파일을 기본 브라우저로 열기"
+    group: 터미널
+  - cmd: "open -a \"Google Chrome\" dom.html"
+    desc: "크롬을 골라 열기"
+    group: 터미널
+  - cmd: "Cmd + R"
+    desc: "페이지 새로고침"
+    group: 단축키
+  - cmd: "document.querySelector(\"#title\")"
+    desc: "CSS 선택자에 맞는 첫 번째 태그 하나(없으면 null)"
+    group: JavaScript
+  - cmd: "document.querySelectorAll(\".item\")"
+    desc: "맞는 태그 전부(NodeList). length, [0], forEach를 쓴다"
+    group: JavaScript
+  - cmd: "el.textContent = \"글자\""
+    desc: "태그 안의 글자 읽기, 바꾸기(태그는 글자 그대로)"
+    group: JavaScript
+  - cmd: "el.innerHTML = \"<b>굵게</b>\""
+    desc: "태그 안을 HTML로 바꾸기. 사용자 글은 넣지 않는다"
+    group: JavaScript
+  - cmd: "el.classList.add / remove / toggle / contains"
+    desc: "클래스 켜기, 끄기, 뒤집기, 있는지 보기"
+    group: JavaScript
+  - cmd: "document.createElement(\"li\")"
+    desc: "새 태그 만들기(붙이기 전에는 화면에 없음)"
+    group: JavaScript
+  - cmd: "el.className = \"item\""
+    desc: "클래스 글자 전체를 통째로 넣기"
+    group: JavaScript
+  - cmd: "parent.append(el), parent.prepend(el)"
+    desc: "맨 뒤에 붙이기, 맨 앞에 붙이기"
+    group: JavaScript
+  - cmd: "el.remove()"
+    desc: "태그 지우기"
+    group: JavaScript
+  - cmd: "el.addEventListener(\"click\", (event) => { })"
+    desc: "이벤트가 일어날 때마다 함수 부르기(click, input, submit)"
+    group: JavaScript
+  - cmd: "event.type, event.target"
+    desc: "무슨 이벤트인지, 어느 태그에서 일어났는지"
+    group: JavaScript
+  - cmd: "event.target.value"
+    desc: "입력칸의 지금 글자"
+    group: JavaScript
+  - cmd: "event.preventDefault()"
+    desc: "기본 동작 막기(폼 전송의 새로고침)"
+    group: JavaScript
+  - cmd: "Object.fromEntries(new FormData(form))"
+    desc: "폼의 name 있는 칸 값을 객체로"
+    group: JavaScript
+  - cmd: "form.reset()"
+    desc: "폼 입력칸 비우기"
+    group: JavaScript
+  - cmd: "str.trim()"
+    desc: "앞뒤 띄어쓰기 지우기"
+    group: JavaScript
+terms:
+  - word: "DOM (Document Object Model)"
+    definition: "브라우저가 HTML을 읽어 태그마다 객체를 만들고 나무 모양으로 이어 둔 것. JavaScript는 이것을 바꿔 화면을 바꾼다."
+  - word: "NodeList"
+    definition: "querySelectorAll이 돌려주는 태그 목록. 배열처럼 length, [0], forEach를 쓰고, 찾은 순간의 목록이라 저절로 늘지 않는다."
+  - word: "classList"
+    definition: "태그의 클래스들을 다루는 도구. add, remove, toggle, contains로 하나씩 켜고 끈다."
+  - word: "이벤트 리스너 (Event Listener)"
+    definition: "addEventListener로 붙여 둔 함수. 그 이벤트가 일어날 때마다 event 객체를 받아 불린다."
+  - word: "이벤트 객체 (Event Object)"
+    definition: "이벤트 정보를 담아 리스너에 넘겨지는 객체. type은 이벤트 이름, target은 이벤트가 일어난 태그다."
+  - word: "기본 동작 (Default Action)"
+    definition: "브라우저가 이벤트에 원래 하는 일. 폼 전송이면 페이지를 새로 읽는다. preventDefault로 막는다."
+  - word: "FormData"
+    definition: "폼 안의 name 있는 입력칸 값을 [키, 값] 쌍으로 모은 것. Object.fromEntries로 객체로 바꿔 쓴다."
+  - word: "XSS (Cross-Site Scripting)"
+    definition: "남이 넣은 글 속 코드가 내 페이지에서 실행되는 공격. 사용자 글을 innerHTML에 넣으면 생긴다."
