@@ -14,7 +14,7 @@ import { listPublishedDates } from "@/lib/til/store";
 import { todayInSeoul } from "@/lib/today";
 import { latestClassLesson } from "@/content/class-lesson-helpers";
 import { getClassSession } from "@/content/class-sessions";
-import { computeDueClassSessions } from "@/lib/class-review";
+import { computeDueClassSessions, splitClassReviewQueue } from "@/lib/class-review";
 import { getOrderedPracticeUnits, practiceProgressId } from "@/content/practice-helpers";
 import { getRoadmapAxNotes, getRoadmapSessionNotes } from "@/content/roadmap-lesson-helpers";
 import { roadmapStages } from "@/content/channeltalk-roadmap";
@@ -55,7 +55,10 @@ export default async function Home() {
           new Set(attemptsRead.rows.map((row) => row.key)),
         )
       : null;
-  const classReviewDue = reviewRead?.ok ? computeDueClassSessions(reviewRead.states, today).length : 0;
+  // /review의 "오늘 차례"와 같은 수(최근 수업부터 최대 3회차, 밀린 회차는 세지 않는다).
+  const classReviewDue = reviewRead?.ok
+    ? splitClassReviewQueue(computeDueClassSessions(reviewRead.states, today)).today.length
+    : 0;
 
   // TIL 현황: 발행일(서울 날짜)만으로 센다. 본문까지 읽는 목록 조회를 피한다.
   const tilDates = tilDatesRead?.ok ? tilDatesRead.data : null;
@@ -112,7 +115,7 @@ export default async function Home() {
             >
               <span className="flex items-center gap-2 text-body font-bold break-keep">
                 <RotateCcw className="h-4 w-4 shrink-0 text-accent dark:text-accent-dark" aria-hidden="true" />
-                지난 수업 {classReviewDue}개, 다시 꺼내 볼 차례예요
+                오늘 복습할 수업 {classReviewDue}회차가 있어요
               </span>
               <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
             </Link>

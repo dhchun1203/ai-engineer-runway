@@ -66,3 +66,17 @@ export function pickSessionQuestions(
   );
   return picked.flatMap((ref) => quiz.filter((q) => q.id === ref.id));
 }
+
+/** /review에서 하루에 "오늘 차례"로 보여 줄 회차 수(2026-12-06, A안). 나머지는 "밀린 회차"로 접는다. */
+export const CLASS_REVIEW_TODAY_LIMIT = 3;
+
+/** 만기 회차를 오늘 차례(최근 수업 먼저, 최대 CLASS_REVIEW_TODAY_LIMIT개)와 밀린 회차로 나눈다.
+ * 최근 수업이 먼저인 이유: 수업 다음 날 복습이 가장 효과가 크고, 오래 밀린 회차는 여유 있을 때 푼다.
+ * 설계: docs/superpowers/specs/2026-12-06-review-page-class-only-design.md */
+export function splitClassReviewQueue(due: readonly DueClassSession[]): {
+  today: DueClassSession[];
+  backlog: DueClassSession[];
+} {
+  const sorted = [...due].sort((a, b) => b.lesson.session - a.lesson.session);
+  return { today: sorted.slice(0, CLASS_REVIEW_TODAY_LIMIT), backlog: sorted.slice(CLASS_REVIEW_TODAY_LIMIT) };
+}

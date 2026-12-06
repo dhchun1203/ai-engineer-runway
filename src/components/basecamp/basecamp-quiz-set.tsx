@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, RotateCcw, X } from "lucide-react";
 import type { BasecampQuizQuestion } from "@/content/basecamp-review";
 import { ReviewCode } from "@/components/basecamp/review-code";
@@ -51,6 +51,7 @@ export function BasecampQuizSet({
   notes,
   labels,
   completeLabel,
+  onAllAnswered,
 }: {
   questions: readonly BasecampQuizQuestion[];
   /** 문항마다 오답 노트 키(원본 순서). 없으면 기록하지 않는다. */
@@ -61,6 +62,8 @@ export function BasecampQuizSet({
   labels?: readonly (string | undefined)[];
   /** 로그인 계정이 모든 문항을 한 번 이상 풀었을 때 묶음 위에 보일 글자(수업 복습의 회차 완료) */
   completeLabel?: string;
+  /** 이번 방문에서 모든 문항에 답하고 기록 저장까지 끝났을 때 한 번 부른다(/review 수업 회차 자동 복습 완료) */
+  onAllAnswered?: () => void;
 }) {
   // 보기 순서를 섞은 문항(정답 인덱스도 따라 옮긴다). order는 화면 순서 → 원본 순서 표.
   const questions = source.map((q) => {
@@ -92,6 +95,16 @@ export function BasecampQuizSet({
     // keys는 서버가 그린 고정 배열이라 처음 한 번만 받으면 된다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // 모든 문항에 답하고 저장이 끝나면 한 번만 알린다("모두 다시 풀기" 뒤 다시 다 풀어도 다시 부르지 않는다).
+  const allAnsweredFired = useRef(false);
+  useEffect(() => {
+    if (!onAllAnswered || allAnsweredFired.current) return;
+    if (selected.every((s) => s !== null) && saves.every((s) => s.kind === "done")) {
+      allAnsweredFired.current = true;
+      onAllAnswered();
+    }
+  }, [selected, saves, onAllAnswered]);
 
   function setSave(qi: number, state: SaveState) {
     setSaves((prev) => {
@@ -175,7 +188,8 @@ export function BasecampQuizSet({
           ) : null}
         </p>
         <div className="flex flex-wrap items-center gap-2">
-        {past && solvedAtOpen.size > 0 && unsolvedAtOpen > 0 ? (
+        {/* 자동 복습 완료 묶음은 모든 문항을 다시 풀어야 하므로 이 거르기를 내지 않는다. */}
+        {!onAllAnswered && past && solvedAtOpen.size > 0 && unsolvedAtOpen > 0 ? (
           <button
             type="button"
             onClick={() => setOnlyUnsolved((v) => !v)}

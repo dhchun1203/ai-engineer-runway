@@ -9,10 +9,12 @@
 
 import { hasUnlockCookie } from '@/lib/auth';
 import { getLessonBySlug } from '@/content/curriculum-helpers';
-import { markLessonReviewed, recordReviewJudgment as storeRecordReviewJudgment } from '@/lib/review-store';
+import { markLessonReviewed, readReviewStates, recordReviewJudgment as storeRecordReviewJudgment } from '@/lib/review-store';
 import { REVIEW_JUDGMENTS, type ReviewJudgment } from '@/lib/review';
 import { getClassLessonBySlug } from '@/content/class-lesson-helpers';
 import { classReviewId } from '@/lib/class-logic';
+import { computeDueClassSessions } from '@/lib/class-review';
+import { todayInSeoul } from '@/lib/today';
 
 /** 수업 회차의 간격 복습 "복습 완료"(2026-10-27). completeReview와 같은 순서로 스스로
  * 재검증한다: 로그인 확인 → 회차 존재 확인 → 저장. 상태는 lesson_review의
@@ -25,6 +27,15 @@ export async function completeClassReview(slug: string): Promise<void> {
   if (!getClassLessonBySlug(slug)) {
     throw new Error('invalid class lesson');
   }
+
+  // /review는 회차 문제를 다 풀면 자동으로 이 액션을 부른다(2026-12-06). 두 탭이나 다시 풀기로
+  // 같은 날 두 번 불려도 사다리가 두 칸 오르지 않게, 오늘 실제로 복습 차례인 회차만 올린다.
+  const read = await readReviewStates();
+  if (!read.ok) {
+    throw new Error('review state unavailable');
+  }
+  const isDue = computeDueClassSessions(read.states, todayInSeoul()).some((due) => due.lesson.slug === slug);
+  if (!isDue) return;
 
   await markLessonReviewed(classReviewId(slug));
 }

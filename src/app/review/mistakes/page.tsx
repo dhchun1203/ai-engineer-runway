@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown } from "lucide-react";
 import { hasUnlockCookie } from "@/lib/auth";
 import { readQuizMistakes, type QuizMistakeRow } from "@/lib/quiz-mistake-store";
 import { resolveQuizKey, type ResolvedQuizQuestion } from "@/lib/quiz-mistake-resolve";
@@ -10,7 +10,7 @@ import { BasecampQuizSet } from "@/components/basecamp/basecamp-quiz-set";
 
 export const metadata: Metadata = {
   title: "오답 노트",
-  description: "객관식 퀴즈에서 틀린 문제를 모아 다시 푸는 곳. 두 번 연속 맞히면 오답 노트에서 빠져요.",
+  description: "수업 퀴즈에서 틀린 문제를 모아 다시 푸는 곳. 두 번 연속 맞히면 오답 노트에서 빠져요.",
 };
 
 // 오답 노트 — 베이스캠프 복습 퀴즈와 /review 레슨 객관식에서 틀린 문제를 계정별로 모아
@@ -97,45 +97,42 @@ export default async function QuizMistakesPage() {
   const basecampCount = basecampGroups.reduce((n, g) => n + g.items.length, 0);
   const reviewCount = reviewGroups.reduce((n, g) => n + g.items.length, 0);
   const classCount = classGroups.reduce((n, g) => n + g.items.length, 0);
+  const earlierCount = basecampCount + reviewCount;
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-10 px-4 py-12 sm:px-6 lg:px-8">
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap gap-x-4">
           <Link
-            href="/basecamp/quiz"
-            className="nav-link tap-feedback flex w-fit min-h-11 items-center gap-1.5 text-label font-bold text-muted dark:text-muted-dark"
-          >
-            <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
-            베이스캠프 복습 퀴즈
-          </Link>
-          <Link
             href="/review"
             className="nav-link tap-feedback flex w-fit min-h-11 items-center gap-1.5 text-label font-bold text-muted dark:text-muted-dark"
           >
             <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
-            오늘의 복습
+            복습
+          </Link>
+          <Link
+            href="/class/quiz"
+            className="nav-link tap-feedback flex w-fit min-h-11 items-center gap-1.5 text-label font-bold text-muted dark:text-muted-dark"
+          >
+            <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+            수업 종합 퀴즈
           </Link>
         </div>
         <span className="chip w-fit text-label font-bold">복습</span>
         <h1 className="text-display font-black break-keep">오답 노트</h1>
         <p className="max-w-2xl break-keep text-body font-normal leading-relaxed text-badge-neutral-text dark:text-badge-neutral-text-dark">
-          객관식 퀴즈에서 틀린 문제가 여기 모여요. 다시 풀어서 {MISTAKE_CLEAR_STREAK}번 연속 맞히면 오답
+          수업 퀴즈에서 틀린 문제가 여기 모여요. 다시 풀어서 {MISTAKE_CLEAR_STREAK}번 연속 맞히면 오답
           노트에서 빠져요. 여기서 푼 결과도 바로 기록되고, 다음에 이 화면을 열 때 반영돼요.
         </p>
         {items.length > 0 ? (
           <p className="text-label font-semibold text-badge-neutral-text dark:text-badge-neutral-text-dark">
-            모두 {items.length}문제
-            {classCount > 0 ? (
+            수업 복습 {classCount}문제
+            {earlierCount > 0 ? (
               <>
                 <span className="mx-2" aria-hidden="true">|</span>
-                수업 복습 {classCount}문제
+                이전 학습 {earlierCount}문제
               </>
             ) : null}
-            <span className="mx-2" aria-hidden="true">|</span>
-            베이스캠프 {basecampCount}문제
-            <span className="mx-2" aria-hidden="true">|</span>
-            레슨 복습 {reviewCount}문제
           </p>
         ) : null}
       </header>
@@ -148,10 +145,10 @@ export default async function QuizMistakesPage() {
         <section className="panel flex flex-col gap-3 p-5">
           <p className="text-body font-bold break-keep">아직 틀린 문제가 없어요.</p>
           <p className="text-body leading-relaxed break-keep text-badge-neutral-text dark:text-badge-neutral-text-dark">
-            베이스캠프 복습 퀴즈나 오늘의 복습의 객관식에서 틀린 문제가 생기면 여기 모여요.
+            수업 레슨 퀴즈나 복습에서 틀린 문제가 생기면 여기 모여요.
           </p>
-          <Link href="/basecamp/quiz" className="btn tap-feedback w-fit text-label">
-            베이스캠프 복습 퀴즈 풀기
+          <Link href="/class/quiz" className="btn tap-feedback w-fit text-label">
+            수업 종합 퀴즈 풀기
           </Link>
         </section>
       ) : (
@@ -163,22 +160,30 @@ export default async function QuizMistakesPage() {
                 <GroupPanel key={group.id} group={group} />
               ))}
             </section>
-          ) : null}
-          {basecampGroups.length > 0 ? (
-            <section className="flex flex-col gap-4">
-              <h2 className="text-subhead font-extrabold break-keep">베이스캠프 복습 퀴즈</h2>
-              {basecampGroups.map((group) => (
-                <GroupPanel key={group.id} group={group} />
-              ))}
-            </section>
-          ) : null}
-          {reviewGroups.length > 0 ? (
-            <section className="flex flex-col gap-4">
-              <h2 className="text-subhead font-extrabold break-keep">레슨 복습 객관식</h2>
-              {reviewGroups.map((group) => (
-                <GroupPanel key={group.id} group={group} />
-              ))}
-            </section>
+          ) : (
+            <p className="panel p-5 text-body break-keep">수업 퀴즈에서 틀린 문제는 지금 없어요.</p>
+          )}
+          {earlierCount > 0 ? (
+            // 개강 전 베이스캠프와 사전학습 레슨의 오답은 접어 둔다(2026-12-06, 복습은 수업 기준).
+            <details className="group">
+              <summary className="tap-feedback flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+                <span className="flex flex-col gap-1">
+                  <span className="text-subhead font-extrabold break-keep">이전 학습 오답</span>
+                  <span className="text-label font-normal text-badge-neutral-text dark:text-badge-neutral-text-dark">
+                    베이스캠프, 사전학습 레슨 {earlierCount}문제
+                  </span>
+                </span>
+                <ChevronDown className="size-5 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <div className="mt-4 flex flex-col gap-4">
+                {basecampGroups.map((group) => (
+                  <GroupPanel key={group.id} group={group} />
+                ))}
+                {reviewGroups.map((group) => (
+                  <GroupPanel key={group.id} group={group} />
+                ))}
+              </div>
+            </details>
           ) : null}
         </>
       )}
