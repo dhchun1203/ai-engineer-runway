@@ -54,9 +54,28 @@ const TONE: Record<Tone, { box: string; title: string; chip: string; line: strin
   },
 };
 
-const CODE =
-  "whitespace-nowrap rounded-sm bg-surface-2 px-1 py-px font-mono text-[0.88em] dark:bg-surface-2-dark";
+// 그림 안 코드는 상자 밖으로 나가지 않는다. 예전의 nowrap은 긴 코드가 상자 밖으로 삐져나와
+// 그림이 가로로 밀렸다(2026-12-07).
+// 짧은 코드는 한 덩어리로 다닌다(inline-block): 줄에 자리가 모자라면 통째로 다음 줄로 내려가고,
+// 상자 폭보다 길 때만 안에서 줄을 바꾼다. 긴 코드는 글처럼 흘러서 공백에서(그래도 길면 글자 사이에서)
+// 줄을 바꾼다. 긴 코드까지 덩어리로 두면 앞뒤 글이 줄마다 끊겨 문장이 들쭉날쭉해진다.
+const CODE_BASE = "rounded-sm bg-surface-2 px-1 py-px font-mono text-[0.88em] [overflow-wrap:anywhere] dark:bg-surface-2-dark";
+const CODE_UNIT = `inline-block max-w-full align-top whitespace-normal ${CODE_BASE}`;
+const CODE_FLOW = CODE_BASE;
+const CODE_UNIT_MAX = 24;
 const MUTED = "text-badge-neutral-text dark:text-badge-neutral-text-dark";
+
+// 공백이 없는 긴 코드가 낱말 한가운데서 끊기지 않게, 이름 앞의 점과 여는 괄호 앞에 "여기서 끊어도 된다"는 표시를 넣는다.
+function breakable(code: string): ReactNode {
+  const pieces = code.split(/(?=\.[A-Za-z_])|(?=\()/);
+  if (pieces.length === 1) return code;
+  return pieces.map((piece, i) => (
+    <Fragment key={i}>
+      {i > 0 ? <wbr /> : null}
+      {piece}
+    </Fragment>
+  ));
+}
 
 // `코드`와 **굵게**만 다룬다. 둘 다 짝이 맞지 않으면 글자 그대로 둔다.
 export function rich(text: string): ReactNode {
@@ -64,8 +83,8 @@ export function rich(text: string): ReactNode {
   return parts.map((part, i) => {
     if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
       return (
-        <code key={i} className={CODE}>
-          {part.slice(1, -1)}
+        <code key={i} className={part.length - 2 <= CODE_UNIT_MAX ? CODE_UNIT : CODE_FLOW}>
+          {breakable(part.slice(1, -1))}
         </code>
       );
     }

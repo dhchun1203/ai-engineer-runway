@@ -72,6 +72,7 @@ src/content/class-lessons/NN-<주제 영문 kebab>/
    - "자세히 보기" 안의 개념 하나 = 짧은 글 한두 문단 + 바로 아래 `<Figure>` 그림 한 장 + 필요하면 `<Hint>`. 구조, 흐름, 상태 변화, 계산이 있는 곳에 그림을 둔다. 예시 값은 그날 수업의 실제 값(파일 이름, 숫자, 출력)으로.
    - 그림 부품(`src/components/lesson-figures/figures.tsx`): Layers, Boxes, Trail, Blueprint, GateFlow, DictView, Relay, Seq, SharedRef, Inherit, FanOut. 고칠 거리는 `<Note title="...">`로 모은다. 그 밖에 `<TwistBox title="...">`, `<PredictPrompt />`.
    - 직접 눌러 보는 것이 도움이 되면 레슨 전용 시뮬레이터 하나를 `src/components/lesson-figures/`에 만들고 `lesson-figure-components.ts`에 등록한다(본보기 `cart-simulator.tsx`, 출력은 실제 출력 글자 그대로).
+   - 그림과 시뮬레이터는 Fable 세션에 맡기고, 브리프에 "끝 기준: `scripts/check-figure-fit.mjs` 네 폭 모두 통과 + 폭별 스크린샷 눈 검수"를 반드시 넣는다. 그림 안 코드는 짧게 쓴다(상자 한 칸에 긴 코드 한 줄을 넣으면 태블릿에서도 넘친다).
    - 명령어 목록, 옵션 같은 참조용 내용은 표로 두고, 개념 설명용 표는 그림으로 바꾼다.
    - 어제 배운 것과 이어지는 곳은 "어제 배운 X가 여기서 쓰여요"처럼 한 줄로 잇는다.
 4. **복습 데이터 `review.yml`** (앞 회차 파일을 본보기로)
@@ -88,6 +89,7 @@ src/content/class-lessons/NN-<주제 영문 kebab>/
    - 대조표의 항목이 본문에 모두 있는지 마지막으로 한 번 더 본다.
 6. **화면 확인과 배포**
    - dev 서버가 켜져 있으면 끄고 `npx next build`, 끝나면 dev를 다시 켠다(켜 둔 채 빌드하면 .velite가 비워져 dev가 깨진다).
-   - 내장 브라우저 아이패드 크기(1024x1366)로 `/class/<slug>`, `/class`, `/class/commands`를 연다. 가로 넘침이 없는지 본다.
+   - **그림 기기별 검수(2026-12-07 사용자 지시, 빠뜨리면 안 됨).** dev 서버를 켠 채 `node --env-file=.env.local scripts/check-figure-fit.mjs --shots <scratchpad>/figfit /class/<slug>`를 돌린다. 데스크톱 1440, 태블릿 1024와 768, 휴대폰 375 네 폭에서 접힌 칸을 다 펼치고, 모든 그림(`[data-figure]`)과 그 안 요소의 넘침(글자가 상자 밖으로, 그림이 틀 안에서 가로 스크롤)을 잡는다. "모두 통과"가 나와야 하고, 숫자가 통과해도 `--shots`로 저장된 그림 PNG를 폭마다 전부 열어 겹침, 잘림, 어색한 줄바꿈, 너무 작은 글자를 눈으로 본다. 페이지 전체 넘침만 재는 검사는 그림 안 넘침을 못 잡는다(그림 틀이 자기 안에서 스크롤되기 때문, 31회차에서 이렇게 놓쳤다).
+   - 내장 브라우저로 `/class/<slug>`, `/class`, `/class/commands`를 태블릿(1024x1366)과 휴대폰(375x812)으로 열어 스크린샷으로 본다. 가로 넘침이 없는지 잰다.
    - 커밋 메시지 `feat(class): N회차 <주제> 레슨`, push, Vercel 배포가 READY인지 확인한다.
    - 사용자에게 무엇을 담았는지(절 목록, 퀴즈 수, 명령어 수)와 주소를 알린다. 아이패드에서 새로고침해 보라고 한다.

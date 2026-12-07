@@ -303,16 +303,8 @@ export const menus: Menu[] = [
 
 ### 타입 안에 타입
 
-<Figure label="types.ts의 세 타입">
-  <Boxes
-    row={[
-      { title: "Category", note: "셋 중 하나", lines: ["`\"coffee\"`", "`\"tea\"`", "`\"icecream\"`"], tone: "amber" },
-      { arrow: "category에 쓴다" },
-      { title: "Menu", note: "메뉴 하나의 모양", lines: ["`id: number`", "`name: string`", "`price: number`", "`category: Category`"], tone: "blue" },
-      { arrow: "menu에 쓴다" },
-      { title: "CartItem", note: "장바구니 한 줄", lines: ["`menu: Menu`", "`quantity: number`"], tone: "rust" },
-    ]}
-  />
+<Figure label="CartItem 안에 Menu, Menu 안에 Category">
+  <TypeNesting />
 </Figure>
 
 - `Menu`는 칸마다 타입을 적은 **객체 타입**이에요. 칸을 빠뜨리거나 없는 칸을 넣어도 빨간 줄이 생겨요.
