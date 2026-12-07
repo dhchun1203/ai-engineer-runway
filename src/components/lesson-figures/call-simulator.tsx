@@ -177,7 +177,7 @@ export function CallSimulator() {
                 type="button"
                 aria-pressed={pick === i}
                 onClick={() => setPick(i)}
-                className={`tap-feedback min-h-11 border px-3 text-left font-mono text-label break-all ${
+                className={`tap-feedback min-h-11 border px-3 py-1.5 text-left font-mono text-label [overflow-wrap:anywhere] ${
                   pick === i
                     ? "border-accent bg-accent/10 font-semibold dark:border-accent-dark dark:bg-accent-dark/15"
                     : "border-line dark:border-line-dark"
@@ -192,7 +192,7 @@ export function CallSimulator() {
         <section className="flex min-w-0 flex-col gap-4" aria-label="매개변수 칸" aria-live="polite">
           <div className="flex flex-col gap-1.5">
             <h3 className="text-label font-bold">정의</h3>
-            <p className="overflow-x-auto bg-surface-2 px-3 py-2 font-mono text-label whitespace-pre dark:bg-surface-2-dark">{c.def}</p>
+            <p className="bg-surface-2 px-3 py-2 font-mono text-label leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] dark:bg-surface-2-dark">{c.def}</p>
           </div>
 
           <div className="flex flex-col gap-1.5">

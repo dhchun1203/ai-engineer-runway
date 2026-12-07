@@ -5,6 +5,7 @@
 // 넣고 실제로 실행해 확인한 결과다. 계산하지 않고 확인한 결과를 그대로 적어 둔다.
 
 import { useState } from "react";
+import { ArrowRight } from "lucide-react";
 
 type Member = {
   id: number;
@@ -77,7 +78,12 @@ export function WhereFilterSimulator() {
         <div className="whitespace-pre-wrap break-words font-semibold">{`WHERE ${cond.where};`}</div>
       </div>
 
-      <div className="mt-4 overflow-x-auto">
+      <p className={`mt-4 flex items-center gap-1 text-label @[30rem]:hidden ${muted}`}>
+        표를 옆으로 밀면 나머지 열이 보여요
+        <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+      </p>
+      {/* 열이 여럿인 결과 표라 휴대폰 폭에서는 일부러 옆으로 민다(열을 빼거나 쌓으면 행끼리 견주기 어렵다). */}
+      <div data-scroll-ok className="mt-1 overflow-x-auto @[30rem]:mt-4">
         <table className="w-full min-w-[30rem] font-mono text-label tabular-nums">
           <thead>
             <tr className={head}>

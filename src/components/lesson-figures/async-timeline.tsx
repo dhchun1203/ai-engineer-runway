@@ -408,8 +408,8 @@ export function AsyncTimeline({ preset = "timer" }: { preset?: "timer" | "promis
         </div>
       ) : null}
 
-      <div className="mt-2 overflow-x-auto rounded-md border border-line bg-surface-2 py-2 dark:border-line-dark dark:bg-surface-2-dark">
-        <ol className="w-max min-w-full font-mono text-label leading-relaxed">
+      <div className="mt-2 rounded-md border border-line bg-surface-2 py-2 dark:border-line-dark dark:bg-surface-2-dark">
+        <ol className="font-mono text-label leading-relaxed">
           {scenario.code.map((text, i) => {
             const active = step.lines.includes(i);
             const skipped = step.skipped?.includes(i) ?? false;
@@ -422,7 +422,13 @@ export function AsyncTimeline({ preset = "timer" }: { preset?: "timer" | "promis
                 }`}
               >
                 <span className={`w-8 shrink-0 pr-2 text-right select-none ${MUTED}`}>{i + 1}</span>
-                <span className={`whitespace-pre ${skipped ? "opacity-45" : ""}`}>{text}</span>
+                {/* 긴 줄은 칸 안에서 줄을 바꾼다. 넘어간 줄은 원래 들여쓰기보다 두 칸 더 들여 "같은 줄의 이어짐"으로 보이게 한다. */}
+                <span
+                  className={`min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] ${skipped ? "opacity-45" : ""}`}
+                  style={{ paddingLeft: `${text.length - text.trimStart().length + 2}ch`, textIndent: "-2ch" }}
+                >
+                  {text.trimStart()}
+                </span>
                 {skipped ? (
                   <span className="ml-2 self-center rounded-sm bg-surface px-1.5 font-sans text-[0.8em] font-semibold dark:bg-surface-dark">
                     건너뜀

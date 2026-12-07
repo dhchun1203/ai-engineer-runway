@@ -66,8 +66,9 @@ const CODE_UNIT_MAX = 24;
 const MUTED = "text-badge-neutral-text dark:text-badge-neutral-text-dark";
 
 // 공백이 없는 긴 코드가 낱말 한가운데서 끊기지 않게, 이름 앞의 점과 여는 괄호 앞에 "여기서 끊어도 된다"는 표시를 넣는다.
-function breakable(code: string): ReactNode {
-  const pieces = code.split(/(?=\.[A-Za-z_])|(?=\()/);
+// underscores를 켜면 낱말을 잇는 밑줄 앞에서도 끊는다(좁은 칸에 든 긴 이름 하나에만 쓴다).
+function breakable(code: string, underscores = false): ReactNode {
+  const pieces = code.split(underscores ? /(?=\.[A-Za-z_])|(?=\()|(?<=[A-Za-z0-9])(?=_)/ : /(?=\.[A-Za-z_])|(?=\()/);
   if (pieces.length === 1) return code;
   return pieces.map((piece, i) => (
     <Fragment key={i}>
@@ -83,8 +84,10 @@ export function rich(text: string): ReactNode {
   return parts.map((part, i) => {
     if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
       return (
+        // 공백이 없는 긴 이름(예: _ProtectedAccount__balance)은 끊을 곳이 없어 글자 사이에서 잘린다.
+        // 그런 코드만 밑줄 앞에서도 끊게 한다. 공백이 있는 코드는 공백에서 끊기므로 이름을 쪼개지 않는다.
         <code key={i} className={part.length - 2 <= CODE_UNIT_MAX ? CODE_UNIT : CODE_FLOW}>
-          {breakable(part.slice(1, -1))}
+          {breakable(part.slice(1, -1), part.length - 2 > CODE_UNIT_MAX && !part.includes(" "))}
         </code>
       );
     }
@@ -245,12 +248,12 @@ export function Blueprint({
         <div className="flex md:w-64 md:shrink-0">
           <Box {...template} tone={template.tone ?? tone} />
         </div>
-        <div className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-3">
+        <div className={`grid min-w-0 flex-1 grid-cols-2 gap-2 ${cards.length === 2 ? "" : "sm:grid-cols-3"}`}>
           {cards.map((c, i) => {
             const t = c.warn ? "red" : tone;
             return (
-              <div key={i} className={`border bg-surface p-2.5 font-mono text-label leading-relaxed dark:bg-surface-dark ${TONE[t].line}`}>
-                <span className={`inline-block px-1.5 font-semibold ${TONE[t].chip}`}>{c.badge}</span>
+              <div key={i} className={`min-w-0 border bg-surface p-2.5 font-mono text-label leading-relaxed dark:bg-surface-dark ${TONE[t].line}`}>
+                <span className={`inline-block max-w-full px-1.5 font-semibold [overflow-wrap:anywhere] ${TONE[t].chip}`}>{breakable(c.badge, true)}</span>
                 {c.lines.map((l, j) => (
                   <div key={j} className="font-sans">
                     {rich(l)}
@@ -322,21 +325,22 @@ export function DictView({
         <span>{name} = {"{"}</span>
         {pairs.length === 0 ? <span className={MUTED}>(비어 있음)</span> : null}
         {pairs.map(([k, v], i) => (
-          <span key={i} className="inline-flex border border-line dark:border-line-dark">
-            <span className={`px-2.5 py-1 ${TONE[keyTone].box} ${TONE[keyTone].title} border-0`}>{k}</span>
-            <span className={`px-2.5 py-1 font-semibold ${TONE[valueTone].box} ${TONE[valueTone].title} border-0`}>{v}</span>
+          // 칸이 좁으면 키는 밑줄 앞에서, 값은 공백에서 줄을 바꾼다. 낱말 한가운데는 끊지 않는다.
+          <span key={i} className="inline-flex max-w-full border border-line dark:border-line-dark">
+            <span className={`min-w-min px-2 py-1 ${TONE[keyTone].box} ${TONE[keyTone].title} border-0`}>{breakable(k, true)}</span>
+            <span className={`min-w-min px-2 py-1 font-semibold ${TONE[valueTone].box} ${TONE[valueTone].title} border-0`}>{v}</span>
           </span>
         ))}
         <span>{"}"}</span>
       </div>
       <div className={`flex flex-wrap gap-4 text-label ${MUTED}`}>
         <span className="flex items-center gap-1.5">
-          <span className={`inline-block h-3 w-3 ${TONE[keyTone].chip}`} aria-hidden="true" />
-          {rich(keyLabel)}
+          <span className={`inline-block h-3 w-3 shrink-0 ${TONE[keyTone].chip}`} aria-hidden="true" />
+          <span className="min-w-0">{rich(keyLabel)}</span>
         </span>
         <span className="flex items-center gap-1.5">
-          <span className={`inline-block h-3 w-3 ${TONE[valueTone].chip}`} aria-hidden="true" />
-          {rich(valueLabel)}
+          <span className={`inline-block h-3 w-3 shrink-0 ${TONE[valueTone].chip}`} aria-hidden="true" />
+          <span className="min-w-0">{rich(valueLabel)}</span>
         </span>
       </div>
     </div>
@@ -455,8 +459,8 @@ export function FanOut({
 }) {
   return (
     <div className="flex flex-col gap-3">
-      <div className="self-start border-2 border-foreground bg-surface px-3 py-2 font-mono text-body font-semibold dark:border-foreground-dark dark:bg-surface-dark">
-        {call}
+      <div className="max-w-full self-start border-2 border-foreground bg-surface px-3 py-2 font-mono text-body font-semibold [overflow-wrap:anywhere] dark:border-foreground-dark dark:bg-surface-dark">
+        {breakable(call)}
       </div>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         {targets.map((t, i) => (

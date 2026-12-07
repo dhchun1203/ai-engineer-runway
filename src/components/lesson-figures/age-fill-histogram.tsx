@@ -59,7 +59,12 @@ export function AgeFillHistogram() {
 
       <div className="mt-5 flex h-48 items-end gap-0.5 sm:gap-1" role="img" aria-label={`나이 분포: ${mode.label}`}>
         {mode.counts.map((c, i) => (
-          <div key={EDGES[i]} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
+          <div
+            key={EDGES[i]}
+            // 솟은 막대의 세 자리 숫자는 휴대폰에서 막대보다 2px쯤 넓다. 양옆 막대가 낮아 겹치지 않으므로 그대로 둔다.
+            data-scroll-ok={i === mode.spike ? "" : undefined}
+            className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1"
+          >
             <span className={`font-mono text-[10px] tabular-nums leading-none sm:text-[11px] ${i === mode.spike ? "font-bold" : MUTED}`}>{c}</span>
             <div
               className={`w-full rounded-t-[3px] transition-[height] duration-300 ease-out ${

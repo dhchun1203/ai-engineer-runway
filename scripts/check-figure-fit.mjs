@@ -131,6 +131,16 @@ try {
         for (const b of prob.bad) console.log(`    <${b.tag}> ${b.over}px 넘침: ${b.text}`);
       }
       if (shotsDir) {
+        // 그림만 잘라 찍을 때 화면에 떠 있는 헤더, 목차 막대, 책갈피 버튼이 그림을 가리지 않게 숨긴다.
+        await page.evaluate(() => {
+          for (const el of document.querySelectorAll("body *")) {
+            if (el.closest("[data-figure]")) continue;
+            const pos = getComputedStyle(el).position;
+            if (pos === "fixed" || pos === "sticky") el.style.visibility = "hidden";
+          }
+          // 개발 서버의 Next.js 표시(왼쪽 아래 N 버튼). 배포 화면에는 없다.
+          for (const el of document.querySelectorAll("nextjs-portal")) el.style.display = "none";
+        });
         const figs = page.locator("[data-figure]:not([data-figure] [data-figure])");
         const n = await figs.count();
         const base = p.replace(/^\//, "").replace(/\//g, "_") || "home";
