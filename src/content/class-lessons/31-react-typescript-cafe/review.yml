@@ -1,0 +1,168 @@
+# 31-react-typescript-cafe 복습 데이터. 퀴즈 id는 오답 기록 키(cl:<slug>:<id>)라 한 번 정하면 바꾸지 않는다.
+# 문항의 결과는 맥에서 Vite 프로젝트(TypeScript 7.0.2, Node.js v26.14.0)와 크롬으로 실제로 확인했다.
+slug: 31-react-typescript-cafe
+quiz:
+  - id: node-runs-without-typecheck
+    q: "이 파일을 터미널에서 node bad.ts로 실행하면?"
+    code: |-
+      let quantity: number = 2;
+      quantity = "3";
+      console.log(quantity);
+    options:
+      - "3이 찍히고 아무 오류 없이 끝난다"
+      - "TypeError가 나고 멈춘다"
+      - "2가 찍힌다"
+      - "Type 'string' is not assignable to type 'number'.가 찍히고 멈춘다"
+    answer: 0
+    explain: "Node.js는 .ts 파일의 타입 표기를 지우고 실행만 해요. 타입 검사는 하지 않아서 3이 그대로 찍혀요. 이 오류는 VS Code 빨간 줄이나 npm run build(tsc -b)가 잡아요."
+  - id: union-type-rejects-other
+    q: "마지막 줄에서 어떤 일이 생길까요?"
+    code: |-
+      type Category = "coffee" | "tea" | "icecream";
+      const c: Category = "juice";
+    options:
+      - "Type '\"juice\"' is not assignable to type 'Category'. 빨간 줄이 생긴다"
+      - "c에 \"juice\"가 들어가고 아무 일 없다"
+      - "c에 첫 번째 값 \"coffee\"가 대신 들어간다"
+      - "Category에 \"juice\"가 저절로 추가된다"
+    answer: 0
+    explain: "|로 이은 유니온 타입은 적힌 값 중 하나만 받아요. 목록에 없는 \"juice\"는 넣을 수 없다고 알려 줘요."
+  - id: jsx-classname-comment
+    q: "JSX로 맞게 쓴 것은?"
+    options:
+      - "<p className=\"mt-2\">{/* 가격 */}{price}원</p>"
+      - "<p class=\"mt-2\"><!-- 가격 -->{price}원</p>"
+      - "<p className=\"mt-2\"><!-- 가격 -->price원</p>"
+      - "<p class=\"mt-2\">{/* 가격 */}{{price}}원</p>"
+    answer: 0
+    explain: "JSX에서 클래스는 className, 주석은 {/* */}, 변수 값은 중괄호 하나 {price}로 넣어요. class를 쓰면 Did you mean 'className'? 오류가 나요."
+  - id: tailwind-sm-on-phone
+    q: "카드가 세 장 있어요. 화면 폭 375px(휴대폰)에서 카드는 어떻게 놓일까요?"
+    code: |-
+      <section className="grid gap-4 sm:grid-cols-2">
+        <MenuCard />
+        <MenuCard />
+        <MenuCard />
+      </section>
+    options:
+      - "한 줄에 한 장씩, 세 줄로 쌓인다"
+      - "한 줄에 두 장, 두 줄"
+      - "한 줄에 세 장"
+      - "카드가 화면 밖으로 넘친다"
+    answer: 0
+    explain: "Tailwind는 좁은 화면이 기본이라 grid만 있으면 한 줄에 하나씩이에요. sm:grid-cols-2는 640px 이상에서만 켜져서 375px에서는 꺼져 있어요."
+  - id: build-fails-unused-variable
+    q: "이 프로젝트에서 npm run build를 하면 왜 실패할까요?"
+    code: |-
+      // src/practice.ts
+      const name: string = "아메리카노";
+      const price: number = 3000;
+      console.log(price);
+    options:
+      - "name을 만들고 쓰지 않아서(TS6133)"
+      - "price에 타입이 틀려서"
+      - "practice.ts는 .tsx가 아니라서"
+      - "console.log는 TypeScript에서 쓸 수 없어서"
+    answer: 0
+    explain: "Vite가 만든 tsconfig는 noUnusedLocals가 켜져 있어 안 쓴 변수를 오류로 쳐요. 'name' is declared but its value is never read.가 나고 빌드가 멈춰요. 쓰거나 지우면 통과해요."
+commands:
+  - cmd: "node -v"
+    desc: "Node.js 버전 보기"
+    group: 터미널
+  - cmd: "nvm install --lts"
+    desc: "Node.js 최신 LTS 설치"
+    group: 터미널
+  - cmd: "npm create vite@latest my-cafe"
+    desc: "Vite로 새 프로젝트 만들기(React, TypeScript 고르기)"
+    group: 터미널
+  - cmd: "npm install"
+    desc: "package.json에 적힌 패키지 설치"
+    group: 터미널
+  - cmd: "npm install tailwindcss @tailwindcss/vite"
+    desc: "Tailwind CSS와 Vite 플러그인 설치"
+    group: 터미널
+  - cmd: "npm run dev"
+    desc: "개발 서버 켜기(http://localhost:5173/), 끄기는 Ctrl + C"
+    group: 터미널
+  - cmd: "npm run build"
+    desc: "타입 검사(tsc -b) 후 배포용 파일을 dist에"
+    group: 터미널
+  - cmd: "npm run lint"
+    desc: "Oxlint로 코드 검사"
+    group: 터미널
+  - cmd: "node src/practice.ts"
+    desc: "TypeScript 파일 실행(타입은 지우기만, 검사 안 함)"
+    group: 터미널
+  - cmd: "unzip -o ~/Downloads/class-31-react-cafe.zip -d ~/dev"
+    desc: "실습 파일로 my-cafe 덮어쓰기"
+    group: 터미널
+  - cmd: "Cmd + Shift + M"
+    desc: "크롬 개발자 도구에서 기기 모드(화면 폭 바꾸기)"
+    group: 단축키
+  - cmd: "plugins: [react(), tailwindcss()]"
+    desc: "vite.config.ts에 Tailwind 플러그인 넣기"
+    group: 설정
+  - cmd: "@import \"tailwindcss\";"
+    desc: "index.css 맨 위에서 Tailwind 불러오기"
+    group: 설정
+  - cmd: "const price: number = 3000;"
+    desc: "변수에 타입 붙이기"
+    group: TypeScript
+  - cmd: "const prices: number[] = [3000, 4000];"
+    desc: "숫자만 담는 배열 타입"
+    group: TypeScript
+  - cmd: "function total(price: number, quantity: number): number"
+    desc: "매개변수 타입과 돌려줄 타입"
+    group: TypeScript
+  - cmd: "type Category = \"coffee\" | \"tea\" | \"icecream\";"
+    desc: "유니온 타입: 셋 중 하나만"
+    group: TypeScript
+  - cmd: "type Menu = { id: number; name: string; ... };"
+    desc: "객체 타입에 이름 붙이기"
+    group: TypeScript
+  - cmd: "import type { Menu } from \"./types\";"
+    desc: "타입만 가져오기(실행 때는 지워진다)"
+    group: TypeScript
+  - cmd: "export default function MenuCard() { return (...); }"
+    desc: "컴포넌트 만들고 내보내기"
+    group: React
+  - cmd: "import MenuCard from \"./MenuCard\";"
+    desc: "컴포넌트 가져오기"
+    group: React
+  - cmd: "<MenuCard />"
+    desc: "컴포넌트를 태그로 끼워 넣기"
+    group: React
+  - cmd: "className=\"...\", {name}, {/* 주석 */}"
+    desc: "JSX의 클래스, 변수 값, 주석"
+    group: React
+  - cmd: "grid sm:grid-cols-2 lg:grid-cols-3 lg:col-span-2"
+    desc: "폭마다 바뀌는 그리드(sm 640px~, lg 1024px~)"
+    group: Tailwind
+  - cmd: "p-6, mt-2, gap-4, rounded-2xl, shadow-sm"
+    desc: "여백(한 칸 4px), 모서리, 그림자"
+    group: Tailwind
+  - cmd: "hover:bg-stone-700"
+    desc: "마우스를 올렸을 때만 배경색"
+    group: Tailwind
+  - cmd: "price.toLocaleString()"
+    desc: "3000을 3,000처럼 쉼표 넣은 글자로"
+    group: JavaScript
+terms:
+  - word: "Vite"
+    definition: "프로젝트 뼈대를 만들고, 저장하면 바로 화면을 바꿔 주는 개발 서버와 배포용 빌드를 맡는 도구."
+  - word: "TypeScript"
+    definition: "JavaScript에 타입을 붙인 언어. 틀린 값을 넣으면 실행 전에 알려 준다. 실행할 때는 타입을 지우고 JavaScript로 돈다."
+  - word: "타입 표기 (Type Annotation)"
+    definition: "변수나 매개변수 이름 뒤에 : number처럼 어떤 값이 올지 적는 것."
+  - word: "유니온 타입 (Union Type)"
+    definition: "\"coffee\" | \"tea\"처럼 |로 이어 그중 하나만 받게 하는 타입."
+  - word: "type 별칭 (Type Alias)"
+    definition: "type Menu = { ... }처럼 타입 모양에 이름을 붙여 여러 곳에서 다시 쓰는 것."
+  - word: "React 컴포넌트 (Component)"
+    definition: "화면 조각을 돌려주는 함수. 이름은 대문자로 시작하고 <MenuCard />처럼 태그로 쓴다."
+  - word: "JSX"
+    definition: "JavaScript 안에 HTML처럼 쓰는 문법. class 대신 className, 값은 { }로 넣는다. .tsx 파일에서 쓴다."
+  - word: "Tailwind CSS"
+    definition: "p-6, rounded-2xl처럼 미리 만들어 둔 클래스를 태그에 붙여 꾸미는 CSS 도구."
+  - word: "반응형 접두어 (Responsive Prefix)"
+    definition: "sm:, lg:처럼 클래스 앞에 붙여 그 폭 이상에서만 켜지게 하는 말. Tailwind는 좁은 화면이 기본이다."
