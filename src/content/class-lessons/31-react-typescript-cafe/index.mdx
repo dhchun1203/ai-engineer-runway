@@ -42,6 +42,15 @@ npm run dev
 
 터미널에 `➜  Local:   http://localhost:5173/`이 나오면 그 주소를 크롬에서 열어요. **Get started** 제목과 **Count is 0** 버튼이 보이면 준비 끝이에요.
 
+**VS Code에서 한 번에 시작하기:** VS Code 터미널(`` Ctrl + ` ``)에서 아래처럼 치면 물음 없이 똑같은 뼈대가 생기고, 창이 그 폴더로 바로 열려요. 위 물음에 React, TypeScript, Oxlint, No, No로 답한 것과 파일까지 같아요.
+
+```bash
+cd ~/dev
+npm create vite@latest my-cafe -- \
+  --template react-ts --no-interactive
+code -r my-cafe
+```
+
 > **실습 파일:** <a href="/downloads/class-31-react-cafe.zip" download>class-31-react-cafe.zip 내려받기</a> (약 5KB). 수업이 끝난 상태의 `src` 파일들과 `vite.config.ts`, 혼자 치기 정답(`answers/`)이 들어 있어요. 2~6절을 직접 친 뒤 비교해요. 건너뛰고 싶으면 `unzip -o ~/Downloads/class-31-react-cafe.zip -d ~/dev`로 한 번에 덮어써요.
 
 <details>
@@ -85,11 +94,37 @@ npm run dev
 
 `npm install`은 이 맥에서 `added 28 packages, and audited 29 packages in 868ms`처럼 끝났어요(시간은 매번 달라요). 개발 서버는 터미널에서 `Ctrl + C`로 꺼요.
 
+### VS Code에서 편하게 시작하기
+
+VS Code 하나 안에서 프로젝트 만들기, 서버 켜기, 화면 보기까지 끝내는 순서예요.
+
+1. VS Code를 열고 `` Ctrl + ` ``로 아래쪽 터미널을 띄워요. 맥에서도 command가 아니라 **control** 키예요.
+2. 위 "VS Code에서 한 번에 시작하기"의 명령을 쳐요. `--template react-ts`가 React와 TypeScript를 고르고, `--no-interactive`가 남은 물음(linter, DevTools, 바로 설치)을 기본값(Oxlint, No, No)으로 넘겨요. `--template`만 주면 `Which linter to use?`부터 다시 물어요.
+3. `code -r my-cafe`로 지금 창을 `my-cafe` 폴더로 바꿔 열어요. `-r`을 빼면 새 창이 떠요. 새로 연 창의 터미널은 이미 `my-cafe` 안이라 `cd` 없이 `npm install`, `npm run dev`를 치면 돼요.
+4. 터미널에 나온 `http://localhost:5173/`을 `Cmd`를 누른 채 클릭하면 브라우저에서 열려요. 코드 옆에 화면을 두고 싶으면 `Cmd + Shift + P`를 누르고 `Simple Browser: Show`를 골라 주소를 넣어요.
+5. 개발 서버는 켜 둔 채로 두고, 다른 명령(2절의 Tailwind 설치 같은 것)은 터미널 패널 오른쪽 위 `+` 버튼으로 새 터미널을 열어 쳐요.
+6. 컴포넌트를 끼울 때 `App.tsx`에서 `<MenuCard`까지 치고 제안 목록에서 고르면, 맨 위에 `import` 줄이 저절로 붙어요. 빨간 줄 위에서 `Cmd + .`을 누르면 import 추가 같은 빠른 수정이 떠요.
+
+확장 탭(`Cmd + Shift + X`)에서 이름으로 찾아 설치하면 편한 확장 세 개예요.
+
+- **Tailwind CSS IntelliSense**: `className` 안에서 클래스를 자동 완성하고, 클래스에 마우스를 올리면 실제 CSS를 보여 줘요.
+- **Oxc**: `npm run lint`가 잡는 Oxlint 경고를 편집기에 바로 밑줄로 보여 줘요.
+- **ES7+ React/Redux/React-Native snippets**: 빈 `MenuCard.tsx`에서 `rfc`를 치고 `Enter`를 누르면 파일 이름으로 `export default function MenuCard()` 뼈대가 생겨요.
+
+터미널에서 한 번에 설치해도 돼요.
+
+```bash
+code --install-extension bradlc.vscode-tailwindcss
+code --install-extension oxc.oxc-vscode
+code --install-extension dsznajder.es7-react-js-snippets
+```
+
 ### 막히면
 
 - `zsh: command not found: npm`: Node.js가 없어요. `nvm install --lts`로 설치하고 새 터미널을 열어요.
 - `Error: Found another Vite dev process for this project at http://localhost:5173/`: 같은 프로젝트의 개발 서버가 이미 켜져 있어요. 그 주소를 그대로 열거나, 앞 터미널에서 `Ctrl + C`로 끄고 다시 켜요.
 - 물음에서 잘못 골랐다: `Ctrl + C`로 멈추고, 생긴 `my-cafe` 폴더를 지운 뒤 처음부터 다시 해요.
+- `zsh: command not found: code`: VS Code에서 `Cmd + Shift + P`를 누르고 `Shell Command: Install 'code' command in PATH`를 골라요. 터미널을 새로 열면 돼요.
 
 </details>
 

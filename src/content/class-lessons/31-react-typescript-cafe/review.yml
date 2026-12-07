@@ -75,6 +75,15 @@ commands:
   - cmd: "npm create vite@latest my-cafe"
     desc: "Vite로 새 프로젝트 만들기(React, TypeScript 고르기)"
     group: 터미널
+  - cmd: "npm create vite@latest my-cafe -- --template react-ts --no-interactive"
+    desc: "물음 없이 React + TypeScript 뼈대 만들기(Oxlint, DevTools 없음)"
+    group: 터미널
+  - cmd: "code -r my-cafe"
+    desc: "지금 VS Code 창을 my-cafe 폴더로 바꿔 열기"
+    group: 터미널
+  - cmd: "code --install-extension bradlc.vscode-tailwindcss"
+    desc: "터미널에서 VS Code 확장 설치(Tailwind CSS IntelliSense)"
+    group: 터미널
   - cmd: "npm install"
     desc: "package.json에 적힌 패키지 설치"
     group: 터미널
@@ -96,6 +105,15 @@ commands:
   - cmd: "unzip -o ~/Downloads/class-31-react-cafe.zip -d ~/dev"
     desc: "실습 파일로 my-cafe 덮어쓰기"
     group: 터미널
+  - cmd: "Ctrl + `"
+    desc: "VS Code 터미널 열고 닫기(맥도 control 키)"
+    group: 단축키
+  - cmd: "Cmd + Shift + X"
+    desc: "VS Code 확장 탭 열기"
+    group: 단축키
+  - cmd: "Cmd + ."
+    desc: "VS Code 빠른 수정(빠진 import 추가 등)"
+    group: 단축키
   - cmd: "Cmd + Shift + M"
     desc: "크롬 개발자 도구에서 기기 모드(화면 폭 바꾸기)"
     group: 단축키
