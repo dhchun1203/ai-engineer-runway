@@ -1,0 +1,180 @@
+# 32-react-props-state-cart 복습 데이터. 퀴즈 id는 오답 기록 키(cl:<slug>:<id>)라 한 번 정하면 바꾸지 않는다.
+# 문항의 결과는 맥에서 Vite 프로젝트(TypeScript 7.0.2, Node.js v26.14.0)와 크롬으로 실제로 확인했다.
+slug: 32-react-props-state-cart
+quiz:
+  - id: map-returns-new-array
+    q: "이 코드를 node로 실행하면 무엇이 찍힐까요?"
+    code: |-
+      const nums: number[] = [1, 2, 3];
+      const double = nums.map((n) => n * 2);
+      console.log(nums, double);
+    options:
+      - "[ 1, 2, 3 ] [ 2, 4, 6 ]"
+      - "[ 2, 4, 6 ] [ 2, 4, 6 ]"
+      - "[ 1, 2, 3 ] 12"
+      - "[ 1, 2, 3 ] undefined"
+    answer: 0
+    explain: "map은 요소를 하나씩 바꾼 새 배열을 돌려주고 원래 배열은 그대로 둬요. 그래서 nums는 [1, 2, 3], double은 [2, 4, 6]이에요. 값 하나로 줄이는 건 reduce예요."
+  - id: props-missing-onadd
+    q: "MenuCard의 Props가 아래와 같을 때, App에서 마지막 줄처럼 쓰면 어떻게 될까요?"
+    code: |-
+      type Props = {
+        menu: Menu;
+        onAdd: (menu: Menu) => void;
+      };
+
+      <MenuCard key={menu.id} menu={menu} />
+    options:
+      - "Property 'onAdd' is missing ... 오류로 빨간 줄이 생기고 npm run build가 멈춘다"
+      - "onAdd가 빈 함수로 채워져 아무 문제 없다"
+      - "key가 onAdd 대신 들어간다"
+      - "화면에 카드가 그려지지 않을 뿐 오류는 없다"
+    answer: 0
+    explain: "Props 타입에 적은 칸은 모두 필수라 onAdd를 빼면 TS2741 Property 'onAdd' is missing 오류가 나요. key는 React가 가져가는 특별한 칸이라 props로 들어가지도 않아요."
+  - id: push-same-array-no-rerender
+    q: "담기 함수를 이렇게 쓰고 담기 버튼을 두 번 누르면 장바구니 화면은?"
+    code: |-
+      const [cart, setCart] = useState<CartItem[]>([]);
+
+      function addMenu(menu: Menu) {
+        cart.push({ menu, quantity: 1 });
+        setCart(cart);
+      }
+    options:
+      - "그대로 '장바구니가 비어있습니다.'가 보인다"
+      - "아메리카노 x 1 줄이 두 개 보인다"
+      - "아메리카노 x 2가 보인다"
+      - "오류가 나고 화면이 하얘진다"
+    answer: 0
+    explain: "push는 원래 배열을 고치고, setCart에 같은 배열을 다시 넣으면 React는 바뀐 게 없다고 보고 다시 그리지 않아요. 언제나 [...prev, 새 칸]이나 map처럼 새 배열을 만들어 넣어요."
+  - id: spread-later-key-wins
+    q: "이 코드는 무엇을 찍을까요?"
+    code: |-
+      const item = { menu: "레몬티", quantity: 3 };
+      console.log({ ...item, quantity: 1 });
+    options:
+      - "{ menu: '레몬티', quantity: 1 }"
+      - "{ menu: '레몬티', quantity: 3 }"
+      - "{ menu: '레몬티', quantity: 3, quantity: 1 }"
+      - "{ quantity: 1 }"
+    answer: 0
+    explain: "...item이 칸을 펼쳐 복사하고, 뒤에 쓴 quantity: 1이 같은 이름 칸을 덮어써요. 뒤에 쓴 값이 이겨요. 그래서 { ...item, quantity: item.quantity + 1 }이 '수량만 +1인 새 객체'가 돼요."
+  - id: reduce-cart-total
+    q: "total은 얼마일까요?"
+    code: |-
+      const cart = [
+        { price: 3000, quantity: 2 },
+        { price: 4500, quantity: 1 },
+      ];
+      const total = cart.reduce(
+        (sum, i) => sum + i.price * i.quantity,
+        0,
+      );
+    options:
+      - "10500"
+      - "7500"
+      - "3"
+      - "0"
+    answer: 0
+    explain: "reduce는 처음 sum 0에서 시작해 칸마다 더해요. 0 + 3000 * 2 = 6000, 6000 + 4500 * 1 = 10500이에요. 7500은 수량을 곱하지 않은 값이에요."
+commands:
+  - cmd: "cd ~/dev/my-cafe"
+    desc: "어제 만든 카페 프로젝트로 이동"
+    group: 터미널
+  - cmd: "npm run dev"
+    desc: "개발 서버 켜기(http://localhost:5173/), 끄기는 Ctrl + C"
+    group: 터미널
+  - cmd: "npm run build"
+    desc: "타입 검사(tsc -b) 후 배포용 파일을 dist에"
+    group: 터미널
+  - cmd: "node src/practice.ts"
+    desc: "map, 스프레드, reduce 연습 파일 실행"
+    group: 터미널
+  - cmd: "unzip -o ~/Downloads/class-32-react-cafe.zip -d ~/dev"
+    desc: "실습 파일로 my-cafe 덮어쓰기"
+    group: 터미널
+  - cmd: "cp answers/App.tsx src/"
+    desc: "혼자 치기 정답을 src로 복사해 화면에서 보기"
+    group: 터미널
+  - cmd: "Cmd + Option + J"
+    desc: "크롬 콘솔 열기(key 경고, 오류 보기)"
+    group: 단축키
+  - cmd: "nums.map((n) => n * 2)"
+    desc: "요소를 하나씩 바꾼 새 배열 만들기"
+    group: JavaScript
+  - cmd: "arr.reduce((sum, x) => sum + x, 0)"
+    desc: "배열을 값 하나로 줄이기(0이 처음 값)"
+    group: JavaScript
+  - cmd: "arr.some((x) => 조건)"
+    desc: "하나라도 조건에 맞으면 true"
+    group: JavaScript
+  - cmd: "arr.filter((x) => 조건)"
+    desc: "조건이 true인 칸만 남긴 새 배열"
+    group: JavaScript
+  - cmd: "{ ...item, quantity: 2 }"
+    desc: "객체를 복사하고 뒤에 쓴 칸으로 덮어쓰기"
+    group: JavaScript
+  - cmd: "[...prev, { menu, quantity: 1 }]"
+    desc: "배열을 복사하고 끝에 하나 붙인 새 배열"
+    group: JavaScript
+  - cmd: "조건 ? A : B"
+    desc: "삼항 연산자: 참이면 A, 거짓이면 B"
+    group: JavaScript
+  - cmd: "Math.max(item.quantity - 1, 0)"
+    desc: "둘 중 큰 값, 수량이 0 밑으로 안 내려가게"
+    group: JavaScript
+  - cmd: "type Props = { menu: Menu; onAdd: (menu: Menu) => void };"
+    desc: "컴포넌트가 받을 props의 모양(함수 타입 포함)"
+    group: TypeScript
+  - cmd: "function MenuCard({ menu, onAdd }: Props)"
+    desc: "props를 구조 분해로 꺼내 받기"
+    group: React
+  - cmd: "<MenuCard key={menu.id} menu={menu} onAdd={addMenu} />"
+    desc: "컴포넌트에 props 넘기기(key는 목록 이름표)"
+    group: React
+  - cmd: "{menus.map((menu) => <MenuCard key={menu.id} ... />)}"
+    desc: "배열로 목록 그리기"
+    group: React
+  - cmd: "import { useState } from \"react\";"
+    desc: "useState Hook 가져오기"
+    group: React
+  - cmd: "const [cart, setCart] = useState<CartItem[]>([]);"
+    desc: "장바구니 상태 만들기(지금 값과 바꾸는 함수)"
+    group: React
+  - cmd: "setCart((prev) => [...prev, 새 칸])"
+    desc: "바로 전 값을 받아 새 배열로 바꾸기"
+    group: React
+  - cmd: "setCart([])"
+    desc: "장바구니 비우기"
+    group: React
+  - cmd: "onClick={() => onAdd(menu)}"
+    desc: "눌렀을 때 부를 함수 넣기(화살표로 감싼다)"
+    group: React
+  - cmd: "{cart.length === 0 && <p>...</p>}"
+    desc: "조건이 참일 때만 그리기"
+    group: React
+  - cmd: "{\" \"}"
+    desc: "JSX에서 줄바꿈으로 사라지는 띄어쓰기 한 칸 넣기"
+    group: React
+  - cmd: "cursor-pointer"
+    desc: "마우스를 올리면 손가락 모양(Tailwind 4 버튼 기본은 화살표)"
+    group: Tailwind
+terms:
+  - word: "props"
+    definition: "부모 컴포넌트가 자식에게 건네는 값. 자식은 읽기만 하고 바꾸지 않는다. type Props로 모양을 적는다."
+  - word: "상태 (State)"
+    definition: "컴포넌트가 그리기와 그리기 사이에 기억하는 값. 바꾸는 함수로 바꾸면 React가 화면을 다시 그린다."
+  - word: "useState"
+    definition: "상태를 만드는 React Hook. [지금 값, 바꾸는 함수] 짝을 돌려준다."
+  - word: "Hook"
+    definition: "useState처럼 use로 시작하는 React 함수. 컴포넌트 함수 맨 위에서 부른다."
+  - word: "key"
+    definition: "목록의 각 항목에 붙이는 겹치지 않는 이름표. React가 어느 항목인지 알아보는 데 쓰고 props로는 들어가지 않는다."
+  - word: "스프레드 문법 (Spread Syntax)"
+    definition: "...으로 객체나 배열의 칸을 펼쳐 새 객체, 새 배열에 복사하는 문법. 객체는 뒤에 쓴 같은 이름 칸이 이긴다."
+  - word: "구조 분해 (Destructuring)"
+    definition: "{ menu, onAdd }나 [cart, setCart]처럼 객체나 배열의 칸을 이름으로 바로 꺼내 받는 문법."
+  - word: "조건부 렌더링 (Conditional Rendering)"
+    definition: "조건 && 태그, 조건 ? A : B처럼 조건에 따라 그릴 것을 고르는 것."
+  - word: "함수 타입 (Function Type)"
+    definition: "(menu: Menu) => void처럼 함수가 받을 값과 돌려줄 값의 모양을 적은 타입. void는 돌려주는 값이 없다는 뜻."

@@ -48,6 +48,8 @@ import { FormSubmitSimulator } from "@/components/lesson-figures/form-submit-sim
 import { ScalingSimulator } from "@/components/lesson-figures/scaling-simulator";
 import { CafeLayoutPreview } from "@/components/lesson-figures/cafe-layout-preview";
 import { TypeNesting } from "@/components/lesson-figures/type-nesting";
+import { PropsFlow } from "@/components/lesson-figures/props-flow";
+import { CartStateSimulator } from "@/components/lesson-figures/cart-state-simulator";
 
 // 레슨 본문 그림 부품 맵. 리더 페이지가 <MDXContent components={lessonFigureComponents} />로
 // 넘긴다. MDX에서 부르는 이름과 키가 정확히 같아야 한다. 레슨 전용 시뮬레이터(CartSimulator
@@ -101,4 +103,6 @@ export const lessonFigureComponents: Record<string, ComponentType> = {
   JsConsole: JsConsole as ComponentType,
   CafeLayoutPreview: CafeLayoutPreview as ComponentType,
   TypeNesting: TypeNesting as ComponentType,
+  PropsFlow: PropsFlow as ComponentType,
+  CartStateSimulator: CartStateSimulator as ComponentType,
 };
