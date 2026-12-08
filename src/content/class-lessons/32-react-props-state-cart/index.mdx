@@ -2,7 +2,7 @@
 title: "props는 내려가고 알림은 올라온다: 메뉴 목록과 장바구니"
 session: 32
 date: "2026-12-08"
-summary: "어제 만든 카페 화면에 진짜 데이터를 흘렸어요. map으로 메뉴 배열을 카드 목록으로 바꾸고, props로 카드에 메뉴와 담기 함수를 건넸어요. useState로 장바구니를 기억하고, 스프레드로 수량을 늘리고, reduce로 합계를 냈어요."
+summary: "어제 만든 카페 화면에 진짜 데이터를 흘렸어요. map으로 메뉴 배열을 카드 목록으로 바꾸고, props로 카드에 메뉴와 담기 함수를 건넸어요. useState로 장바구니를 기억하고, 스프레드로 수량을 늘리고, reduce로 합계를 냈어요. 끝에는 같은 일을 for 반복문으로 다시 썼어요."
 slug: "32-react-props-state-cart"
 module: "2-3"
 topic: "React"
@@ -11,7 +11,7 @@ preStudy: ["2-3-react-components"]
 
 어제는 카드 한 장에 `아메리카노`, `3,000원`을 글자로 박아 넣었어요. 오늘은 `data.ts`의 메뉴 세 개를 **카드 세 장**으로 그리고, **담기**를 누르면 장바구니에 쌓이고 합계가 바뀌게 만들었어요.
 
-새로 나온 것은 다섯 가지예요. 배열을 바꾸는 `map`, 카드에 값을 건네는 **props**, 값을 기억하는 `useState`, 객체를 펼치는 스프레드(`...`), 배열을 하나로 줄이는 `reduce`.
+새로 나온 것은 다섯 가지예요. 배열을 바꾸는 `map`, 카드에 값을 건네는 **props**, 값을 기억하는 `useState`, 객체를 펼치는 스프레드(`...`), 배열을 하나로 줄이는 `reduce`. 끝에는 담기와 합계를 `for` 반복문으로 다시 써 보며 같은 결과가 나오는 것을 확인했어요.
 
 각 절의 "자세히 보기"를 펼치면 전체 코드와 실제 결과가 있어요(맥에서 수업 코드를 그대로 돌려 직접 확인). 끝에 복습 퀴즈 5문항이 있어요.
 
@@ -27,7 +27,7 @@ npm run dev
 
 `http://localhost:5173/`에 어제 화면(카드 한 장, 오른쪽에 **장바구니**)이 보이면 준비 끝이에요.
 
-> **실습 파일:** <a href="/downloads/class-32-react-cafe.zip" download>class-32-react-cafe.zip 내려받기</a> (약 7KB). 수업이 끝난 상태의 `src` 파일들과 혼자 치기 정답(`answers/`)이 들어 있어요. 2~7절을 직접 친 뒤 비교해요.
+> **실습 파일:** <a href="/downloads/class-32-react-cafe.zip" download>class-32-react-cafe.zip 내려받기</a> (약 7KB). 수업이 끝난 상태의 `src` 파일들과 혼자 치기 정답(`answers/`)이 들어 있어요. 2~8절을 직접 친 뒤 비교해요.
 
 <details>
 <summary>자세히 보기</summary>
@@ -42,6 +42,7 @@ npm run dev
       { title: "목록", body: "`menus.map`으로 카드 세 장, `key`" },
       { title: "useState", body: "`cart`와 `setCart`로 장바구니를 기억" },
       { title: "담기", body: "`some`, `map`, 스프레드로 수량 +1" },
+      { title: "for로 다시", body: "`for...of`로 담기, `for`로 합계" },
       { title: "합계", body: "`reduce`로 금액을 하나로, `&&`로 빈 안내" },
     ]}
   />
@@ -335,10 +336,8 @@ function addMenu(menu: Menu) {
 
 ```ts
 const item = { a: 1, b: 2 };
-// { a: 1, b: 2 }
-console.log({ ...item });
-// { a: 1, b: 3 }
-console.log({ ...item, b: 3 });
+// { a: 1, b: 2 } { a: 1, b: 3 }
+console.log(item, { ...item, b: 3 });
 
 const cartItem = { menu: "아이스 아메리카노", quantity: 1 };
 // { menu: '아이스 아메리카노', quantity: 2 }
@@ -370,7 +369,58 @@ TypeScript가 먼저 막아요. 무시하고 켜 보면 그릴 때마다 장바�
 
 </details>
 
-## 7. 합계: `reduce`로 배열을 값 하나로 줄인다
+## 7. 같은 일을 `for`로: 새 배열에 하나씩 옮겨 담는다
+
+수업 끝에는 6절의 `addMenu`를 `for...of` 반복문으로 다시 썼어요. 빈 배열 `next`를 만들고, `prev`의 칸을 하나씩 꺼내 옮겨 담으면서 같은 메뉴만 수량을 1 늘려요. 끝까지 돌았는데 못 찾았으면(`found`가 `false`) 새 칸을 붙여요.
+
+```tsx
+function addMenu(menu: Menu) {
+  setCart((prev) => {
+    // 결과를 담을 새 배열 (prev는 건드리지 않는다)
+    const next: CartItem[] = [];
+    let found = false;
+
+    for (const item of prev) {
+      if (item.menu.id === menu.id) {
+        next.push({ menu: item.menu, quantity: item.quantity + 1 });
+        found = true;
+      } else {
+        next.push(item);
+      }
+    }
+    if (!found) {
+      next.push({ menu: menu, quantity: 1 });
+    }
+
+    return next;
+  });
+}
+```
+
+> **따라 하기:** 6절의 `addMenu`를 주석으로 막고 이 버전을 넣어요. 담기를 똑같이 네 번 누르면 장바구니와 합계(`14,500원`)가 6절과 똑같으면 맞아요. 실습 파일의 `App.tsx`는 이 버전이에요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### 두 버전을 나란히
+
+<Figure label="addMenu 두 가지 모양">
+  <Boxes
+    row={[
+      { title: "some + map", note: "6절, 짧게", lines: ["`some`으로 있는지 먼저 보고", "`map`과 스프레드로 새 배열"], tone: "blue" },
+      { title: "for...of", note: "7절, 풀어서", lines: ["빈 `next`에 하나씩 `push`", "`found`로 있었는지 기억"], tone: "rust" },
+    ]}
+  />
+</Figure>
+
+- `next.push`는 5절에서 안 된다고 한 `push`와 달라요. 5절은 **지금 상태 배열**(`cart`)에 넣었고, 여기는 방금 만든 **새 배열** `next`에 넣어요. `prev`는 한 번도 고치지 않아서 React가 새 배열로 알아봐요.
+- 같은 메뉴 칸은 `{ menu: item.menu, quantity: item.quantity + 1 }`로 **새 객체**를 넣어요. 6절의 `{ ...item, quantity: ... }`를 칸 이름으로 풀어 쓴 것과 같아요.
+- `found`는 바꿔야 하는 값이라 `const`가 아니라 `let`이에요. `!found`는 "못 찾았으면"이에요.
+- 6절 시뮬레이터 위쪽에서 **for...of** 보기를 고르면 칸마다 무엇을 옮겼는지 볼 수 있어요.
+
+</details>
+
+## 8. 합계: `reduce`로 배열을 값 하나로 줄인다
 
 `reduce`는 배열을 돌며 값을 하나에 **쌓아요**. `sum`이 쌓이는 값이고, 맨 끝의 `0`이 처음 `sum`이에요. 장바구니가 비었을 때만 안내 글을 보이려면 `조건 && 태그`를 써요.
 
@@ -422,6 +472,20 @@ const scoreSum = scores.reduce((sum, score) => sum + score, 0);
 console.log(scoreSum);
 ```
 
+### 같은 합계를 `for`로
+
+이 `reduce` 합계를 수업 끝에는 `for` 문으로 바꿨어요(실습 파일 `App.tsx`는 이 버전). `total`을 `0`에서 시작해 칸마다 더해요.
+
+```tsx
+let total: number = 0;
+for (let i: number = 0; i < cart.length; i++) {
+  const item: CartItem = cart[i];
+  total = total + item.menu.price * item.quantity;
+}
+```
+
+`i`가 `0`, `1`, `2`로 늘며 `cart[i]`를 꺼내요. 28회차의 횟수 반복이에요. 수업은 주석으로 `for (const item of cart)` 모양도 남겼어요. 셋 다 결과는 같고, 장바구니가 아메리카노 x 2, 레몬티 x 1, 카페라떼 x 1이면 `total`은 `6000`, `10000`, `14500`으로 쌓여요.
+
 ### `&&`로 보였다 숨겼다
 
 `cart.length === 0 && <p>...</p>`는 앞이 참일 때만 뒤의 태그가 그 자리에 들어가요. 거짓이면 아무것도 그리지 않아요. 3절의 삼항이 "A 아니면 B"라면 `&&`는 "A 아니면 없음"이에요.
@@ -442,7 +506,7 @@ src/practice.ts(52,7): error TS6133: 'scoreSum' is declared but its value is nev
 
 </details>
 
-## 8. 혼자 치기: 장바구니를 쓸 만하게 만든다
+## 9. 혼자 치기: 장바구니를 쓸 만하게 만든다
 
 오늘 배운 `map`, `reduce`, 스프레드, `useState`를 모두 써요. 문제마다 저장하고 브라우저나 터미널에서 확인해요.
 
@@ -526,5 +590,6 @@ function removeMenu(menu: Menu) {
 - `const [cart, setCart] = useState<CartItem[]>([])`. 바꿀 때는 `setCart`로, 언제나 **새 배열**을 넣어요. `push` 후 같은 배열을 넣으면 화면이 안 바뀌어요.
 - `{ ...item, quantity: 2 }`는 복사하고 뒤에 쓴 칸으로 덮어써요. `[...prev, 새 칸]`은 끝에 붙인 새 배열이에요.
 - `onClick={() => onAdd(menu)}`처럼 화살표로 감싸요. `onClick={onAdd(menu)}`는 그리는 순간 실행돼요.
+- 같은 담기를 `for...of`로 쓰면 빈 `next`에 하나씩 옮겨 담고 `found`로 있었는지 기억해요. `push`는 새 배열 `next`에만 해요.
 - `reduce((sum, x) => ..., 0)`의 `0`이 처음 값이에요. `조건 && 태그`는 참일 때만 그려요.
 - 만들고 안 쓴 변수가 있으면 `npm run build`가 실패해요(`scoreSum`).

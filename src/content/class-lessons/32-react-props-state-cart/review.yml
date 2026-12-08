@@ -111,6 +111,15 @@ commands:
   - cmd: "arr.filter((x) => 조건)"
     desc: "조건이 true인 칸만 남긴 새 배열"
     group: JavaScript
+  - cmd: "for (const item of prev) { ... }"
+    desc: "배열의 칸을 하나씩 꺼내 돌기(for...of)"
+    group: JavaScript
+  - cmd: "for (let i = 0; i < cart.length; i++) { ... }"
+    desc: "번호 i로 cart[i]를 하나씩 꺼내 돌기"
+    group: JavaScript
+  - cmd: "next.push({ menu: item.menu, quantity: item.quantity + 1 })"
+    desc: "새 배열 next에 수량 +1인 새 객체 넣기"
+    group: JavaScript
   - cmd: "{ ...item, quantity: 2 }"
     desc: "객체를 복사하고 뒤에 쓴 칸으로 덮어쓰기"
     group: JavaScript

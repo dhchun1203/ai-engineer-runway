@@ -5,6 +5,8 @@
 // 규칙은 수업 코드의 addMenu와 같다.
 //   prev.some(...)이 true면 map으로 그 칸만 { ...item, quantity: item.quantity + 1 },
 //   false면 [...prev, { menu, quantity: 1 }]로 끝에 붙인다.
+// 수업 후반에 같은 일을 for 문으로 다시 썼다(동작은 같다). "for...of" 보기는 prev를 한 칸씩 돌며
+// next에 무엇을 push했는지와 found 값, 합계는 for (let i ...)로 total이 쌓이는 모습을 보여 준다.
 // 장바구니 칸의 글자(장바구니, 아메리카노 x 2, 합계: 14,500원, 장바구니가 비어있습니다.)는 실제 앱 그대로다.
 // 크롬에서 아메리카노, 아메리카노, 레몬티, 카페라떼 순으로 누르면 합계가 3,000, 6,000, 10,000, 14,500원이었다.
 
@@ -22,7 +24,15 @@ const MENUS: Menu[] = [
   { id: 3, name: "레몬티", price: 4000, category: "tea" },
 ];
 
-type Last = { menu: Menu; exists: boolean; before: number };
+type Mode = "some" | "for";
+// for...of 보기용: prev의 칸마다 같은 메뉴였는지, push한 뒤 found가 무엇이었는지.
+type LoopStep = { name: string; quantity: number; same: boolean; found: boolean };
+type Last = { menu: Menu; exists: boolean; before: number; loop: LoopStep[] };
+
+const MODES: { id: Mode; label: string }[] = [
+  { id: "some", label: "some + map" },
+  { id: "for", label: "for...of" },
+];
 
 const MUTED = "text-badge-neutral-text dark:text-badge-neutral-text-dark";
 const HEAD_CODE = "font-mono";
@@ -34,18 +44,27 @@ const APP = { bg: "#ffffff", ink: "#292524", muted: "#78716c", line: "#e7e5e4", 
 export function CartStateSimulator() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [last, setLast] = useState<Last | null>(null);
+  const [mode, setMode] = useState<Mode>("some");
 
   // 수업 코드의 addMenu와 같은 규칙.
   const addMenu = (menu: Menu) => {
     const exists = cart.some((item) => item.menu.id === menu.id);
     const before = cart.find((item) => item.menu.id === menu.id)?.quantity ?? 0;
+    // 수업 후반의 for...of 버전이 prev를 도는 모습을 적어 둔다. 결과 배열은 위 갈래와 같다.
+    const loop: LoopStep[] = [];
+    let found = false;
+    for (const item of cart) {
+      const same = item.menu.id === menu.id;
+      if (same) found = true;
+      loop.push({ name: item.menu.name, quantity: item.quantity, same, found });
+    }
     setCart((prev) => {
       if (prev.some((item) => item.menu.id === menu.id)) {
         return prev.map((item) => (item.menu.id === menu.id ? { ...item, quantity: item.quantity + 1 } : item));
       }
       return [...prev, { menu, quantity: 1 }];
     });
-    setLast({ menu, exists, before });
+    setLast({ menu, exists, before, loop });
   };
 
   const reset = () => {
@@ -59,6 +78,7 @@ export function CartStateSimulator() {
     [{ sum: 0 }],
   );
   const total = steps[steps.length - 1].sum;
+  const isFor = mode === "for";
 
   const branchBox = (on: boolean) =>
     on
@@ -68,6 +88,22 @@ export function CartStateSimulator() {
   return (
     <div data-figure className="not-prose panel @container my-6 min-w-0 p-4 sm:p-5">
       <div className="text-label font-bold">담기를 누르면 cart가 이렇게 바뀌어요</div>
+
+      <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="코드 보기 고르기">
+        <span className={`mr-1 text-label ${MUTED}`}>코드 보기</span>
+        {MODES.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            onClick={() => setMode(m.id)}
+            aria-pressed={mode === m.id}
+            data-mode={m.id}
+            className={`tap-feedback min-h-11 px-3 font-mono text-label font-semibold ${mode === m.id ? "btn-action" : "btn"}`}
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
 
       {/* 메뉴 카드 세 장과 다시 하기 */}
       <div className="mt-2.5 grid grid-cols-3 gap-1.5 sm:gap-2.5" role="group" aria-label="메뉴 담기">
@@ -108,6 +144,9 @@ export function CartStateSimulator() {
       <div className="mt-4 grid grid-cols-1 gap-5 @xl:grid-cols-2" aria-live="polite">
         {/* 왼쪽: addMenu 안에서 일어난 일과 cart 배열 */}
         <section className="flex min-w-0 flex-col gap-4" aria-label="addMenu와 cart 배열">
+          {isFor ? (
+            <ForLoopView last={last} />
+          ) : (
           <div className="flex flex-col gap-1.5">
             <h3 className="text-label font-bold">
               <code className={HEAD_CODE}>addMenu</code>가 탄 갈래
@@ -157,6 +196,7 @@ export function CartStateSimulator() {
               ) : null}
             </div>
           </div>
+          )}
 
           <div className="flex flex-col gap-1.5">
             <h3 className="text-label font-bold">
@@ -222,7 +262,15 @@ export function CartStateSimulator() {
 
           <div className="flex flex-col gap-1.5">
             <h3 className="text-label font-bold">
-              <code className={HEAD_CODE}>reduce</code>가 쌓는 <code className={HEAD_CODE}>sum</code>
+              {isFor ? (
+                <>
+                  <code className={HEAD_CODE}>for</code> 문이 쌓는 <code className={HEAD_CODE}>total</code>
+                </>
+              ) : (
+                <>
+                  <code className={HEAD_CODE}>reduce</code>가 쌓는 <code className={HEAD_CODE}>sum</code>
+                </>
+              )}
             </h3>
             <ol data-reduce className="flex flex-wrap items-start gap-x-1 gap-y-2">
               {steps.map((s, i) => (
@@ -238,21 +286,113 @@ export function CartStateSimulator() {
                     >
                       {s.sum.toLocaleString()}
                     </span>
-                    <span className={`${s.item ? "font-mono" : ""} text-[0.8rem] leading-tight tabular-nums ${MUTED}`}>
-                      {s.item ? `+ ${s.item.menu.price} * ${s.item.quantity}` : "처음 값"}
-                    </span>
+                    {isFor ? (
+                      <span className={`flex flex-col font-mono text-[0.8rem] leading-tight tabular-nums ${MUTED}`}>
+                        <span className="font-semibold">{s.item ? `i = ${i - 1}` : "total = 0"}</span>
+                        {s.item ? <span>{`+ ${s.item.menu.price} * ${s.item.quantity}`}</span> : null}
+                      </span>
+                    ) : (
+                      <span className={`${s.item ? "font-mono" : ""} text-[0.8rem] leading-tight tabular-nums ${MUTED}`}>
+                        {s.item ? `+ ${s.item.menu.price} * ${s.item.quantity}` : "처음 값"}
+                      </span>
+                    )}
                   </span>
                 </li>
               ))}
             </ol>
             <p className={`text-label leading-snug ${MUTED}`}>
-              {cart.length === 0
-                ? rich("칸이 없으면 처음 값 `0`이 그대로 합계예요.")
-                : rich("칸마다 `price * quantity`를 `sum`에 더해요. 마지막 값이 합계예요.")}
+              {isFor
+                ? cart.length === 0
+                  ? rich("`cart.length`가 `0`이라 한 번도 돌지 않아요. `total`은 `0` 그대로예요.")
+                  : cart.length === 1
+                    ? rich("`i`가 `0` 한 번만 돌며 `total`에 `price * quantity`를 더해요.")
+                    : rich(`\`i\`가 \`0\`부터 \`${cart.length - 1}\`까지 돌며 \`total\`에 \`price * quantity\`를 더해요.`)
+                : cart.length === 0
+                  ? rich("칸이 없으면 처음 값 `0`이 그대로 합계예요.")
+                  : rich("칸마다 `price * quantity`를 `sum`에 더해요. 마지막 값이 합계예요.")}
             </p>
           </div>
         </section>
       </div>
+    </div>
+  );
+}
+
+// for...of 보기: prev를 한 칸씩 돌며 next에 무엇을 push했는지, found가 어떻게 바뀌는지, 끝의 if (!found).
+function ForLoopView({ last }: { last: Last | null }) {
+  const foundChip = (v: boolean) => (
+    <span
+      className={`rounded-sm px-1.5 py-px font-mono text-label font-semibold ${
+        v ? "bg-ok text-surface dark:bg-ok-dark dark:text-background-dark" : `border border-line dark:border-line-dark ${MUTED}`
+      }`}
+    >
+      found = {String(v)}
+    </span>
+  );
+  const pushedNew = last !== null && !last.exists;
+
+  return (
+    <div className="flex flex-col gap-1.5" data-for-view>
+      <h3 className="text-label font-bold">
+        <code className={HEAD_CODE}>for...of</code>로 <code className={HEAD_CODE}>prev</code>를 한 칸씩
+      </h3>
+      <div className="font-mono text-label leading-snug">
+        <div>{"const next = [];"}</div>
+        <div>{"let found = false;"}</div>
+      </div>
+
+      {last === null ? (
+        <p className={`text-label leading-snug ${MUTED}`}>담기를 누르면 칸마다 무엇을 push했는지 여기 나와요.</p>
+      ) : last.loop.length === 0 ? (
+        <p className={`border border-dashed border-line px-3 py-2 text-label leading-snug dark:border-line-dark ${MUTED}`}>
+          {rich("`prev`가 비어 있어 한 번도 돌지 않아요.")}
+        </p>
+      ) : (
+        <ol className="flex flex-col gap-1.5" data-loop>
+          {last.loop.map((step, i) => (
+            <li
+              key={i}
+              data-same={step.same || undefined}
+              className={`border px-3 py-2 ${
+                step.same
+                  ? "border-ok bg-ok/8 dark:border-ok-dark dark:bg-ok-dark/12"
+                  : "border-line bg-surface-2/40 dark:border-line-dark dark:bg-surface-2-dark/40"
+              }`}
+            >
+              <p className="text-label font-bold">
+                {i + 1}번째 칸: item = {step.name} x {step.quantity}
+                <span className={`ml-1.5 font-normal ${MUTED}`}>{step.same ? "같은 메뉴" : "다른 메뉴"}</span>
+              </p>
+              <p className="mt-0.5 text-label leading-snug">
+                {step.same
+                  ? rich(`\`next.push({ menu: item.menu, quantity: ${step.quantity} + 1 })\` 새 객체`)
+                  : rich("`next.push(item)` 그대로")}
+              </p>
+              <div className="mt-1">{foundChip(step.found)}</div>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {last !== null ? (
+        <div
+          data-not-found={pushedNew || undefined}
+          className={`border px-3 py-2 ${
+            pushedNew
+              ? "border-ok bg-ok/8 dark:border-ok-dark dark:bg-ok-dark/12"
+              : "border-line bg-surface-2/40 opacity-60 dark:border-line-dark dark:bg-surface-2-dark/40"
+          }`}
+        >
+          <p className="text-label font-bold">
+            <code className={CODE}>if (!found)</code> {pushedNew ? "통과" : "건너뜀"}
+          </p>
+          <p className="mt-0.5 text-label leading-snug">
+            {pushedNew
+              ? rich(`\`found\`가 \`false\`라 \`next.push({ menu: menu, quantity: 1 })\`로 ${last.menu.name} 칸을 끝에 붙여요`)
+              : rich("`found`가 `true`라 새 칸을 붙이지 않아요")}
+          </p>
+        </div>
+      ) : null}
     </div>
   );
 }
