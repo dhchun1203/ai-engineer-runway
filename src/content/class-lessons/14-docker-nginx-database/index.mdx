@@ -1481,10 +1481,8 @@ docker run -d --name my-pg -e POSTGRES_PASSWORD=1234 -p 5432:5432 -v pgdata:/var
 
 <TwistBox title="PostgreSQL 18부터 경로가 바뀌었어요">
 
-| 버전 | 볼륨을 이을 경로 |
-| --- | --- |
-| `postgres:18` 이상 | `/var/lib/postgresql` |
-| `postgres:17` 이하 | `/var/lib/postgresql/data` |
+- `postgres:18` 이상: `/var/lib/postgresql`에 볼륨을 이어요.
+- `postgres:17` 이하: `/var/lib/postgresql/data`에 볼륨을 이어요.
 
 인터넷의 예전 자료처럼 18 이미지에 `/var/lib/postgresql/data`를 이으면 컨테이너가 안 켜지거나 데이터가 안 남을 수 있어요.
 

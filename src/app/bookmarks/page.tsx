@@ -143,7 +143,7 @@ export default async function BookmarksPage() {
                             {lesson.hasContent ? (
                               <Link
                                 href={lesson.permalink}
-                                className={`tap-feedback flex-1 text-body ${
+                                className={`tap-feedback flex min-h-11 flex-1 items-center text-body ${
                                   isMarked
                                     ? "font-bold"
                                     : "font-normal text-muted dark:text-muted-dark"

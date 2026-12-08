@@ -4,6 +4,7 @@ import { SiteNav } from "@/components/site-nav";
 import { PrintMode } from "@/components/print-mode";
 import { ScrollToTop } from "@/components/scroll-to-top";
 import { OfflineRuntime } from "@/components/offline/offline-runtime";
+import { DiagramZoom } from "@/components/diagram-zoom";
 import "./font-fallback.css";
 import "./globals.css";
 
@@ -99,6 +100,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* 오프라인 모드 런타임(서비스 워커 등록과 해제, 계정 대조, 동기화, 오프라인 링크
             이동). 화면에는 아무것도 그리지 않는다. */}
         <OfflineRuntime />
+        {/* 휴대폰에서 본문 SVG 그림을 크게 보는 창. 휴대폰 폭이 아니면 아무것도 그리지 않는다. */}
+        <DiagramZoom />
       </body>
     </html>
   );

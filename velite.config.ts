@@ -20,6 +20,8 @@ import rehypeSlug from "rehype-slug";
 // compileBookMdx에서 동적 import한다(velite 자신도 같은 방식으로 부른다).
 import remarkGfm from "remark-gfm";
 import { remarkTypeAlongDiff } from "./src/lib/remark-type-along-diff";
+// 본문 SVG 그림 뒤에 휴대폰용 "그림 크게 보기" 버튼을 넣는다(src/lib/rehype-diagram-zoom.ts).
+import { rehypeDiagramZoom } from "./src/lib/rehype-diagram-zoom";
 import { terms } from "./src/content/terms";
 import { modules } from "./src/content/modules";
 
@@ -212,7 +214,7 @@ async function compileBookMdx(md: string): Promise<string> {
     {
       outputFormat: "function-body",
       remarkPlugins: [remarkGfm],
-      rehypePlugins: [[rehypePrettyCode, rehypePrettyCodeOptions]],
+      rehypePlugins: [[rehypePrettyCode, rehypePrettyCodeOptions], rehypeDiagramZoom],
     },
   );
   return String(compiled);
@@ -310,7 +312,7 @@ export default defineConfig({
     clean: true,
   },
   mdx: {
-    rehypePlugins: [rehypeSlug, [rehypePrettyCode, rehypePrettyCodeOptions]],
+    rehypePlugins: [rehypeSlug, [rehypePrettyCode, rehypePrettyCodeOptions], rehypeDiagramZoom],
   },
   collections: {
     lessons: {

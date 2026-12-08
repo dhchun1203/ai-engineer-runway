@@ -228,6 +228,7 @@ export function PlayerFrame({
     <div
       ref={containerRef}
       data-print-hide
+      data-viz
       className="panel-hero my-6 flex flex-col gap-3 p-4"
       role="group"
       aria-label={ariaLabel}

@@ -8,7 +8,7 @@
 //
 // 판정: 네 폭(데스크톱 1440x900, 태블릿 1024x1366과 768x1024, 휴대폰 375x812)에서
 //   1) 문서 전체 가로 넘침: documentElement.scrollWidth > clientWidth
-//   2) 모든 [data-figure]와 그 안의 모든 요소: scrollWidth > clientWidth + 1
+//   2) 모든 그림(TARGETS)과 그 안의 모든 요소: scrollWidth > clientWidth + 1
 //      (글자가 상자 밖으로 나감, 그림이 틀 안에서 가로 스크롤됨, 잘림)
 //   를 위반으로 본다. 접힌 칸(details)은 전부 펼쳐서 잰다.
 //   제외: <pre>와 그 안(코드 블록은 가로 스크롤이 의도된 것),
@@ -37,11 +37,25 @@ if (si !== -1) {
   shotsDir = args[si + 1];
   args.splice(si, 2);
 }
+let fontLog = null;
+const fi = args.indexOf("--font-report");
+if (fi !== -1) {
+  fontLog = [];
+  args.splice(fi, 1);
+}
+// SVG 그림 글자가 화면에서 이보다 작으면 위반. 휴대폰에서 그림이 줄어 생기는 문제를 잡는다.
+const MIN_FONT = Number(process.env.MIN_FONT ?? 0);
 const paths = args;
 if (paths.length === 0) {
   console.error("사용법: node scripts/check-figure-fit.mjs <경로> [경로...]");
   process.exit(2);
 }
+
+// 재는 대상: 수업 레슨 그림 틀(Figure, data-figure), 정규 레슨 본문의 SVG 그림(data-diagram), 시각 부품
+// (요약 영상 PlayerFrame의 data-viz, SQL/파이썬 실행 칸, 반전 상자, 예측 질문, 다음 예고).
+// data-figure는 글꼴 규칙이 걸려 있어 다른 부품에 붙이지 말고, 새 시각 부품에는 data-viz를 붙인다.
+const TARGETS =
+  "[data-figure], [data-diagram], [data-viz], [data-run-sql], [data-run-python], [data-twist-box], [data-next-teaser], [data-predict-prompt]";
 
 const VIEWPORTS = [
   { width: 1440, height: 900, label: "데스크톱 1440" },
@@ -50,20 +64,24 @@ const VIEWPORTS = [
   { width: 375, height: 812, label: "휴대폰 375" },
 ];
 
-function measure() {
+function measure({ targets, minFont }) {
   const docEl = document.documentElement;
   const out = {
     page: docEl.scrollWidth > docEl.clientWidth ? [docEl.scrollWidth, docEl.clientWidth] : null,
     figures: 0,
     problems: [],
+    fonts: [],
   };
   const skip = (el) =>
     el.closest("pre, textarea, [data-scroll-ok]") || (el.tagName.toLowerCase() !== "svg" && el.closest("svg"));
-  const figs = [...document.querySelectorAll("[data-figure]")].filter((f) => !f.parentElement?.closest("[data-figure]"));
+  const figs = [...document.querySelectorAll(targets)].filter((f) => !f.parentElement?.closest(targets));
   out.figures = figs.length;
   figs.forEach((fig, i) => {
+    fig.setAttribute("data-fit-target", String(i + 1));
     const name =
       fig.querySelector("figcaption")?.textContent?.trim() ||
+      fig.querySelector("title")?.textContent?.trim() ||
+      fig.getAttribute("aria-label") ||
       fig.textContent.trim().slice(0, 30);
     const bad = [];
     for (const el of [fig, ...fig.querySelectorAll("*")]) {
@@ -76,6 +94,39 @@ function measure() {
           over,
           text: (el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 40),
         });
+      }
+    }
+    // SVG 그림은 viewBox 비율대로 통째로 줄어서 위 검사로는 거의 안 걸린다. 대신
+    //   (가) 글자가 svg 테두리 밖으로 나가 잘리는지(svg는 밖을 그리지 않는다),
+    //   (나) 줄어든 뒤 실제 화면 글자 크기가 minFont(px)보다 작은지
+    // 를 잰다. 보이지 않는 글자(크기 0, 투명)는 뺀다.
+    const svgs = [...(fig.tagName.toLowerCase() === "svg" ? [fig] : []), ...fig.querySelectorAll("svg")];
+    let figMin = Infinity;
+    let figMinText = "";
+    for (const svg of svgs) {
+      const box = svg.getBoundingClientRect();
+      if (box.width === 0) continue;
+      for (const t of svg.querySelectorAll("text")) {
+        const r = t.getBoundingClientRect();
+        if (r.width === 0 || !(t.textContent || "").trim()) continue;
+        const cs = getComputedStyle(t);
+        if (cs.visibility === "hidden" || cs.display === "none") continue;
+        const label = (t.textContent || "").replace(/\s+/g, " ").trim().slice(0, 40);
+        const out1 = Math.max(box.left - r.left, r.right - box.right, box.top - r.top, r.bottom - box.bottom);
+        if (out1 > 1.5) bad.push({ tag: "svg text", over: Math.round(out1), text: `잘림: ${label}` });
+        const m = t.getScreenCTM();
+        const scale = m ? Math.hypot(m.a, m.b) : 1;
+        const px = parseFloat(cs.fontSize) * scale;
+        if (px < figMin) {
+          figMin = px;
+          figMinText = label;
+        }
+      }
+    }
+    if (figMin < Infinity) {
+      out.fonts.push({ index: i + 1, name, px: Math.round(figMin * 10) / 10, text: figMinText });
+      if (figMin < minFont) {
+        bad.push({ tag: "svg text", over: 0, text: `글자 ${figMin.toFixed(1)}px < ${minFont}px: ${figMinText}` });
       }
     }
     if (bad.length > 0) {
@@ -120,7 +171,8 @@ try {
       }
       await page.evaluate(() => document.querySelectorAll("details").forEach((d) => (d.open = true)));
       await page.waitForTimeout(500);
-      const r = await page.evaluate(measure);
+      const r = await page.evaluate(measure, { targets: TARGETS, minFont: MIN_FONT });
+      if (fontLog) for (const f of r.fonts) fontLog.push({ p, w: vp.width, ...f });
       if (r.page) {
         failed++;
         console.log(`실패 ${p} [${vp.label}] 페이지가 가로로 밀림: scrollWidth ${r.page[0]} > ${r.page[1]}`);
@@ -134,14 +186,14 @@ try {
         // 그림만 잘라 찍을 때 화면에 떠 있는 헤더, 목차 막대, 책갈피 버튼이 그림을 가리지 않게 숨긴다.
         await page.evaluate(() => {
           for (const el of document.querySelectorAll("body *")) {
-            if (el.closest("[data-figure]")) continue;
+            if (el.closest("[data-fit-target]")) continue;
             const pos = getComputedStyle(el).position;
             if (pos === "fixed" || pos === "sticky") el.style.visibility = "hidden";
           }
           // 개발 서버의 Next.js 표시(왼쪽 아래 N 버튼). 배포 화면에는 없다.
           for (const el of document.querySelectorAll("nextjs-portal")) el.style.display = "none";
         });
-        const figs = page.locator("[data-figure]:not([data-figure] [data-figure])");
+        const figs = page.locator("[data-fit-target]");
         const n = await figs.count();
         const base = p.replace(/^\//, "").replace(/\//g, "_") || "home";
         for (let k = 0; k < n; k++) {
@@ -156,6 +208,11 @@ try {
   }
 } finally {
   await browser.close();
+}
+if (fontLog) {
+  const fontFile = path.join(shotsDir ?? ".", "figure-fonts.json");
+  fs.writeFileSync(fontFile, JSON.stringify(fontLog, null, 1));
+  console.log(`글자 크기 기록 ${fontLog.length}건 -> ${fontFile}`);
 }
 if (failed > 0) {
   console.log(`check-figure-fit: 위반 ${failed}건`);
