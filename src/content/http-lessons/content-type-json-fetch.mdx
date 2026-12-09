@@ -11,7 +11,7 @@ slug: "content-type-json-fetch"
 
 ## 1. `Content-Type`은 상자에 붙인 품목 라벨이다
 
-본문은 그냥 바이트예요. 서버는 상자를 열기 전에 라벨부터 보고 "어떻게 읽을지" 정해요. 같은 `{"menu_id": 2, "qty": 1}`이라도 라벨이 다르면 결과가 달라요.
+본문은 그냥 바이트예요. 서버는 상자를 열기 전에 라벨부터 보고 "어떻게 읽을지" 정해요. 라벨에 적는 `application/json` 같은 값의 공식 이름은 **미디어 타입**(media type)이에요. 예전 이름인 **MIME 타입**(MIME type)으로도 많이 불러요. `/` 앞이 **타입**(type), 뒤가 **서브타입**(subtype)이고, `; charset=utf-8`처럼 `;` 뒤에 붙는 것은 **매개변수**(parameter)예요. 같은 `{"menu_id": 2, "qty": 1}`이라도 라벨이 다르면 결과가 달라요.
 
 라벨을 바꿔 보내 보세요. 실제로 나간 요청과 서버의 답이 나와요.
 
@@ -32,7 +32,7 @@ content-type: application/json
 
 ## 2. JSON은 글자로 적은 객체다
 
-JavaScript 객체는 내 컴퓨터 메모리 안에만 있어요. 선으로 보내려면 글자로 바꿔야 하고, 그 약속된 글자 모양이 **JSON**이에요.
+JavaScript 객체는 내 컴퓨터 메모리 안에만 있어요. 선으로 보내려면 글자로 바꿔야 하고, 그 약속된 글자 모양이 **JSON**(JavaScript Object Notation)이에요. 객체를 글자로 바꾸는 일을 **직렬화**(serialization), 글자를 다시 객체로 되돌리는 일을 **역직렬화**(deserialization) 또는 **파싱**(parsing)이라고 해요. `JSON.stringify`가 직렬화, `JSON.parse`가 파싱이에요.
 
 <JsonRoundTrip />
 
@@ -51,7 +51,7 @@ console.log(back.qty);
 1
 ```
 
-JSON은 JavaScript 객체 쓰는 법과 닮았지만 더 엄격해요. 이름은 반드시 큰따옴표로 감싸요. 작은따옴표로 쓴 `{'menu_id': 2}`를 JSON 라벨로 보내면 FastAPI가 이렇게 답해요.
+JSON은 JavaScript 객체 쓰는 법과 닮았지만 더 엄격해요. `"menu_id": 2`에서 앞쪽은 **키**(key, JSON 명세에서는 name), 뒤쪽은 **값**(value)이고, 키는 반드시 큰따옴표로 감싸요. 작은따옴표로 쓴 `{'menu_id': 2}`를 JSON 라벨로 보내면 FastAPI가 이렇게 답해요.
 
 ```text
 {"detail":[{"type":"json_invalid","loc":["body",1],"msg":"JSON decode error","input":{},"ctx":{"error":"Expecting property name enclosed in double quotes"}}]}
@@ -62,6 +62,8 @@ JSON은 JavaScript 객체 쓰는 법과 닮았지만 더 엄격해요. 이름은
 ## 3. `fetch`는 두 번 기다린다: 머리 먼저, 본문 나중
 
 `fetch`는 응답의 **첫 줄과 헤더가 도착하면** 바로 끝나요. 본문은 그다음에 `response.json()`으로 따로 기다려 꺼내요. 그래서 `await`가 두 번 나와요.
+
+이름도 알아 둬요. `fetch`는 바로 값을 주지 않고 "나중에 줄게"라는 약속인 **프로미스**(Promise)를 돌려줘요. `await`는 그 약속이 **이행**(fulfilled)될 때까지 기다리는 말이에요. 그렇게 받은 `res`는 **Response 객체**이고, `res.status`(상태 코드), `res.ok`, `res.headers`(헤더), 그리고 본문을 꺼내는 `res.json()`, `res.text()`를 가지고 있어요.
 
 아래에서 한 줄씩 실행해 보세요. 각 줄에서 무엇이 도착했고 변수에 무엇이 들었는지 보여요.
 
@@ -109,7 +111,7 @@ if (!res.ok) {
 const menu = await res.json();
 ```
 
-`fetch`가 정말로 에러를 던지는 건 **응답이 아예 안 왔을 때**예요. 서버가 꺼진 8001번으로 보내면 이렇게 나와요.
+`fetch`가 정말로 에러를 던지는 건 **응답이 아예 안 왔을 때**예요. 이걸 **네트워크 오류**(network error)라고 하고, 이때 프로미스는 **거부**(rejected)돼요. 서버가 꺼진 8001번으로 보내면 이렇게 나와요.
 
 ```text
 TypeError fetch failed ECONNREFUSED
@@ -128,7 +130,7 @@ TypeError fetch failed ECONNREFUSED
 
 ## 5. 보낼 때는 라벨과 `JSON.stringify`를 같이 쓴다
 
-`fetch`로 JSON을 보낼 때는 세 가지를 함께 적어요. 메서드, 라벨, 글자로 바꾼 본문이에요.
+`fetch`로 JSON을 보낼 때는 두 번째 인자인 **옵션 객체**(MDN에서는 `options`, 명세에서는 RequestInit)에 세 가지를 함께 적어요. 메서드(`method`), 라벨(`headers`), 글자로 바꾼 본문(`body`)이에요.
 
 ```js
 const created = await fetch(`${BASE}/orders`, {
@@ -200,6 +202,6 @@ Network 탭을 열어 두면 방금 보낸 요청이 목록에 생기고, 2편�
 
 ## 정리
 
-- `Content-Type`은 본문 라벨이에요. JSON을 보낼 때는 `application/json` 라벨과 `JSON.stringify`를 꼭 같이 써요.
+- `Content-Type`은 본문 라벨이고, 라벨 값의 이름은 미디어 타입(media type)이에요. JSON을 보낼 때는 `application/json` 라벨과 `JSON.stringify`를 꼭 같이 써요.
 - `fetch`는 **머리(상태, 헤더)** 를 먼저 주고, 본문은 `res.json()`으로 한 번 더 기다려요.
 - 404, 422, 500에도 `fetch`는 에러를 안 던져요. `res.ok`를 직접 확인해요.

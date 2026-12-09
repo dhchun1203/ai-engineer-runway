@@ -63,13 +63,13 @@ curl -v -c jar.txt -X POST http://127.0.0.1:8000/login -H 'Content-Type: applica
 
 <LoginReplay />
 
-`Set-Cookie` 한 줄에는 띠의 규칙도 같이 적혀 있어요.
+`Set-Cookie` 한 줄에는 띠의 규칙도 같이 적혀 있어요. 맨 앞 `session_id=...`는 **쿠키 이름**(cookie-name)과 **쿠키 값**(cookie-value)의 쌍이고, `;` 뒤의 `HttpOnly`, `Max-Age`, `Path`, `SameSite`는 **쿠키 속성**(cookie attribute)이에요.
 
 <CookieAnatomy />
 
 ## 3. 세션: 띠에는 번호만, 정보는 서버 장부에
 
-띠에 적힌 `1sgPCABZMtUCAgyyxXJknA`는 아무 뜻 없는 무작위 번호예요. "이 번호는 kim"이라는 정보는 서버가 자기 장부(메모리나 DB)에 따로 적어 둬요. 이게 **세션** 방식이에요.
+띠에 적힌 `1sgPCABZMtUCAgyyxXJknA`는 아무 뜻 없는 무작위 번호예요. "이 번호는 kim"이라는 정보는 서버가 자기 장부(메모리나 DB)에 따로 적어 둬요. 이게 **세션** 방식이에요. 띠에 적힌 번호를 **세션 ID**(session ID), 서버의 장부를 **세션 저장소**(session store)라고 불러요.
 
 <Figure label="세션 방식: 번호는 띠에, 정보는 서버에">
   <Boxes
@@ -85,7 +85,7 @@ curl -v -c jar.txt -X POST http://127.0.0.1:8000/login -H 'Content-Type: applica
 
 ## 4. 토큰: 내용을 적고 도장을 찍은 출입증
 
-**토큰** 방식은 장부 대신 출입증 자체에 "누구, 어떤 권한, 언제까지"를 적고, 서버만 찍을 수 있는 도장(서명)을 찍어 줘요. 가장 흔한 모양이 **JWT**예요.
+**토큰** 방식은 장부 대신 출입증 자체에 "누구, 어떤 권한, 언제까지"를 적고, 서버만 찍을 수 있는 도장(서명)을 찍어 줘요. 가장 흔한 모양이 **JWT**(JSON Web Token, "jot"이라고 읽어요)예요.
 
 ```bash
 curl -s -X POST http://127.0.0.1:8000/token -H 'Content-Type: application/json' -d '{"name": "kim", "pwd": "1234"}'
@@ -95,11 +95,11 @@ curl -s -X POST http://127.0.0.1:8000/token -H 'Content-Type: application/json' 
 {"access_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJraW0iLCJyb2xlIjoibWVtYmVyIiwiZXhwIjoxNzk2MjExMjAwfQ.5OnmYop_AAYoj8u72GXtwzFnLZDsp8aeLvpI9Gp7uBc","token_type":"bearer"}
 ```
 
-점(`.`) 두 개로 나뉜 세 조각이에요. 조각을 눌러 풀어 보고, 내용을 고쳐서 보내 보세요.
+점(`.`) 두 개로 나뉜 세 조각이에요. 앞에서부터 **헤더**(header), **페이로드**(payload), **서명**(signature)이라고 불러요. 헤더에는 서명 방식(`alg`, 여기서는 `HS256`)이, 페이로드에는 `sub`(subject, 누구), `exp`(expiration time, 만료 시각), `role` 같은 항목이 들어 있어요. 페이로드의 항목 하나하나를 **클레임**(claim)이라고 해요. 조각을 눌러 풀어 보고, 내용을 고쳐서 보내 보세요.
 
 <JwtInspector />
 
-앞 두 조각은 암호가 아니라 그냥 글자를 바꿔 적은 것(base64url)이라 **누구나 풀어 읽을 수 있어요**. 그래서 토큰에 비밀번호 같은 비밀을 넣으면 안 돼요.
+앞 두 조각은 암호가 아니라 그냥 글자를 바꿔 적은 것(**base64url 인코딩**)이라 **누구나 풀어 읽을 수 있어요**. 그래서 토큰에 비밀번호 같은 비밀을 넣으면 안 돼요.
 
 대신 고칠 수는 없어요. `role`을 `member`에서 `admin`으로 바꿔 보내면, 도장이 내용과 맞지 않아서 서버가 거절해요.
 
@@ -114,7 +114,7 @@ content-type: application/json
 
 ## 5. 토큰은 `Authorization` 헤더에 실어 보낸다
 
-토큰은 브라우저가 알아서 붙여 주지 않아요. 요청마다 `Authorization: Bearer 토큰` 헤더를 직접 붙여요. `Bearer`는 "이걸 가진 사람"이라는 뜻이에요.
+토큰은 브라우저가 알아서 붙여 주지 않아요. 요청마다 `Authorization: Bearer 토큰` 헤더를 직접 붙여요. `Bearer`는 "이걸 가진 사람"이라는 뜻의 **인증 스킴**(authentication scheme) 이름이고, 이런 토큰을 **베어러 토큰**(bearer token) 또는 **액세스 토큰**(access token)이라고 불러요. 응답의 `"access_token"`이라는 이름도 그래서예요.
 
 ```text
 > GET /me-token HTTP/1.1
@@ -165,7 +165,7 @@ content-type: application/json
 
 <Note title="HttpOnly 쿠키는 JavaScript가 못 읽어요" tone="info">
 
-`HttpOnly`가 붙은 쿠키는 `document.cookie`로 읽을 수 없어요. 페이지에 나쁜 스크립트가 끼어들어도 띠를 훔쳐 가지 못하게 막는 장치예요. 반대로 토큰을 `localStorage`에 두면 스크립트가 읽을 수 있어서, 어디에 둘지가 늘 고민거리예요.
+`HttpOnly`가 붙은 쿠키는 `document.cookie`로 읽을 수 없어요. 페이지에 나쁜 스크립트가 끼어들어도 띠를 훔쳐 가지 못하게 막는 장치예요. 이런 공격을 **XSS**(Cross-Site Scripting, 크로스 사이트 스크립팅)라고 해요. 반대로 토큰을 `localStorage`에 두면 스크립트가 읽을 수 있어서, 어디에 둘지가 늘 고민거리예요.
 
 </Note>
 
