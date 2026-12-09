@@ -19,6 +19,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Database, Pause, Play, RotateCcw, Send, Server } from "lucide-react";
 import { MUTED, SimPanel } from "@/components/http/http-kit";
+import { Term, TermList } from "@/components/http/http-term";
 import { C, Msg, NoMsg, ON_SOLID, ServerLog, TINT, logLine, type Tint } from "@/components/http/l5-kit";
 
 const END = 180;
@@ -40,8 +41,8 @@ type Fetched = { t: number; outcome: Outcome; age: number; got: number; serverPr
 const OUTCOME: Record<Outcome, { name: string; tint: Tint }> = {
   first: { name: "서버까지 감 (200)", tint: "rust" },
   cache: { name: "브라우저가 답함", tint: "ok" },
-  same: { name: "물어봄 (304)", tint: "blue" },
-  changed: { name: "물어봤더니 바뀜 (200)", tint: "rust" },
+  same: { name: "재검증 (revalidation, 304)", tint: "blue" },
+  changed: { name: "재검증했더니 바뀜 (200)", tint: "rust" },
 };
 
 function replay(events: Ev[], now: number) {
@@ -132,11 +133,11 @@ export function CacheClock() {
         </>
       ) : left > 0 ? (
         <>
-          받은 지 {age}초예요. 앞으로 {left}초 동안은 <C>fetch</C>를 눌러도 서버에 가지 않아요.
+          받은 지 {age}초예요. 아직 신선해서(fresh) 앞으로 {left}초 동안은 <C>fetch</C>를 눌러도 서버에 가지 않아요.
         </>
       ) : (
         <>
-          받은 지 {age}초, 60초가 지났어요. 저장해 둔 건 그대로 있지만, 이제는 쓰기 전에 서버에 물어봐야 해요.
+          받은 지 {age}초, 60초가 지났어요. 저장해 둔 건 그대로 있지만 오래됐어요(stale). 이제는 쓰기 전에 서버에 물어봐야 해요(재검증, revalidation).
         </>
       );
   } else if (last.outcome === "first") {
@@ -159,7 +160,7 @@ export function CacheClock() {
   } else if (last.outcome === "same") {
     say = (
       <>
-        받은 지 {last.age}초라 그냥 쓸 수 없어요. 통째로 다시 받는 대신 <C>If-None-Match</C>에 표식을 넣어 물었고, 서버는 본문 없는 304로 답했어요. 가진 걸 60초 더 써요.
+        받은 지 {last.age}초라 그냥 쓸 수 없어요. 통째로 다시 받는 대신 <C>If-None-Match</C>에 표식을 넣어 물었고(조건부 요청, conditional request), 서버는 본문 없는 304로 답했어요. 가진 걸 60초 더 써요.
       </>
     );
   } else {
@@ -252,10 +253,10 @@ export function CacheClock() {
         <p className={`flex flex-wrap gap-x-4 gap-y-1 text-label ${MUTED}`}>
           <Key tint="rust">서버까지 감</Key>
           <Key tint="ok">브라우저가 답함</Key>
-          <Key tint="blue">물어봄 (304)</Key>
+          <Key tint="blue">재검증 (revalidation, 304)</Key>
           <span className="inline-flex items-center gap-1.5">
             <span className={`h-3 w-5 shrink-0 border-y-2 ${TINT.ok.border} ${TINT.ok.soft}`} aria-hidden="true" />
-            다시 써도 되는 60초
+            신선한 (fresh) 60초
           </span>
         </p>
       </div>
@@ -298,18 +299,20 @@ export function CacheClock() {
         <div className={`flex min-w-0 flex-col gap-2 border-2 p-3 ${TINT.blue.border}`}>
           <p className={`flex items-center gap-1.5 text-label font-bold ${TINT.blue.text}`}>
             <Database className="h-4 w-4 shrink-0" aria-hidden="true" />
-            브라우저 캐시
+            <span className="min-w-0 break-keep">
+              브라우저 캐시: <Term ko="사설 캐시" en="private cache" />
+            </span>
           </p>
           {cache ? (
             <>
               <p className="font-mono text-label leading-relaxed break-all">
-                /menus <span className={MUTED}>표식</span> {ETAG[cache.price]}
+                /menus <span className={MUTED}>표식(ETag)</span> {ETAG[cache.price]}
                 <br />
                 아메리카노 <strong>{cache.price}</strong>
               </p>
               <div className="flex flex-col gap-1">
-                <p className="flex items-baseline justify-between gap-2 text-label">
-                  <span className={`font-semibold ${left > 0 ? TINT.ok.text : TINT.amber.text}`}>{left > 0 ? "그냥 써도 돼요" : "쓰기 전에 물어봐야 해요"}</span>
+                <p className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-label">
+                  <span className={`font-semibold ${left > 0 ? TINT.ok.text : TINT.amber.text}`}>{left > 0 ? "신선 (fresh): 그냥 써도 돼요" : "오래됨 (stale): 쓰기 전에 물어봐야 해요"}</span>
                   <span className="font-mono tabular-nums">
                     받은 지 {age}초 <span className={MUTED}>/ 60초</span>
                   </span>
@@ -330,7 +333,7 @@ export function CacheClock() {
             서버 (카페 API)
           </p>
           <p className="font-mono text-label leading-relaxed break-all">
-            /menus <span className={MUTED}>표식</span> {ETAG[serverPrice]}
+            /menus <span className={MUTED}>표식(ETag)</span> {ETAG[serverPrice]}
             <br />
             아메리카노 <strong>{serverPrice}</strong>
           </p>
@@ -369,6 +372,17 @@ export function CacheClock() {
                   status={last.outcome === "same" ? 304 : 200}
                   mark={["etag:", "cache-control:"]}
                   aside={last.outcome === "same" ? "본문 0바이트" : "본문 102바이트"}
+                />
+                <TermList
+                  wide
+                  items={[
+                    { code: "cache-control", note: "캐시에게 내리는 지시를 싣는 헤더" },
+                    { code: "max-age=60", ko: "디렉티브", en: "directive", note: "60초 동안 신선(fresh)하다는 지시" },
+                    { code: "etag", en: "ETag (entity tag)", note: "내용에 붙인 표식. 이런 값을 검증자(validator)라고 해요" },
+                    ...(last.sentEtag
+                      ? [{ code: "If-None-Match", ko: "조건부 요청", en: "conditional request", note: "표식이 다를 때만 본문을 달라는 요청 헤더" }]
+                      : []),
+                  ]}
                 />
               </div>
             )}

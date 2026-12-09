@@ -17,6 +17,7 @@
 import { useState, type ReactNode } from "react";
 import { Eye, Lock, LockOpen, Monitor, RadioTower, Server, Wifi, type LucideIcon } from "lucide-react";
 import { Choice, MUTED, SimPanel } from "@/components/http/http-kit";
+import { Term } from "@/components/http/http-term";
 import { C, Msg, ON_SOLID, TINT } from "@/components/http/l5-kit";
 
 type Scheme = "http" | "https";
@@ -61,21 +62,21 @@ export function HttpsPeek() {
   const locked = https && seat === "path";
   const port = https ? 443 : 80;
 
-  const rows: { name: string; seen: ReactNode; open: boolean }[] = [
-    { name: "어느 컴퓨터의 몇 번 창구로 가는지", seen: <span className="font-mono">{IP}:{port}</span>, open: true },
+  const rows: { name: ReactNode; seen: ReactNode; open: boolean }[] = [
+    { name: "어느 컴퓨터의 몇 번 창구로 가는지 (IP 주소와 포트)", seen: <span className="font-mono">{IP}:{port}</span>, open: true },
     {
-      name: "사이트 이름",
+      name: https ? <>사이트 이름: <Term en="SNI (Server Name Indication)" /></> : <>사이트 이름: <Term ko="Host 헤더" /></>,
       seen: (
         <>
           <span className="font-mono">example.com</span>
-          <span className={MUTED}>{https ? " (TLS 첫 편지에 적혀 있어요)" : " (Host 줄에 적혀 있어요)"}</span>
+          <span className={MUTED}>{https ? " (TLS 첫 편지 ClientHello에 적혀 있어요)" : " (Host 줄에 적혀 있어요)"}</span>
         </>
       ),
       open: true,
     },
-    { name: "메서드와 경로", seen: <span className="font-mono">GET /</span>, open: !locked },
-    { name: "헤더 (쿠키, 토큰도 여기)", seen: <span className="font-mono">User-Agent: curl/8.7.1 등 전부</span>, open: !locked },
-    { name: "본문", seen: <span className="font-mono">HTML 577바이트 전부</span>, open: !locked },
+    { name: <>메서드와 경로: <Term ko="요청줄" en="request line" /></>, seen: <span className="font-mono">GET /</span>, open: !locked },
+    { name: <><Term ko="헤더 필드" en="header fields" />, 쿠키와 토큰도 여기</>, seen: <span className="font-mono">User-Agent: curl/8.7.1 등 전부</span>, open: !locked },
+    { name: <Term ko="메시지 본문" en="message body" />, seen: <span className="font-mono">HTML 577바이트 전부</span>, open: !locked },
   ];
 
   return (
@@ -120,10 +121,10 @@ export function HttpsPeek() {
       <p className="text-body leading-relaxed font-semibold break-keep" aria-live="polite">
         {!https
           ? seat === "path"
-            ? "http는 편지를 봉투 없이 보내요. 길목의 공유기와 통신사 장비가 글자를 전부 그대로 읽을 수 있어요."
+            ? "http는 편지를 봉투 없이 보내요. 길목의 공유기와 통신사 장비가 글자를 전부 그대로 읽을 수 있어요. 이렇게 읽히는 글자가 평문(plaintext)이에요."
             : "양 끝에서 봐도 길목에서 본 것과 똑같아요. http에는 잠근 게 없으니까요."
           : seat === "path"
-            ? "https는 같은 편지를 잠근 상자에 넣어 보내요. 길목에서는 어디로 가는지와 사이트 이름까지만 보이고, 나머지는 뜻 없는 바이트예요."
+            ? "https는 같은 편지를 잠근 상자에 넣어 보내요. 길목에서는 어디로 가는지와 사이트 이름까지만 보이고, 나머지는 뜻 없는 바이트(암호문, ciphertext)예요."
             : "열쇠는 TLS 악수를 한 브라우저와 서버만 가지고 있어요. 양 끝에서는 상자를 열어 http와 똑같은 글자를 읽어요."}
       </p>
 
@@ -131,7 +132,7 @@ export function HttpsPeek() {
       <ul className="flex flex-col border border-line dark:border-line-dark" aria-live="polite">
         {rows.map((r, i) => (
           <li
-            key={r.name}
+            key={i}
             className={`flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2 text-label ${i > 0 ? "border-t border-line dark:border-line-dark" : ""} ${
               r.open ? "" : "bg-surface-2 dark:bg-surface-2-dark"
             }`}
@@ -156,10 +157,10 @@ export function HttpsPeek() {
         {https && seat === "path" ? (
           <>
             <Bytes
-              title="TLS 첫 편지(Client hello) 1574바이트의 끝부분"
+              title="TLS 첫 편지 (ClientHello) 1574바이트의 끝부분"
               note={
                 <>
-                  암호를 맞추기 전에 보내는 편지라 잠겨 있지 않아요. 맨 끝에 사이트 이름이 글자 그대로 적혀 있어요.
+                  암호를 맞추기 전에 보내는 편지라 잠겨 있지 않아요(평문, plaintext). 맨 끝에 사이트 이름이 글자 그대로 적혀 있어요. 이 칸의 이름이 SNI(Server Name Indication)예요.
                 </>
               }
               lines={HELLO_TAIL}
@@ -169,19 +170,19 @@ export function HttpsPeek() {
               title="요청이 든 96바이트"
               note={
                 <>
-                  <C>GET / HTTP/1.1</C>로 시작하는 74글자가 이렇게 나갔어요. 앞 5바이트(<C>17 03 03 00 5b</C>)는 &quot;잠긴 자료 91바이트&quot;라는 꼬리표이고, 나머지는 열쇠 없이는 읽을 수 없어요.
+                  <C>GET / HTTP/1.1</C>로 시작하는 74글자가 이렇게 나갔어요. 앞 5바이트(<C>17 03 03 00 5b</C>)는 &quot;잠긴 자료 91바이트&quot;라는 꼬리표(TLS 레코드 헤더, record header)이고, 나머지는 열쇠 없이는 읽을 수 없는 암호문(ciphertext)이에요.
                 </>
               }
               lines={REQUEST_BYTES}
             />
-            <Bytes title="응답이 든 945바이트의 앞부분" note={<>상태 코드도, 헤더도, HTML도 이 안에 잠겨 있어요.</>} lines={RESPONSE_BYTES} />
+            <Bytes title="응답이 든 945바이트의 앞부분" note={<>상태줄(status line)도, 헤더 필드도, HTML 본문도 이 안에 암호문으로 잠겨 있어요.</>} lines={RESPONSE_BYTES} />
             <p className={`text-label leading-relaxed break-keep ${MUTED}`}>
               16진수 줄은 <C>openssl s_client -debug</C>로 이 맥에서 받아 적은 실제 바이트예요. 왼쪽은 바이트 값, 오른쪽은 그걸 글자로 읽어 본 모양이에요.
             </p>
           </>
         ) : (
           <div className="grid min-w-0 grid-cols-1 gap-3">
-            <Msg title="요청" dir="out" text={REQUEST} aside={https ? "열쇠로 연 글자" : "74바이트 그대로"} />
+            <Msg title="요청" dir="out" text={REQUEST} aside={https ? "열쇠로 연 글자 (복호화한 평문)" : "74바이트 그대로 (평문, plaintext)"} />
             <Msg title="응답" dir="in" text={https ? RESPONSE_HTTPS : RESPONSE_HTTP} status={200} aside={https ? "열쇠로 연 글자" : undefined} />
           </div>
         )}
@@ -194,6 +195,7 @@ function Stop({ Icon, name, on, mid = false }: { Icon: LucideIcon; name: string;
   return (
     <div className="flex w-14 shrink-0 flex-col items-center gap-1 text-center sm:w-16">
       <span
+        data-scroll-ok
         className={`relative flex h-11 w-11 items-center justify-center border-2 ${
           on ? `border-foreground bg-foreground dark:border-foreground-dark dark:bg-foreground-dark ${ON_SOLID}` : "border-line bg-surface dark:border-line-dark dark:bg-surface-dark"
         }`}
@@ -220,7 +222,7 @@ function Wire({ https }: { https: boolean }) {
         </span>
       ) : (
         <span className="flex w-full items-center justify-center border-t-2 border-dashed border-foreground dark:border-foreground-dark">
-          <span className="-mt-px bg-surface px-0.5 dark:bg-surface-dark">
+          <span className="-mt-px flex bg-surface px-0.5 dark:bg-surface-dark">
             <LockOpen className={`h-3 w-3 shrink-0 ${MUTED}`} aria-hidden="true" />
           </span>
         </span>

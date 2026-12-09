@@ -55,11 +55,11 @@ example.com.		159	IN	A	172.66.147.243
 <Figure label="DNS 답 한 줄 읽기: 리소스 레코드(resource record)의 다섯 칸">
   <AnnotatedLine
     fields={[
-      { text: "example.com.", term: "이름 (NAME)", note: "물어본 도메인 이름", tone: "blue" },
-      { text: "159", term: "TTL (Time To Live)", note: "이 답을 159초 동안 기억해도 된다", tone: "amber" },
-      { text: "IN", term: "클래스 (CLASS)", note: "인터넷(Internet) 주소록이라는 분류", tone: "neutral" },
-      { text: "A", term: "레코드 타입 (TYPE)", note: "IPv4 주소를 담은 A 레코드라는 표시", tone: "neutral" },
-      { text: "104.20.23.154", term: "레코드 데이터 (RDATA)", note: "찾던 숫자 주소", tone: "rust" },
+      { text: "example.com.", term: "이름 (NAME)", tag: "NAME", note: "물어본 도메인 이름", tone: "blue" },
+      { text: "159", term: "TTL (Time To Live)", tag: "TTL", note: "이 답을 159초 동안 기억해도 된다", tone: "amber" },
+      { text: "IN", term: "클래스 (CLASS)", tag: "CLASS", note: "인터넷(Internet) 주소록이라는 분류", tone: "neutral" },
+      { text: "A", term: "레코드 타입 (TYPE)", tag: "TYPE", note: "IPv4 주소를 담은 A 레코드라는 표시", tone: "neutral" },
+      { text: "104.20.23.154", term: "레코드 데이터 (RDATA)", tag: "RDATA", note: "찾던 숫자 주소", tone: "rust" },
     ]}
   />
 </Figure>
@@ -81,9 +81,9 @@ DNS 답 한 줄을 **리소스 레코드**(resource record, 줄여서 RR)라고 
 <Figure label="말하기 전 준비 두 가지: 선 안에 암호, 암호 안에 글자">
   <LayerPipe
     layers={[
-      { name: "TCP", ms: "40ms", desc: "선을 잇는다. 데이터가 빠짐없이, 순서대로 가게 해 준다", tone: "blue" },
-      { name: "TLS", ms: "52ms", desc: "암호를 맞춘다. 인증서로 진짜 서버인지 확인한다", tone: "ok" },
-      { name: "HTTP", ms: "45ms", desc: "이어진 선 위로 요청과 응답 글자가 오간다", tone: "rust" },
+      { name: "TCP", term: "Transmission Control Protocol", ms: "40ms", desc: "선을 잇는다. 데이터가 빠짐없이, 순서대로 가게 해 준다", tone: "blue" },
+      { name: "TLS", term: "Transport Layer Security", ms: "52ms", desc: "암호를 맞춘다. 인증서로 진짜 서버인지 확인한다", tone: "ok" },
+      { name: "HTTP", term: "Hypertext Transfer Protocol", ms: "45ms", desc: "이어진 선 위로 요청과 응답 글자가 오간다", tone: "rust" },
     ]}
     letters={["GET / HTTP/1.1", "HTTP/1.1 200 OK"]}
   />
@@ -160,7 +160,7 @@ alt-svc: h3=":443"; ma=86400
   <TimeBars
     rows={[
       { label: "첫 번째", ms: 151, note: "DNS, TCP, TLS, HTTP를 다 거쳤다", tone: "neutral" },
-      { label: "두 번째", ms: 52, note: "선이 열려 있어 HTTP만 했다. 준비 단계를 통째로 건너뛰었다", tone: "rust" },
+      { label: "두 번째", ms: 52, note: "선이 열려 있어 HTTP만 했다(연결 재사용, connection reuse). 준비 단계를 통째로 건너뛰었다", tone: "rust" },
     ]}
     saved="아낀 시간 99ms"
   />

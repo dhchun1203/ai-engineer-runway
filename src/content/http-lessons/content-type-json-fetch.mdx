@@ -123,7 +123,7 @@ TypeError fetch failed ECONNREFUSED
     targets={[
       { title: "응답이 왔다 (200~299)", result: "res.ok true", why: "그대로 `res.json()`" },
       { title: "응답이 왔다 (404, 422, 500)", result: "res.ok false", why: "에러 없음. 직접 확인해야 한다" },
-      { title: "응답이 안 왔다", result: "TypeError", why: "서버 꺼짐, 주소 틀림, CORS 막힘(6편)" },
+      { title: "응답이 안 왔다", result: "TypeError", why: "네트워크 오류(network error): 서버 꺼짐, 주소 틀림, CORS 막힘(6편)" },
     ]}
   />
 </Figure>

@@ -10,6 +10,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { ArrowDown, Lock, LockOpen, Mail, Plug, Trash2 } from "lucide-react";
 import { Choice, MUTED, SimPanel } from "@/components/http/http-kit";
+import { Term } from "@/components/http/http-term";
 import { STAGE_TONE, type Stage } from "@/components/http/http-tones";
 
 const PRESETS = [
@@ -23,7 +24,7 @@ const DEFAULT_PORT: Record<string, string> = { "http:": "80", "https:": "443" };
 
 type PieceKey = "scheme" | "host" | "port" | "path" | "query" | "hash";
 
-// 조각마다 맡는 단계 색. 조각(#)은 어느 단계에도 안 쓰여서 잉크 색이다.
+// 조각마다 맡는 단계 색. 프래그먼트(#)는 어느 단계에도 안 쓰여서 잉크 색이다.
 const PIECE_STAGE: Record<PieceKey, Stage | null> = {
   scheme: "tls",
   host: "dns",
@@ -38,7 +39,16 @@ const PIECE_NAME: Record<PieceKey, string> = {
   port: "포트",
   path: "경로",
   query: "쿼리",
-  hash: "조각",
+  hash: "프래그먼트",
+};
+// 공식 명칭(WHATWG URL 표준과 RFC 3986의 이름). 조각 아래와 설명 줄에 우리말 이름과 같이 적는다.
+const PIECE_EN: Record<PieceKey, string> = {
+  scheme: "scheme",
+  host: "host",
+  port: "port",
+  path: "path",
+  query: "query",
+  hash: "fragment",
 };
 
 function parse(input: string): { url: URL } | { error: string } {
@@ -98,6 +108,7 @@ export function UrlAnatomy() {
         </label>
         <input
           id={`${id}-url`}
+          data-scroll-ok
           value={input}
           onChange={(e) => setInput(e.target.value)}
           spellCheck={false}
@@ -157,9 +168,9 @@ function Anatomy({
       : `DNS에 "${u.hostname}의 IP 주소가 뭐예요?" 하고 물어볼 이름이에요. 요청의 Host 헤더에도 실려요.`,
     port: u.port
       ? `컴퓨터 한 대 안의 창구 번호예요. ${port}번 창구에 선을 이어요. 기본값이 아니라서 Host 헤더에도 붙어요.`
-      : `주소에는 없지만 ${scheme}의 기본값 ${port}번 창구에 선을 이어요. 생략된 자리를 점선으로 보여 줬어요.`,
-    path: "서버 안에서 무엇을 달라는지예요. 요청 첫 줄에 그대로 실려요.",
-    query: "? 뒤의 이름=값 묶음이에요. 여럿이면 &로 잇고, 경로와 함께 요청 첫 줄에 실려요.",
+      : `주소에는 없지만 ${scheme}의 기본 포트(default port) ${port}번 창구에 선을 이어요. 생략된 자리를 점선으로 보여 줬어요.`,
+    path: "서버 안에서 무엇을 달라는지예요. 요청줄(request line)에 그대로 실려요.",
+    query: "? 뒤 전체가 쿼리 문자열(query string)이고, 이름=값 한 쌍이 쿼리 매개변수(query parameter)예요. 여럿이면 &로 잇고, 경로와 함께 요청줄에 실려요.",
     hash: "# 뒤는 서버로 가지 않아요. 받은 페이지 안에서 위치를 찾을 때 브라우저만 써요.",
   };
 
@@ -189,9 +200,14 @@ function Anatomy({
                 {p.text}
               </span>
               <span className={`mt-1 h-1 w-full rounded-sm ${p.ghost ? "bg-line dark:bg-line-dark" : toneBar(p.key)}`} aria-hidden="true" />
-              <span className={`pt-0.5 pb-1 text-label leading-tight whitespace-nowrap ${MUTED}`}>
-                {PIECE_NAME[p.key]}
-                {p.ghost ? "(생략)" : ""}
+              <span className="flex flex-col pt-0.5 pb-1 text-label leading-tight whitespace-nowrap">
+                <span className="font-semibold">
+                  {PIECE_NAME[p.key]}
+                  {p.ghost ? "(생략)" : ""}
+                </span>
+                <span lang="en" className={`font-mono ${MUTED}`}>
+                  {PIECE_EN[p.key]}
+                </span>
               </span>
             </button>
           ))}
@@ -199,7 +215,7 @@ function Anatomy({
         <p className="text-label leading-relaxed break-keep" aria-live="polite">
           {focus ? (
             <>
-              <span className={`font-bold ${toneText(focus)}`}>{PIECE_NAME[focus]}</span> {notes[focus]}
+              <Term ko={PIECE_NAME[focus]} en={PIECE_EN[focus]} className={`font-bold ${toneText(focus)}`} /> {notes[focus]}
             </>
           ) : (
             <span className={MUTED}>조각을 누르면 그 조각이 하는 일과 가는 곳만 또렷하게 보여요.</span>
@@ -257,7 +273,10 @@ function Anatomy({
             <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
             요청 편지에 실려요
           </p>
-          <div className="overflow-x-auto font-mono text-label leading-relaxed whitespace-pre" aria-label="이 주소로 나가는 요청의 첫 부분">
+          <div data-scroll-ok className="overflow-x-auto font-mono text-label leading-relaxed whitespace-pre" aria-label="이 주소로 나가는 요청의 첫 부분">
+            <PartName className={dim(["path", "query"])}>
+              <Term ko="요청줄" en="request line" />
+            </PartName>
             <span className={dim([])}>GET </span>
             <span className={`font-semibold ${STAGE_TONE.http.text} ${dim("path")}`}>{u.pathname}</span>
             {u.search ? (
@@ -265,12 +284,18 @@ function Anatomy({
             ) : null}
             <span className={dim([])}> HTTP/1.1</span>
             {"\n"}
+            <PartName className={dim(["host", "port"])}>
+              <Term ko="헤더 필드" en="header field" />
+            </PartName>
             <span className={dim(["host", "port"])}>Host: </span>
             <span className={`font-semibold ${STAGE_TONE.dns.text} ${dim("host")}`}>{u.hostname}</span>
             {u.port ? <span className={`font-semibold ${STAGE_TONE.tcp.text} ${dim("port")}`}>:{u.port}</span> : null}
           </div>
           {pairs.length > 0 ? (
-            <ul className={`flex flex-col gap-0.5 font-mono text-label ${dim("query")}`} aria-label="쿼리 이름과 값">
+            <ul className={`flex flex-col gap-0.5 font-mono text-label ${dim("query")}`} aria-label="쿼리 매개변수의 이름과 값">
+              <li className={`font-sans font-semibold break-keep ${MUTED}`}>
+                <Term ko="쿼리 매개변수" en="query parameter" /> {pairs.length}개
+              </li>
               {pairs.map(([k, v], i) => (
                 <li key={i} className="break-all">
                   <span className={MUTED}>{k} =</span> {v}
@@ -280,8 +305,8 @@ function Anatomy({
           ) : null}
           <p className={`mt-auto text-label leading-relaxed break-keep ${MUTED}`}>
             {encoded
-              ? "한글이나 빈칸은 퍼센트 인코딩으로 바뀌어 나가요(디는 %EB%94%94, 빈칸은 %20). 서버가 받아서 다시 글자로 풀어요."
-              : "스킴은 편지에 없어요. 호스트 이름은 Host 헤더에 따로 실려요."}
+              ? "한글이나 빈칸은 퍼센트 인코딩(percent-encoding)으로 바뀌어 나가요(디는 %EB%94%94, 빈칸은 %20). 서버가 받아서 다시 글자로 풀어요."
+              : "요청줄은 메서드(method), 요청 대상(request-target), HTTP 버전(HTTP-version) 세 칸이에요. 스킴은 편지에 없고, 호스트 이름은 Host 헤더에 따로 실려요."}
           </p>
         </div>
       </div>
@@ -296,15 +321,20 @@ function Anatomy({
           {u.hash ? (
             <>
               <span className="font-mono break-all line-through decoration-2">{readable(u.hash)}</span>
-              <span className={MUTED}> 브라우저가 받은 페이지 안에서 위치를 찾을 때만 써요.</span>
+              <span className={MUTED}> 프래그먼트(fragment)는 브라우저가 받은 페이지 안에서 위치를 찾을 때만 써요.</span>
             </>
           ) : (
-            <span className={MUTED}>이 주소에는 # 뒤 조각이 없어요. 검색 주소를 골라 보세요.</span>
+            <span className={MUTED}>이 주소에는 # 뒤 프래그먼트(fragment)가 없어요. 검색 주소를 골라 보세요.</span>
           )}
         </p>
       </div>
     </>
   );
+}
+
+// 원문 줄 위에 적는 그 줄의 이름. 원문 글자와 섞이지 않게 본문 글꼴로, 한 줄을 통째로 차지한다.
+function PartName({ className = "", children }: { className?: string; children: ReactNode }) {
+  return <span className={`block font-sans font-semibold transition-opacity ${MUTED} ${className}`}>{children}</span>;
 }
 
 function Route({

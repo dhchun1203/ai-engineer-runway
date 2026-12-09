@@ -19,24 +19,29 @@ const tone = (t: Tone = "neutral") => STAGE_TONE[TONE_STAGE[t]];
 
 // ---- AnnotatedLine ---------------------------------------------------------------------------
 
-// 위 칸은 출력 한 줄 그대로(좁으면 이 칸만 가로로 밀린다), 아래는 칸마다의 뜻이다.
-// 같은 색 밑줄과 같은 색 이름표로 짝을 짓는다.
-export function AnnotatedLine({ fields }: { fields: { text: string; note: string; tone?: Tone }[] }) {
+// 위 칸은 출력 한 줄 그대로(좁으면 이 칸만 가로로 밀린다), 아래는 칸마다의 이름과 뜻이다.
+// 같은 색 밑줄과 같은 색 이름표로 짝을 짓는다. term은 그 칸의 공식 명칭("이름 (NAME)"),
+// tag는 밑줄 바로 아래에 적는 짧은 영문 이름(NAME, TTL 등)이다.
+export function AnnotatedLine({ fields }: { fields: { text: string; term?: string; tag?: string; note: string; tone?: Tone }[] }) {
   return (
     <div className="flex flex-col gap-3">
-      <div className="overflow-x-auto rounded-md bg-surface-2 px-3 py-3 dark:bg-surface-2-dark">
-        <div className="flex w-max items-end gap-4 font-mono text-body font-semibold whitespace-pre">
+      <div data-scroll-ok className="overflow-x-auto rounded-md bg-surface-2 px-3 py-3 dark:bg-surface-2-dark">
+        <div className="flex w-max items-start gap-3 whitespace-pre sm:gap-4">
           {fields.map((f, i) => (
-            <span key={i} className={`border-b-4 pb-1 ${tone(f.tone).border} ${tone(f.tone).text}`}>
-              {f.text}
+            <span key={i} className="flex flex-col gap-1.5">
+              <span className={`border-b-4 pb-1 font-mono text-body font-semibold ${tone(f.tone).border} ${tone(f.tone).text}`}>{f.text}</span>
+              {f.tag ? <span className={`font-mono text-label leading-none font-semibold ${MUTED}`}>{f.tag}</span> : null}
             </span>
           ))}
         </div>
       </div>
-      <ul className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2">
         {fields.map((f, i) => (
           <li key={i} className={`flex min-w-0 flex-col gap-0.5 border-l-4 pl-2.5 ${tone(f.tone).left}`}>
-            <span className={`font-mono text-label font-semibold break-all ${tone(f.tone).text}`}>{f.text}</span>
+            <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+              <span className={`font-mono text-label font-semibold break-all ${tone(f.tone).text}`}>{f.text}</span>
+              {f.term ? <span className="text-label font-bold break-keep">{f.term}</span> : null}
+            </span>
             <span className={`text-label leading-snug break-keep ${MUTED}`}>{rich(f.note)}</span>
           </li>
         ))}
@@ -49,6 +54,8 @@ export function AnnotatedLine({ fields }: { fields: { text: string; note: string
 
 type Region = {
   label: string;
+  // 그 구역의 공식 명칭("상태줄 (status line)"). 구역 맨 위에 구역 색으로 적는다.
+  term?: string;
   note?: string;
   lines: string[];
   tone?: Tone;
@@ -70,10 +77,11 @@ export function MessageAnatomy({ regions }: { regions: Region[] }) {
           >
             <span className={`w-14 shrink-0 pt-0.5 text-label font-bold break-keep ${tone(r.tone).text}`}>{r.label}</span>
             <div className="flex min-w-0 flex-1 flex-col gap-1">
+              {r.term ? <span className={`pt-0.5 text-label leading-snug font-bold break-keep ${tone(r.tone).text}`}>{r.term}</span> : null}
               {blank ? (
-                <span className={`pt-0.5 text-label ${MUTED}`}>(아무 글자 없는 줄)</span>
+                <span className={`text-label ${r.term ? "" : "pt-0.5"} ${MUTED}`}>(아무 글자 없는 줄)</span>
               ) : (
-                <div className="overflow-x-auto font-mono text-label leading-relaxed whitespace-pre">
+                <div data-scroll-ok className="overflow-x-auto font-mono text-label leading-relaxed whitespace-pre">
                   {r.lines.map((l, j) => (
                     <Fragment key={j}>
                       {j > 0 ? "\n" : null}
@@ -93,7 +101,8 @@ export function MessageAnatomy({ regions }: { regions: Region[] }) {
 
 // ---- LayerPipe -------------------------------------------------------------------------------
 
-type Layer = { name: string; ms: string; desc: string; tone: Tone };
+// term은 줄임말을 푼 이름(TCP = Transmission Control Protocol)이다.
+type Layer = { name: string; term?: string; ms: string; desc: string; tone: Tone };
 
 function Endpoint({ Icon, name, row = false }: { Icon: typeof Monitor; name: string; row?: boolean }) {
   return (
@@ -112,7 +121,7 @@ export function LayerPipe({ layers, letters }: { layers: Layer[]; letters: [stri
   const nest = (k: number): ReactNode => {
     if (k >= layers.length) {
       return (
-        <div className="flex min-w-0 flex-col gap-1.5 overflow-x-auto font-mono text-label">
+        <div data-scroll-ok className="flex min-w-0 flex-col gap-1.5 overflow-x-auto font-mono text-label">
           <span className="flex w-fit items-center gap-1 border border-foreground bg-surface px-1.5 py-0.5 whitespace-nowrap dark:border-foreground-dark dark:bg-surface-dark">
             {letters[0]}
             <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -132,6 +141,7 @@ export function LayerPipe({ layers, letters }: { layers: Layer[]; letters: [stri
           <span className={`inline-flex items-center gap-1 font-bold ${t.text}`}>
             {l.tone === "ok" ? <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : null}
             {l.name}
+            {l.term ? <span className={`font-medium ${MUTED}`}>({l.term})</span> : null}
           </span>
           <span className="font-mono font-semibold tabular-nums">{l.ms}</span>
           <span className={`min-w-0 break-keep ${MUTED}`}>{rich(l.desc)}</span>
@@ -199,7 +209,8 @@ export function TimeBars({
 
 // 막대 위치와 길이는 재생기에서 잰 시간(DNS 3, TCP 40, TLS 52, 첫 바이트 45ms)의 비율이다.
 // 크롬은 TLS 악수도 연결 맺기에 넣어 세서, Initial connection 막대가 SSL 구간까지 덮는다.
-const WATERFALL: { group: string; rows: { stage: Stage; chip: string; name: string; start: number; ms: number }[] }[] = [
+// term은 크롬이 붙인 이름 말고 흔히 부르는 이름이다(첫 바이트까지의 시간 = TTFB).
+const WATERFALL: { group: string; rows: { stage: Stage; chip: string; name: string; term?: string; start: number; ms: number }[] }[] = [
   {
     group: "Connection Start",
     rows: [
@@ -210,7 +221,7 @@ const WATERFALL: { group: string; rows: { stage: Stage; chip: string; name: stri
   },
   {
     group: "Request/Response",
-    rows: [{ stage: "http", chip: "HTTP", name: "Waiting for server response", start: 95, ms: 45 }],
+    rows: [{ stage: "http", chip: "HTTP", name: "Waiting for server response", term: "TTFB (Time To First Byte)", start: 95, ms: 45 }],
   },
 ];
 const WATERFALL_TOTAL = 140;
@@ -223,13 +234,14 @@ export function TimingWaterfall() {
           <p className={`border-b border-line pb-1 font-mono text-label font-semibold dark:border-line-dark ${MUTED}`}>{g.group}</p>
           {g.rows.map((r) => (
             <div key={r.name} className="flex flex-col gap-1">
-              <p className="flex min-w-0 items-center gap-2">
+              <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                 <span
                   className={`w-12 shrink-0 rounded-sm py-0.5 text-center text-label font-bold text-surface dark:text-background-dark ${STAGE_TONE[r.stage].solid}`}
                 >
                   {r.chip}
                 </span>
                 <span className="min-w-0 font-mono text-label font-semibold break-keep">{r.name}</span>
+                {r.term ? <span className={`text-label break-keep ${MUTED}`}>{r.term}</span> : null}
               </p>
               <div className="relative h-3 w-full bg-surface-2 dark:bg-surface-2-dark" aria-hidden="true">
                 <span

@@ -8,6 +8,7 @@
 
 import { Check, Monitor, Server, X } from "lucide-react";
 import { Figure } from "@/components/lesson-figures/figures";
+import { Term } from "@/components/http/http-term";
 import { FAMILY, MUTED, ON_SOLID, StatusChip, Wire, type Family } from "@/components/http/l2-wire";
 
 const ROWS: { fam: Family; says: string; codes: string[] }[] = [
@@ -20,7 +21,7 @@ const ROWS: { fam: Family; says: string; codes: string[] }[] = [
 
 export function StatusFamilies() {
   return (
-    <Figure label="첫 자리가 갈래다">
+    <Figure label="첫 자리가 갈래다: 상태 코드 클래스 (status code class)">
       <ol className="grid grid-cols-1 gap-2 sm:grid-cols-5">
         {ROWS.map((r) => {
           const f = FAMILY[r.fam];
@@ -28,6 +29,9 @@ export function StatusFamilies() {
             <li key={r.fam} className={`flex min-w-0 items-center gap-3 border-2 px-3 py-2 sm:flex-col sm:items-start sm:gap-1.5 ${f.border} ${r.fam === 1 ? "border-dashed opacity-70" : f.soft}`}>
               <span className={`shrink-0 font-mono text-heading font-bold ${f.text}`}>{r.fam}xx</span>
               <span className="flex min-w-0 flex-col gap-1">
+                <span lang="en" className={`text-label leading-tight font-bold ${f.text}`}>
+                  {f.en}
+                </span>
                 <span className="text-label leading-snug font-bold break-keep">{r.says}</span>
                 <span className="flex flex-wrap gap-1 font-mono text-label">
                   {r.codes.length > 0 ? (
@@ -61,7 +65,12 @@ export function StatusFamilies() {
                 <span className={`flex h-10 w-10 shrink-0 items-center justify-center ${ON_SOLID} ${f.solid}`}>
                   <s.Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <span className={`font-mono text-heading font-bold ${f.text}`}>{s.fam}xx</span>
+                <span className="flex min-w-0 flex-col">
+                  <span className={`font-mono text-heading leading-tight font-bold ${f.text}`}>{s.fam}xx</span>
+                  <span lang="en" className={`text-label leading-tight font-bold ${f.text}`}>
+                    {f.en}
+                  </span>
+                </span>
               </span>
               <span className="text-label leading-snug font-bold break-keep">고칠 곳: {s.who}</span>
               <span className="text-label leading-snug break-keep">{s.fix}</span>
@@ -79,7 +88,10 @@ export function StatusFamilies() {
 const RES_401 = 'HTTP/1.1 401 Unauthorized\nserver: uvicorn\ncontent-length: 35\ncontent-type: application/json\n\n{"detail":"토큰이 필요해요"}';
 const RES_403 = 'HTTP/1.1 403 Forbidden\nserver: uvicorn\ncontent-length: 43\ncontent-type: application/json\n\n{"detail":"관리자만 볼 수 있어요"}';
 
-function Gate({ n, ask, pass, stopped = false, skipped = false }: { n: number; ask: string; pass: boolean; stopped?: boolean; skipped?: boolean }) {
+// 문 1은 인증(authentication, 누구인지 확인), 문 2는 인가(authorization, 해도 되는지 확인)다.
+const GATE_TERM = { 1: { ko: "인증", en: "authentication" }, 2: { ko: "인가", en: "authorization" } } as const;
+
+function Gate({ n, ask, pass, stopped = false, skipped = false }: { n: 1 | 2; ask: string; pass: boolean; stopped?: boolean; skipped?: boolean }) {
   return (
     <div className={`flex min-w-0 items-center gap-2 border-2 px-2.5 py-2 ${skipped ? `border-dashed border-line dark:border-line-dark ${MUTED}` : "border-foreground dark:border-foreground-dark"}`}>
       <span
@@ -90,7 +102,10 @@ function Gate({ n, ask, pass, stopped = false, skipped = false }: { n: number; a
         {skipped ? <span className="font-mono text-label">{n}</span> : pass ? <Check className="h-4 w-4" aria-hidden="true" /> : <X className="h-4 w-4" aria-hidden="true" />}
       </span>
       <span className="min-w-0 text-label leading-snug break-keep">
-        <strong>문 {n}.</strong> {ask}
+        <strong>
+          문 {n}. <Term ko={GATE_TERM[n].ko} en={GATE_TERM[n].en} />
+        </strong>
+        <span className="block">{ask}</span>
         <span className="block font-semibold">{skipped ? "여기까지 못 왔어요" : pass ? "통과" : "여기서 막힘"}</span>
       </span>
     </div>
@@ -106,7 +121,7 @@ export function AuthVsForbidden() {
             <StatusChip status={401} text="Unauthorized" />
             토큰 없이 왔다
           </p>
-          <div className="overflow-x-auto rounded-md bg-surface-2 px-3 py-2 dark:bg-surface-2-dark">
+          <div data-scroll-ok className="overflow-x-auto rounded-md bg-surface-2 px-3 py-2 dark:bg-surface-2-dark">
             <div className="w-max font-mono text-label leading-relaxed whitespace-pre">
               {"GET /admin/sales HTTP/1.1\n"}
               <span className={MUTED}>(Authorization 줄이 없음)</span>
@@ -114,7 +129,7 @@ export function AuthVsForbidden() {
           </div>
           <Gate n={1} ask="누구세요? (토큰이 있나)" pass={false} stopped />
           <Gate n={2} ask="관리자인가요?" pass={false} skipped />
-          <Wire text={RES_401} after={<>&quot;누군지 모르겠다&quot;예요. 로그인해서 토큰을 받아 오면 풀려요.</>} />
+          <Wire text={RES_401} after={<>&quot;누군지 모르겠다&quot;예요. 인증(authentication)에서 막혔어요. 로그인해서 토큰을 받아 오면 풀려요.</>} />
         </div>
 
         <div className="flex min-w-0 flex-col gap-2">
@@ -122,7 +137,7 @@ export function AuthVsForbidden() {
             <StatusChip status={403} text="Forbidden" />
             kim의 member 토큰으로 왔다
           </p>
-          <div className="overflow-x-auto rounded-md bg-surface-2 px-3 py-2 dark:bg-surface-2-dark">
+          <div data-scroll-ok className="overflow-x-auto rounded-md bg-surface-2 px-3 py-2 dark:bg-surface-2-dark">
             <div className="w-max font-mono text-label leading-relaxed whitespace-pre">
               {"GET /admin/sales HTTP/1.1\n"}
               <strong>Authorization: Bearer eyJ...</strong>
@@ -130,7 +145,7 @@ export function AuthVsForbidden() {
           </div>
           <Gate n={1} ask="누구세요? (토큰이 있나)" pass />
           <Gate n={2} ask="관리자인가요?" pass={false} stopped />
-          <Wire text={RES_403} after={<>&quot;kim인 건 아는데 너는 안 된다&quot;예요. 다시 로그인해도 안 풀려요. 권한이 있어야 해요.</>} />
+          <Wire text={RES_403} after={<>&quot;kim인 건 아는데 너는 안 된다&quot;예요. 인가(authorization)에서 막혔어요. 다시 로그인해도 안 풀려요. 권한이 있어야 해요.</>} />
         </div>
       </div>
     </Figure>

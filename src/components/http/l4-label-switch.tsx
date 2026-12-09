@@ -11,6 +11,7 @@
 import { useState } from "react";
 import { Package, Tag } from "lucide-react";
 import { SimPanel } from "@/components/http/http-kit";
+import { Term } from "@/components/http/http-term";
 import { CodeLines, FAMILY, MUTED, ON_SOLID, StatusChip, Wire } from "@/components/http/l2-wire";
 
 const RES_422_SPACED =
@@ -71,7 +72,7 @@ const OPTIONS: Option[] = [
     res: 'HTTP/1.1 201 Created\nserver: uvicorn\ncontent-length: 34\ncontent-type: application/json\nlocation: /orders/7\n\n{"order_id":7,"menu_id":2,"qty":1}',
     status: 201,
     statusText: "Created",
-    reads: "라벨이 JSON이라 본문을 JSON으로 풀었어요. menu_id와 qty를 꺼내 주문을 만들었어요.",
+    reads: "라벨이 JSON이라 본문을 JSON으로 풀었어요(파싱, parsing). 키(key) menu_id와 qty의 값(value)을 꺼내 주문을 만들었어요.",
     ok: true,
   },
   {
@@ -93,10 +94,30 @@ const OPTIONS: Option[] = [
   },
 ];
 
+// 라벨(미디어 타입)을 타입/서브타입과 매개변수로 가른다(RFC 9110의 media-type = type "/" subtype parameters).
+function mediaParts(label: string) {
+  const [essence, ...params] = label.split(";");
+  const [type, subtype] = essence.split("/");
+  return { type, subtype, parameter: params.length > 0 ? params.join(";") : null };
+}
+
+function MediaPart({ text, ko, en }: { text: string; ko: string; en: string }) {
+  return (
+    <span className="flex min-w-0 flex-col">
+      <span className="w-fit max-w-full border-b-4 border-foreground pb-0.5 font-mono text-label font-bold break-all dark:border-foreground-dark">{text}</span>
+      <span className="pt-1 text-label leading-tight font-semibold">{ko}</span>
+      <span lang="en" className={`font-mono text-label leading-tight ${MUTED}`}>
+        {en}
+      </span>
+    </span>
+  );
+}
+
 export function LabelSwitch() {
   const [k, setK] = useState("none");
   const o = OPTIONS.find((x) => x.key === k)!;
   const f = FAMILY[o.ok ? 2 : 4];
+  const media = mediaParts(o.label);
 
   return (
     <SimPanel label="라벨 바꿔 보내기: 본문은 그대로, 라벨만 달라요">
@@ -124,17 +145,33 @@ export function LabelSwitch() {
             </span>
             <p className={`flex items-center gap-1.5 text-label font-semibold ${MUTED}`}>
               <Package className="h-4 w-4 shrink-0" aria-hidden="true" />
-              상자(본문) {new TextEncoder().encode(o.body).length}바이트
+              상자 = 메시지 본문(message body) {new TextEncoder().encode(o.body).length}바이트
             </p>
-            <div className="overflow-x-auto">
+            <div data-scroll-ok className="overflow-x-auto">
               <p className="w-max font-mono text-body font-semibold whitespace-pre">{o.body}</p>
             </div>
           </div>
           <p className="text-label leading-snug break-keep">
             <strong>라벨:</strong> {o.by}
           </p>
+          <div className="flex min-w-0 flex-col gap-2 border-l-4 border-line pl-2.5 dark:border-line-dark">
+            <p className={`text-label leading-snug font-bold break-keep ${MUTED}`}>
+              라벨 값의 이름은 <Term ko="미디어 타입" en="media type, MIME type" />
+            </p>
+            <div className="flex min-w-0 flex-wrap items-start gap-x-1.5 gap-y-2">
+              <MediaPart text={media.type} ko="타입" en="type" />
+              <span className="font-mono text-label font-bold">/</span>
+              <MediaPart text={media.subtype} ko="서브타입" en="subtype" />
+              {media.parameter ? (
+                <>
+                  <span className="font-mono text-label font-bold">;</span>
+                  <MediaPart text={media.parameter} ko="매개변수" en="parameter" />
+                </>
+              ) : null}
+            </div>
+          </div>
           <CodeLines label={o.command.label} text={o.command.text} />
-          <Wire title="나간 요청" dir="out" text={o.req} hot={["Content-Type:", "content-type:"]} />
+          <Wire title="나간 요청" dir="out" text={o.req} hot={["Content-Type:", "content-type:"]} names />
         </div>
 
         <div className="flex min-w-0 flex-col gap-3 sm:w-1/2">
@@ -159,7 +196,7 @@ export function LabelSwitch() {
                 </tbody>
               </table>
             ) : (
-              <div className="overflow-x-auto">
+              <div data-scroll-ok className="overflow-x-auto">
                 <p className="w-max border border-dashed border-foreground bg-surface px-2 py-1 font-mono text-label dark:border-foreground-dark dark:bg-surface-dark">
                   <span className={`mr-2 rounded-sm px-1 font-sans font-semibold ${ON_SOLID} ${f.solid}`}>글자</span>
                   &quot;{o.body}&quot;
@@ -168,7 +205,7 @@ export function LabelSwitch() {
             )}
             <p className="text-label leading-snug break-keep">{o.reads}</p>
           </div>
-          <Wire title="서버의 답" dir="in" text={o.res} />
+          <Wire title="서버의 답" dir="in" text={o.res} names />
         </div>
       </div>
     </SimPanel>

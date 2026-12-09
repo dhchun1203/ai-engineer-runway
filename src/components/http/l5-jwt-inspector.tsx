@@ -12,6 +12,7 @@
 import { useState, type ReactNode } from "react";
 import { Lock, LockOpen, RotateCcw, Stamp } from "lucide-react";
 import { Choice, MUTED, SimPanel } from "@/components/http/http-kit";
+import { Term, TermList } from "@/components/http/http-term";
 import { C, Msg, TINT, type Tint } from "@/components/http/l5-kit";
 
 const HEADER_B64 = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9";
@@ -49,6 +50,8 @@ const reply = (first: string, length: number, body: string) =>
   `HTTP/1.1 ${first}\nserver: uvicorn\ncontent-length: ${length}\ncontent-type: application/json\n\n${body}`;
 
 // 조각 색: 머리 = 파랑, 내용 = 주황, 도장 = 초록.
+// 공식 명칭(RFC 7519, RFC 7515): 머리 = 헤더(header), 내용 = 페이로드(payload), 도장 = 서명(signature).
+// 페이로드의 항목 하나하나는 클레임(claim)이다.
 const PART: Record<"head" | "body" | "seal", Tint> = { head: "blue", body: "rust", seal: "ok" };
 
 export function JwtInspector() {
@@ -113,7 +116,7 @@ export function JwtInspector() {
     <SimPanel label="JWT 검사기: 풀어 읽고, 고쳐서 보내 보세요">
       {/* 1. 토큰 한 줄 */}
       <div className="flex flex-col gap-1.5">
-        <p className="text-label font-bold">1. 토큰은 점으로 나뉜 세 조각이에요</p>
+        <p className="text-label font-bold break-keep">1. JWT(JSON Web Token)는 점으로 나뉜 세 조각이에요</p>
         <p className="rounded-md bg-surface-2 px-3 py-2.5 font-mono text-label leading-relaxed font-semibold break-all dark:bg-surface-2-dark" aria-label="토큰">
           <span className={TINT[PART.head].text}>{HEADER_B64}</span>
           <span className={MUTED}>.</span>
@@ -125,29 +128,37 @@ export function JwtInspector() {
           <span className={`${TINT[PART.seal].text} ${seal === "resigned" && edited ? `${TINT[PART.seal].soft} underline decoration-2 underline-offset-4` : ""}`}>{sig}</span>
         </p>
         <p className={`flex flex-wrap gap-x-4 gap-y-1 text-label ${MUTED}`}>
-          <Legend tint={PART.head}>머리</Legend>
-          <Legend tint={PART.body}>내용</Legend>
-          <Legend tint={PART.seal}>도장(서명)</Legend>
+          <Legend tint={PART.head} ko="머리: 헤더" en="header" />
+          <Legend tint={PART.body} ko="내용: 페이로드" en="payload" />
+          <Legend tint={PART.seal} ko="도장: 서명" en="signature" />
           {edited ? <span>밑줄 친 곳이 원래 토큰과 달라진 글자예요.</span> : null}
         </p>
       </div>
 
       {/* 2. 풀어 읽기 */}
       <div className="flex flex-col gap-2">
-        <p className="text-label font-bold">2. 앞 두 조각은 누구나 풀어 읽어요 (base64url 풀기, 암호가 아니에요)</p>
+        <p className="text-label font-bold break-keep">2. 앞 두 조각은 누구나 풀어 읽어요 (base64url 디코딩, 암호가 아니에요)</p>
         <div className="grid grid-cols-1 gap-3">
-          <PartCard tint={PART.head} title="머리" open>
+          <PartCard tint={PART.head} title="머리" ko="헤더" en="header" open>
             <Json>{header}</Json>
-            <p className={`text-label leading-snug break-keep ${MUTED}`}>
-              <C>alg</C>는 도장 찍는 방식(HS256), <C>typ</C>는 이게 JWT라는 표시예요.
-            </p>
+            <TermList
+              items={[
+                { code: "alg", en: "algorithm", note: "서명하는 방식. HS256은 HMAC SHA-256" },
+                { code: "typ", en: "type", note: "이게 JWT라는 표시" },
+              ]}
+            />
           </PartCard>
 
-          <PartCard tint={PART.body} title="내용" open>
+          <PartCard tint={PART.body} title="내용" ko="페이로드" en="payload" open>
             <Json>{payload}</Json>
-            <p className={`text-label leading-snug break-keep ${MUTED}`}>
-              <C>sub</C> 누구, <C>role</C> 권한, <C>exp</C> 만료 시각({exp === "original" ? "2026-12-02 20:33" : "2027-12-02 20:33"}, 한국 시간).
-            </p>
+            <TermList
+              title="항목 하나하나의 이름은 클레임 (claim)"
+              items={[
+                { code: "sub", en: "subject", note: "누구의 토큰인지" },
+                { code: "role", note: "권한. 이 서버가 정해 넣은 클레임" },
+                { code: "exp", en: "expiration time", note: `만료 시각(${exp === "original" ? "2026-12-02 20:33" : "2027-12-02 20:33"}, 한국 시간)` },
+              ]}
+            />
             <div className="flex flex-col gap-1.5 border-t border-line pt-2 dark:border-line-dark">
               <p className="text-label font-semibold">내 마음대로 고쳐 보기</p>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -178,9 +189,9 @@ export function JwtInspector() {
           </PartCard>
         </div>
 
-        <PartCard tint={PART.seal} title="도장(서명)">
+        <PartCard tint={PART.seal} title="도장" ko="서명" en="signature">
           <p className="text-label leading-snug break-keep">
-            이 조각은 풀어도 글자가 아니에요. 서버가 <strong>머리.내용</strong> 글자와 <strong>비밀 키</strong>를 섞어 계산한 32바이트 숫자예요. 내용이 한 글자만 달라도 전혀 다른 값이 나와요.
+            이 조각은 풀어도 글자가 아니에요. 서버가 <strong>머리.내용</strong> 글자와 <strong>비밀 키(secret key)</strong>를 섞어 HMAC SHA-256으로 계산한 32바이트 숫자예요. 내용이 한 글자만 달라도 전혀 다른 값이 나와요.
           </p>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <Choice
@@ -218,9 +229,9 @@ export function JwtInspector() {
             서버의 도장 검사
           </p>
           <dl className="grid grid-cols-1 gap-x-3 gap-y-1 font-mono text-label sm:grid-cols-[auto_1fr]">
-            <dt className={`font-sans ${MUTED}`}>토큰에 붙어 온 도장</dt>
+            <dt className={`font-sans ${MUTED}`}>토큰에 붙어 온 도장(서명)</dt>
             <dd className={`break-all font-semibold ${valid ? TINT.ok.text : TINT.red.text}`}>{sig}</dd>
-            <dt className={`font-sans ${MUTED}`}>서버가 다시 계산한 도장</dt>
+            <dt className={`font-sans ${MUTED}`}>서버가 다시 계산한 도장(서명)</dt>
             <dd className={`break-all font-semibold ${TINT.ok.text}`}>{trueSig}</dd>
           </dl>
           <p className={`flex items-center gap-1.5 text-label font-bold ${valid ? TINT.ok.text : TINT.red.text}`}>
@@ -230,7 +241,7 @@ export function JwtInspector() {
         </div>
 
         <p className="text-body leading-relaxed font-semibold break-keep">{verdict}</p>
-        <Msg title="응답" dir="in" text={response} status={status} aside={`GET ${path} 에 위 토큰을 붙여 보냄`} />
+        <Msg title="응답" dir="in" text={response} status={status} aside={`GET ${path} 에 위 토큰을 Authorization: Bearer 로 붙여 보냄`} />
       </div>
 
       <div className="flex justify-end">
@@ -243,21 +254,23 @@ export function JwtInspector() {
   );
 }
 
-function Legend({ tint, children }: { tint: Tint; children: string }) {
+function Legend({ tint, ko, en }: { tint: Tint; ko: string; en: string }) {
   return (
     <span className="inline-flex items-center gap-1.5">
       <span className={`h-2.5 w-2.5 shrink-0 rounded-sm ${TINT[tint].solid}`} aria-hidden="true" />
-      {children}
+      <Term ko={ko} en={en} className="font-semibold" />
     </span>
   );
 }
 
-function PartCard({ tint, title, open = false, children }: { tint: Tint; title: string; open?: boolean; children: ReactNode }) {
+function PartCard({ tint, title, ko, en, open = false, children }: { tint: Tint; title: string; ko: string; en: string; open?: boolean; children: ReactNode }) {
   return (
     <div className={`flex min-w-0 flex-col gap-2 border border-l-4 border-line bg-surface p-3 dark:border-line-dark dark:bg-surface-dark ${TINT[tint].left}`}>
-      <p className={`flex items-center gap-1.5 text-label font-bold ${TINT[tint].text}`}>
+      <p className={`flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-label font-bold ${TINT[tint].text}`}>
         {open ? <LockOpen className="h-4 w-4 shrink-0" aria-hidden="true" /> : <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />}
-        {title}
+        <span>
+          {title}: <Term ko={ko} en={en} />
+        </span>
         <span className={`font-semibold ${MUTED}`}>{open ? "누구나 읽어요" : "서버만 만들어요"}</span>
       </p>
       {children}

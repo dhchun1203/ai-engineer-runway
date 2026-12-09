@@ -3,16 +3,19 @@
 // - Wire: 요청이나 응답 원문 한 통. 첫 줄은 굵게, 응답이면 상태 숫자를 갈래 색으로 칠한다.
 //   빈 줄에서 머리와 본문을 가르고, 짚을 줄(hot)은 형광펜처럼 칠한다.
 //   긴 줄은 이 칸 안에서만 가로로 밀린다.
+//   names를 주면 줄 묶음마다 공식 명칭(상태줄, 헤더 필드, 메시지 본문)을 작은 글씨로 위에 적는다.
 // - FAMILY: 상태 코드 첫 자리별 색(2 초록, 3 파랑, 4 황토, 5 빨강). 문자열을 조립하지 않고 통째로 적는다.
+//   en은 그 갈래(상태 코드 클래스)의 공식 이름이다(RFC 9110).
 
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
+import { Term } from "@/components/http/http-term";
 
 export const MUTED = "text-badge-neutral-text dark:text-badge-neutral-text-dark";
 
 export type Family = 1 | 2 | 3 | 4 | 5;
 
-export const FAMILY: Record<Family, { text: string; solid: string; soft: string; border: string; left: string; name: string }> = {
+export const FAMILY: Record<Family, { text: string; solid: string; soft: string; border: string; left: string; name: string; en: string }> = {
   1: {
     text: MUTED,
     solid: "bg-badge-neutral-text dark:bg-badge-neutral-text-dark",
@@ -20,6 +23,7 @@ export const FAMILY: Record<Family, { text: string; solid: string; soft: string;
     border: "border-line dark:border-line-dark",
     left: "border-l-line dark:border-l-line-dark",
     name: "진행 중",
+    en: "Informational",
   },
   2: {
     text: "text-ok dark:text-ok-dark",
@@ -28,6 +32,7 @@ export const FAMILY: Record<Family, { text: string; solid: string; soft: string;
     border: "border-ok dark:border-ok-dark",
     left: "border-l-ok dark:border-l-ok-dark",
     name: "성공",
+    en: "Successful",
   },
   3: {
     text: "text-accent dark:text-accent-dark",
@@ -36,6 +41,7 @@ export const FAMILY: Record<Family, { text: string; solid: string; soft: string;
     border: "border-accent dark:border-accent-dark",
     left: "border-l-accent dark:border-l-accent-dark",
     name: "다른 데로",
+    en: "Redirection",
   },
   4: {
     text: "text-warn dark:text-warn-dark",
@@ -44,6 +50,7 @@ export const FAMILY: Record<Family, { text: string; solid: string; soft: string;
     border: "border-warn dark:border-warn-dark",
     left: "border-l-warn dark:border-l-warn-dark",
     name: "보낸 쪽 문제",
+    en: "Client Error",
   },
   5: {
     text: "text-destructive dark:text-destructive-dark",
@@ -52,6 +59,7 @@ export const FAMILY: Record<Family, { text: string; solid: string; soft: string;
     border: "border-destructive dark:border-destructive-dark",
     left: "border-l-destructive dark:border-l-destructive-dark",
     name: "서버 문제",
+    en: "Server Error",
   },
 };
 
@@ -81,6 +89,7 @@ export function Wire({
   hot = [],
   dim = false,
   after,
+  names = false,
 }: {
   title?: ReactNode;
   dir?: "out" | "in";
@@ -89,12 +98,17 @@ export function Wire({
   hot?: string[];
   dim?: boolean;
   after?: ReactNode;
+  // 줄 묶음마다 공식 명칭을 적는다.
+  names?: boolean;
 }) {
   const cut = text.indexOf("\n\n");
   const head = (cut < 0 ? text : text.slice(0, cut)).split("\n");
   const body = cut < 0 ? "" : text.slice(cut + 2);
   const m = /^HTTP\/[\d.]+ (\d{3})/.exec(head[0]);
   const fam = m ? FAMILY[familyOf(Number(m[1]))] : null;
+  // 이름 줄은 원문 칸의 너비를 넓히지 않게 너비 0에서 시작해 칸 너비만큼만 차지한다.
+  const name = (ko: string, en: string, gap = false) =>
+    names ? <Term ko={ko} en={en} className={`w-0 min-w-full font-sans font-semibold whitespace-normal ${gap ? "mt-1.5" : ""} ${MUTED}`} /> : null;
   return (
     <div
       className={`flex min-w-0 flex-col border border-l-4 border-line bg-surface dark:border-line-dark dark:bg-surface-dark ${
@@ -108,8 +122,9 @@ export function Wire({
           {title}
         </p>
       ) : null}
-      <div className="overflow-x-auto px-3 py-2">
+      <div data-scroll-ok className="overflow-x-auto px-3 py-2">
         <div className="flex w-max min-w-full flex-col font-mono text-label leading-relaxed whitespace-pre">
+          {m ? name("상태줄", "status line") : name("요청줄", "request line")}
           {head.map((line, i) => {
             const isHot = hot.some((h) => line.includes(h));
             if (i === 0 && m && fam) {
@@ -122,14 +137,16 @@ export function Wire({
               );
             }
             return (
-              <span key={i} className={`${i === 0 ? "font-bold" : ""} ${isHot ? `font-semibold ${HOT}` : ""}`}>
-                {line}
-              </span>
+              <Fragment key={i}>
+                {i === 1 ? name("헤더 필드", "header fields", true) : null}
+                <span className={`${i === 0 ? "font-bold" : ""} ${isHot ? `font-semibold ${HOT}` : ""}`}>{line}</span>
+              </Fragment>
             );
           })}
           {cut >= 0 ? (
             <>
               <span className="my-1.5 border-t border-dashed border-line dark:border-line-dark" aria-hidden="true" />
+              {name("메시지 본문", "message body")}
               <span>{body === "" ? <span className={`font-sans ${MUTED}`}>(본문 없음)</span> : body}</span>
             </>
           ) : null}
@@ -145,7 +162,7 @@ export function CodeLines({ label, text }: { label?: string; text: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
       {label ? <p className={`text-label font-semibold ${MUTED}`}>{label}</p> : null}
-      <div className="overflow-x-auto rounded-md bg-surface-2 px-3 py-2 dark:bg-surface-2-dark">
+      <div data-scroll-ok className="overflow-x-auto rounded-md bg-surface-2 px-3 py-2 dark:bg-surface-2-dark">
         <div className="w-max font-mono text-label leading-relaxed whitespace-pre">{text}</div>
       </div>
     </div>

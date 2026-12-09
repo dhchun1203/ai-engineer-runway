@@ -7,6 +7,7 @@
 import { useId, useState } from "react";
 import { Check, Equal, EqualNot, X } from "lucide-react";
 import { Choice, MUTED, SimPanel } from "@/components/http/http-kit";
+import { Term } from "@/components/http/http-term";
 import { C, ON_SOLID, TINT } from "@/components/http/l5-kit";
 
 const PAGE = "http://localhost:5173/";
@@ -29,7 +30,7 @@ function parse(input: string): URL | null {
   }
 }
 
-type Part = { key: "scheme" | "host" | "port"; name: string; a: string; b: string; ghostA: boolean; ghostB: boolean };
+type Part = { key: "scheme" | "host" | "port"; name: string; en: string; a: string; b: string; ghostA: boolean; ghostB: boolean };
 
 export function OriginCompare() {
   const id = useId();
@@ -64,11 +65,12 @@ export function OriginCompare() {
   let parts: Part[] = [];
   if (ua && ub) {
     parts = [
-      { key: "scheme", name: "스킴", a: ua.protocol.slice(0, -1), b: ub.protocol.slice(0, -1), ghostA: false, ghostB: false },
-      { key: "host", name: "호스트", a: ua.hostname, b: ub.hostname, ghostA: false, ghostB: false },
+      { key: "scheme", name: "스킴", en: "scheme", a: ua.protocol.slice(0, -1), b: ub.protocol.slice(0, -1), ghostA: false, ghostB: false },
+      { key: "host", name: "호스트", en: "host", a: ua.hostname, b: ub.hostname, ghostA: false, ghostB: false },
       {
         key: "port",
         name: "포트",
+        en: "port",
         a: ua.port || DEFAULT_PORT[ua.protocol],
         b: ub.port || DEFAULT_PORT[ub.protocol],
         ghostA: !ua.port,
@@ -102,6 +104,9 @@ export function OriginCompare() {
         </p>
       ) : (
         <div className="flex flex-col gap-3" aria-live="polite">
+          <p className="text-label leading-snug font-bold break-keep">
+            <Term ko="출처" en="origin" /> = 스킴 + 호스트 + 포트
+          </p>
           {/* 세 조각 맞대기 */}
           <div className="flex flex-col border-2 border-foreground dark:border-foreground-dark">
             {parts.map((p, i) => {
@@ -114,13 +119,20 @@ export function OriginCompare() {
                     i > 0 ? "border-t border-line dark:border-line-dark" : ""
                   } ${eq ? "" : TINT.red.soft}`}
                 >
-                  <span className="text-label font-bold">{p.name}</span>
+                  <span className="flex min-w-0 flex-col text-label leading-tight">
+                    <span className="font-bold">{p.name}</span>
+                    <span lang="en" className={`font-mono ${MUTED}`}>
+                      {p.en}
+                    </span>
+                  </span>
                   <Cell text={p.a} ghost={p.ghostA} />
                   <span
                     className={`flex h-7 w-7 items-center justify-center justify-self-center rounded-sm sm:h-8 sm:w-8 ${ON_SOLID} ${eq ? TINT.ok.solid : TINT.red.solid}`}
                   >
                     <Mark className="h-4 w-4" aria-hidden="true" />
-                    <span className="sr-only">{eq ? "같음" : "다름"}</span>
+                    <span data-scroll-ok className="sr-only">
+                      {eq ? "같음" : "다름"}
+                    </span>
                   </span>
                   <Cell text={p.b} ghost={p.ghostB} bad={!eq} />
                 </div>
@@ -133,6 +145,9 @@ export function OriginCompare() {
               <span className={`min-w-0 font-mono text-label break-all ${MUTED}`}>{rest(ub)}</span>
             </div>
           </div>
+          <p className={`text-label leading-snug break-keep ${MUTED}`}>
+            나머지는 경로(path), 쿼리(query), 프래그먼트(fragment)예요. 출처를 가릴 때는 보지 않아요.
+          </p>
 
           {/* 판정 */}
           <div className={`flex min-w-0 items-start gap-2 border-2 px-3 py-2.5 ${same ? TINT.ok.border : TINT.red.border}`}>
@@ -141,7 +156,7 @@ export function OriginCompare() {
             </span>
             <div className="flex min-w-0 flex-col gap-1">
               <p className="text-body leading-snug font-bold break-keep">
-                {same ? "같은 출처예요" : `다른 출처예요 (${diff.map((d) => d.name).join(", ")}${diff[diff.length - 1]?.key === "scheme" ? "이" : "가"} 달라요)`}
+                {same ? "같은 출처(same-origin)예요" : `다른 출처(cross-origin)예요 (${diff.map((d) => d.name).join(", ")}${diff[diff.length - 1]?.key === "scheme" ? "이" : "가"} 달라요)`}
               </p>
               <p className="font-mono text-label leading-relaxed break-all">
                 <span className={`inline-block max-w-full ${TINT.ok.text}`}>{ua.origin}</span>
@@ -156,7 +171,7 @@ export function OriginCompare() {
                     <C>localhost</C>와 <C>127.0.0.1</C>은 같은 컴퓨터를 가리키지만, 브라우저는 글자를 견줘요. 글자가 다르면 다른 출처라서, 응답을 읽으려면 그 서버의 허락(CORS)이 필요해요.
                   </>
                 ) : (
-                  <>하나만 달라도 다른 출처예요. 이 주소의 응답을 JavaScript로 읽으려면 그 서버의 허락(CORS)이 필요해요.</>
+                  <>하나만 달라도 다른 출처예요. 브라우저의 동일 출처 정책(same-origin policy) 때문에, 이 주소의 응답을 JavaScript로 읽으려면 그 서버의 허락(CORS, Cross-Origin Resource Sharing)이 필요해요.</>
                 )}
               </p>
             </div>
@@ -171,7 +186,7 @@ function Cell({ text, ghost, bad = false }: { text: string; ghost: boolean; bad?
   return (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
       <span className={`min-w-0 font-mono text-body font-semibold break-all ${bad ? TINT.red.text : ""}`}>{text}</span>
-      {ghost ? <span className={`text-label whitespace-nowrap ${MUTED}`}>(생략된 기본값)</span> : null}
+      {ghost ? <span className={`text-label break-keep ${MUTED}`}>(생략된 기본 포트, default port)</span> : null}
     </span>
   );
 }

@@ -21,6 +21,16 @@ function ObjectCard({ title, rows, foot }: { title: string; rows: [string, strin
     <div className="flex min-w-0 flex-col gap-1.5">
       <p className="text-label font-bold">{title}</p>
       <table className="w-fit border-collapse font-mono text-label">
+        <thead>
+          <tr className={`text-left font-sans ${MUTED}`}>
+            <th scope="col" className="pr-3 pb-1 font-semibold">
+              키 (key)
+            </th>
+            <th scope="col" className="pb-1 font-semibold">
+              값 (value)
+            </th>
+          </tr>
+        </thead>
         <tbody>
           {rows.map(([k, v]) => (
             <tr key={k}>
@@ -67,10 +77,10 @@ export function JsonRoundTrip() {
       <div className="flex flex-col gap-3" aria-live="polite">
         <ObjectCard title="객체 (내 메모리 안)" rows={bad ? [["menu_id", "2"]] : [["menu_id", "2"], ["qty", "1"]]} foot={bad ? undefined : "order"} />
 
-        <Hop code={bad ? "직접 타이핑" : "JSON.stringify(order)"} note="객체를 글자로" />
+        <Hop code={bad ? "직접 타이핑" : "JSON.stringify(order)"} note="객체를 글자로: 직렬화 (serialization)" />
 
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <p className="text-label font-bold">선 위의 글자 ({text.length}글자)</p>
+          <p className="text-label font-bold break-keep">선 위의 글자: JSON 문자열 (JSON text), {text.length}글자</p>
           <div className="flex flex-wrap gap-y-1" aria-label={text}>
             {[...text].map((c, i) => (
               <span
@@ -84,11 +94,13 @@ export function JsonRoundTrip() {
             ))}
           </div>
           <p className={`text-label leading-snug break-keep ${MUTED}`}>
-            {bad ? "이름을 작은따옴표로 감쌌어요. JavaScript 객체라면 괜찮지만 JSON 약속에는 어긋나요." : "이름마다 큰따옴표. 이 모양이 JSON 약속이에요. 요청 본문에 실리는 건 이 글자예요."}
+            {bad
+              ? "키(key)를 작은따옴표로 감쌌어요. JavaScript 객체라면 괜찮지만 JSON 약속에는 어긋나요."
+              : "키(key)마다 큰따옴표. 이 모양이 JSON 약속이에요. JSON 명세에서는 키를 name이라고 불러요. 요청 본문에 실리는 건 이 글자예요."}
           </p>
         </div>
 
-        <Hop code={bad ? "서버가 JSON으로 풀기" : "JSON.parse(text)"} note={bad ? "글자를 객체로" : "글자를 객체로. res.json()도 이 일을 해요"} />
+        <Hop code={bad ? "서버가 JSON으로 풀기" : "JSON.parse(text)"} note={bad ? "글자를 객체로: 파싱 (parsing)" : "글자를 객체로: 파싱 (parsing, deserialization). res.json()도 이 일을 해요"} />
 
         {bad ? (
           <div className={`flex min-w-0 flex-col gap-1.5 border-2 p-2.5 ${FAMILY[4].border} ${FAMILY[4].soft}`}>
@@ -108,7 +120,7 @@ export function JsonRoundTrip() {
       {bad ? (
         <div className="flex min-w-0 flex-col gap-1">
           <p className={`text-label font-semibold ${MUTED}`}>서버가 돌려준 본문</p>
-          <div className="overflow-x-auto rounded-md bg-surface-2 px-3 py-2 dark:bg-surface-2-dark">
+          <div data-scroll-ok className="overflow-x-auto rounded-md bg-surface-2 px-3 py-2 dark:bg-surface-2-dark">
             <p className="w-max font-mono text-label whitespace-pre">{BAD_RES}</p>
           </div>
         </div>

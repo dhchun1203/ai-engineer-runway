@@ -16,6 +16,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import { Check, Code2, Globe, RotateCcw, Send, Server, ShieldAlert, ShieldCheck, X, type LucideIcon } from "lucide-react";
 import { Choice, MUTED, SimPanel } from "@/components/http/http-kit";
+import { TermList, type TermItem } from "@/components/http/http-term";
 import { C, Msg, ON_SOLID, TINT, logLine, type Tint } from "@/components/http/l5-kit";
 
 type Page = "5173" | "5174";
@@ -72,6 +73,22 @@ const ACTOR: Record<Actor, { name: string; Icon: LucideIcon; tint: Tint }> = {
 
 type Stage = { actor: Actor; title: ReactNode; body?: ReactNode; verdict?: "pass" | "block" };
 
+// 짚은 헤더 줄을 부르는 공식 명칭(Fetch 표준의 CORS 프로토콜 헤더 이름).
+const ORIGIN_TERM: TermItem = { code: "Origin", note: "요청을 보낸 페이지의 출처(origin)를 알리는 요청 헤더. 브라우저가 붙여요" };
+const ACAO_TERM: TermItem = { code: "Access-Control-Allow-Origin", note: "이 출처에는 응답을 읽게 해도 된다는 서버의 허락" };
+const PREFLIGHT_REQ_TERMS: TermItem[] = [
+  { code: "OPTIONS", ko: "사전 요청", en: "preflight request", note: "본 요청을 보내도 되는지 먼저 묻는 요청" },
+  ORIGIN_TERM,
+  { code: "Access-Control-Request-Method", note: "본 요청에 쓸 메서드" },
+  { code: "Access-Control-Request-Headers", note: "본 요청에 달 헤더" },
+];
+const PREFLIGHT_RES_TERMS: TermItem[] = [
+  ACAO_TERM,
+  { code: "Access-Control-Allow-Methods", note: "허락하는 메서드" },
+  { code: "Access-Control-Allow-Headers", note: "허락하는 헤더" },
+  { code: "Access-Control-Max-Age", note: "이 허락을 기억해도 되는 시간(초). 그동안은 사전 요청을 다시 안 보내요" },
+];
+
 // wrap: 크롬 콘솔처럼 긴 줄을 칸 안에서 접어 보여 준다(콘솔 문구는 끝까지 읽혀야 해서).
 function Pre({ children, tint, wrap = false }: { children: string; tint?: Tint; wrap?: boolean }) {
   return (
@@ -101,7 +118,11 @@ function buildStages(page: Page, kind: Kind, allow: Allow): Stage[] {
   const handOver = (data: string, status: string): Stage => ({
     actor: "browser",
     verdict: "pass",
-    title: <>허락 줄의 출처가 페이지 출처와 같아요. 응답을 JavaScript에 건네요</>,
+    title: (
+      <>
+        허락 줄(<C>Access-Control-Allow-Origin</C>)의 출처가 페이지 출처와 같아요. 응답을 JavaScript에 건네요
+      </>
+    ),
     body: (
       <Pre tint="ok">{`res.status   ${status}\nres.json()   ${data}`}</Pre>
     ),
@@ -114,10 +135,15 @@ function buildStages(page: Page, kind: Kind, allow: Allow): Stage[] {
         actor: "browser",
         title: (
           <>
-            다른 출처로 가는 요청이라 <C>Origin</C> 줄을 저절로 붙여 보내요
+            다른 출처로 가는 요청(교차 출처, cross-origin)이라 <C>Origin</C> 줄을 저절로 붙여 보내요. 단순 요청(simple request)이라 먼저 묻지 않고 바로 보내요
           </>
         ),
-        body: <Msg title="요청" dir="out" aside="curl로 재현한 원문(크롬은 User-Agent가 달라요)" text={TEXT.getReq(page)} mark={["origin:"]} />,
+        body: (
+          <>
+            <Msg title="요청" dir="out" aside="curl로 재현한 원문(크롬은 User-Agent가 달라요)" text={TEXT.getReq(page)} mark={["origin:"]} />
+            <TermList items={[ORIGIN_TERM]} />
+          </>
+        ),
       },
       {
         actor: "server",
@@ -134,6 +160,7 @@ function buildStages(page: Page, kind: Kind, allow: Allow): Stage[] {
               markTint="ok"
               aside={<AllowMark ok={ok} />}
             />
+            <TermList items={[ACAO_TERM]} />
           </>
         ),
       },
@@ -144,7 +171,7 @@ function buildStages(page: Page, kind: Kind, allow: Allow): Stage[] {
             verdict: "block",
             title: (
               <>
-                응답은 받았지만 <C>access-control-allow-origin</C> 줄이 없어요. JavaScript에 건네지 않고 버려요
+                응답은 받았지만 <C>access-control-allow-origin</C> 줄이 없어요. 동일 출처 정책(same-origin policy)대로 JavaScript에 건네지 않고 버려요
               </>
             ),
             body: (
@@ -163,16 +190,20 @@ function buildStages(page: Page, kind: Kind, allow: Allow): Stage[] {
       actor: "browser",
       title: (
         <>
-          JSON 라벨을 단 <C>POST</C>라서, 본 요청 전에 <C>OPTIONS</C>로 먼저 물어봐요 (사전 요청)
+          JSON 라벨을 단 <C>POST</C>는 단순 요청(simple request)이 아니라서, 본 요청 전에 <C>OPTIONS</C>로 먼저 물어봐요 (사전 요청, preflight request)
         </>
       ),
       body: (
-        <Msg
-          title="사전 요청"
-          dir="out" aside="curl로 재현한 원문(크롬은 User-Agent가 달라요)"
-          text={TEXT.preReq(page)}
-          mark={["origin:", "access-control-request-method:", "access-control-request-headers:"]}
-        />
+        <>
+          <Msg
+            title="사전 요청 (preflight request)"
+            dir="out"
+            aside="curl로 재현한 원문(크롬은 User-Agent가 달라요)"
+            text={TEXT.preReq(page)}
+            mark={["origin:", "access-control-request-method:", "access-control-request-headers:"]}
+          />
+          <TermList items={PREFLIGHT_REQ_TERMS} />
+        </>
       ),
     },
     {
@@ -190,6 +221,7 @@ function buildStages(page: Page, kind: Kind, allow: Allow): Stage[] {
             markTint="ok"
             aside={<AllowMark ok={ok} />}
           />
+          <TermList items={PREFLIGHT_RES_TERMS} />
         </>
       ),
     },
@@ -220,7 +252,7 @@ function buildStages(page: Page, kind: Kind, allow: Allow): Stage[] {
           허락을 받았으니 이제 본 요청 <C>POST</C>를 보내요
         </>
       ),
-      body: <Msg title="본 요청" dir="out" aside="curl로 재현한 원문(크롬은 User-Agent가 달라요)" text={TEXT.postReq(page)} mark={["origin:"]} />,
+      body: <Msg title="본 요청 (actual request)" dir="out" aside="curl로 재현한 원문(크롬은 User-Agent가 달라요)" text={TEXT.postReq(page)} mark={["origin:"]} />,
     },
     {
       actor: "server",
@@ -290,7 +322,7 @@ export function CorsJudge() {
   return (
     <SimPanel label="CORS 판정기: 고르고 fetch를 실행해 보세요">
       <div className="flex flex-col gap-2">
-        <Row name="페이지 출처">
+        <Row name="페이지 출처" en="origin">
           <Choice
             label="페이지 출처"
             value={page}
@@ -307,8 +339,8 @@ export function CorsJudge() {
             value={kind}
             onChange={change(setKind)}
             options={[
-              { value: "get", text: "단순 GET" },
-              { value: "post", text: "JSON POST" },
+              { value: "get", text: "단순 요청: GET" },
+              { value: "post", text: "사전 요청 필요: JSON POST" },
             ]}
           />
         </Row>
@@ -330,7 +362,7 @@ export function CorsJudge() {
         {origin(page)}
         <span className={MUTED}> 에서 API </span>
         {API}
-        <span className={MUTED}> 로 (다른 출처)</span>
+        <span className={MUTED}> 로 (다른 출처, cross-origin)</span>
       </p>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -407,7 +439,7 @@ export function CorsJudge() {
         <p className="text-body leading-relaxed font-semibold break-keep">
           {ok
             ? page === "5174"
-              ? "서버 허락 목록에 5174를 넣자 응답에 허락 줄이 붙었어요. 브라우저 쪽 코드는 한 글자도 안 바꿨어요. CORS는 서버에서 고쳐요."
+              ? "서버 허락 목록에 5174를 넣자 응답에 허락 줄이 붙었어요. 브라우저 쪽 코드는 한 글자도 안 바꿨어요. CORS(Cross-Origin Resource Sharing)는 서버에서 고쳐요."
               : "허락 목록에 있는 출처라 응답에 허락 줄이 붙었고, 브라우저가 그대로 건네줬어요. 페이지 출처를 5174로 바꿔 보세요."
             : kind === "get"
               ? "서버는 일을 다 하고 200으로 답했어요. 막은 건 서버가 아니라 브라우저예요. curl이나 서버끼리는 이 검사가 없어서 같은 요청이 그냥 성공해요."
@@ -422,10 +454,17 @@ function AllowMark({ ok }: { ok: boolean }) {
   return <span className={`font-bold ${ok ? TINT.ok.text : TINT.red.text}`}>{ok ? "허락 줄 있음" : "허락 줄 없음"}</span>;
 }
 
-function Row({ name, children }: { name: string; children: ReactNode }) {
+function Row({ name, en, children }: { name: string; en?: string; children: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-      <span className="w-24 text-label font-semibold break-keep">{name}</span>
+      <span className="flex w-28 flex-col text-label leading-tight">
+        <span className="font-semibold break-keep">{name}</span>
+        {en ? (
+          <span lang="en" className={`font-mono ${MUTED}`}>
+            {en}
+          </span>
+        ) : null}
+      </span>
       {children}
     </div>
   );

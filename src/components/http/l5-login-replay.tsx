@@ -16,6 +16,7 @@ import { useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { BookOpen, Cookie, KeyRound, Monitor, RotateCcw, Send, Server, Trash2 } from "lucide-react";
 import { Choice, MUTED, SimPanel } from "@/components/http/http-kit";
+import { Term, TermList, type TermItem } from "@/components/http/http-term";
 import { C, Missions, Msg, ServerLog, TINT, logLine } from "@/components/http/l5-kit";
 
 const HOST = "127.0.0.1:8000";
@@ -51,7 +52,21 @@ type Last = {
   say: ReactNode;
   // 서버가 이 요청을 받고 한 일(서버 칸에 한 줄로)
   server: string;
+  // 이 편지 두 통에서 짚은 줄의 조각을 부르는 공식 명칭
+  terms?: TermItem[];
 } | null;
+
+const COOKIE_TERMS: TermItem[] = [
+  { code: "Cookie", note: "브라우저가 저절로 붙이는 요청 헤더" },
+  { code: "session_id", ko: "쿠키 이름", en: "cookie-name" },
+  { where: "= 뒤", ko: "쿠키 값", en: "cookie-value", note: "여기서는 세션 ID(session ID)" },
+];
+const BEARER_TERMS: TermItem[] = [
+  { code: "Authorization", note: "내가 누구인지 증명을 싣는 요청 헤더" },
+  { code: "Bearer", ko: "인증 스킴", en: "authentication scheme" },
+  { code: "eyJ...", ko: "베어러 토큰", en: "bearer token", note: "가진 사람이 곧 주인인 토큰" },
+];
+const STATELESS: TermItem = { ko: "무상태", en: "stateless", note: "HTTP는 앞 요청을 기억하지 않아요. 매 요청이 스스로 누구인지 밝혀야 해요" };
 
 type SessionState = { jar: string | null; ledger: string[]; logins: number; log: string[]; last: Last; done: string[]; note: ReactNode };
 type TokenState = { token: string | null; attach: boolean; log: string[]; last: Last; done: string[]; note: ReactNode };
@@ -104,6 +119,7 @@ export function LoginReplay() {
             markReq: ["cookie:"],
             say: <>아무것도 안 했는데 요청에 <C>Cookie</C> 줄이 붙었어요. 서버는 그 번호를 장부에서 찾아 kim이라고 답했어요.</>,
             server: `장부에서 ${short(p.jar!)} 을 찾음: kim`,
+            terms: COOKIE_TERMS,
           },
         };
       }
@@ -120,6 +136,7 @@ export function LoginReplay() {
             markReq: ["cookie:"],
             say: <>띠는 내밀었지만 서버 장부에 그 번호가 없어요. 번호 자체에는 아무 정보가 없어서, 장부에 없으면 모르는 사람이에요.</>,
             server: `장부에 ${short(p.jar)} 이 없음`,
+            terms: COOKIE_TERMS,
           },
         };
       }
@@ -139,6 +156,7 @@ export function LoginReplay() {
               <>요청에 누구인지 알려 주는 줄이 하나도 없어요. 서버는 누군지 알 방법이 없어서 401로 답해요.</>
             ),
           server: "요청에 Cookie 줄이 없음",
+          terms: [STATELESS],
         },
       };
     });
@@ -161,6 +179,11 @@ export function LoginReplay() {
           markRes: ["set-cookie:"],
           say: <>서버가 새 번호를 뽑아 장부에 적고, 응답의 <C>set-cookie</C> 줄로 그 번호를 줬어요. 브라우저는 이 줄을 보고 번호를 쿠키 통에 넣어요.</>,
           server: `새 번호 ${short(sid)} 을 뽑아 장부에 kim으로 적음`,
+          terms: [
+            { code: "set-cookie", note: "브라우저에게 쿠키를 저장하라고 시키는 응답 헤더" },
+            { code: "session_id=...", ko: "쿠키 이름=쿠키 값", en: "cookie-name=cookie-value", note: "값이 세션 ID(session ID)" },
+            { code: "HttpOnly; Max-Age; Path; SameSite", ko: "쿠키 속성", en: "cookie attribute" },
+          ],
         },
       };
     });
@@ -196,6 +219,10 @@ export function LoginReplay() {
         markRes: ['{"access_token"'],
         say: <>토큰은 헤더가 아니라 응답 본문에 담겨 와요. <C>set-cookie</C>가 없으니 브라우저는 아무것도 저장하지 않아요. JavaScript가 직접 받아 변수에 넣어 둬야 해요.</>,
         server: "비밀 키로 도장을 찍어 토큰을 만듦 (장부에는 아무것도 안 적음)",
+        terms: [
+          { code: "access_token", ko: "액세스 토큰", en: "access token", note: "여기서는 JWT(JSON Web Token)" },
+          { code: "token_type", note: "토큰을 내미는 방식. bearer는 Authorization: Bearer 로 붙이라는 뜻" },
+        ],
       },
     }));
 
@@ -219,6 +246,7 @@ export function LoginReplay() {
               <>아직 토큰이 없어요. <C>Authorization</C> 줄이 없는 요청이라 서버는 401로 답해요.</>
             ),
             server: "요청에 Authorization 줄이 없음",
+            terms: [STATELESS],
           },
         };
       }
@@ -235,6 +263,7 @@ export function LoginReplay() {
             markReq: ["authorization:"],
             say: <>서버는 장부를 찾아보지 않았어요. 토큰의 도장이 맞는지만 확인하고, 토큰에 적힌 <C>sub</C>를 읽어 kim이라고 답했어요.</>,
             server: "도장 확인: 맞음. 토큰에 적힌 sub는 kim",
+            terms: BEARER_TERMS,
           },
         };
       }
@@ -250,6 +279,7 @@ export function LoginReplay() {
           markReq: ["authorization:"],
           say: <>도장은 맞아서 kim인 건 알았어요(그래서 401이 아니에요). 하지만 토큰에 적힌 <C>role</C>이 <C>member</C>라서 403이에요.</>,
           server: "도장 확인: 맞음. role이 member라서 거절",
+          terms: [...BEARER_TERMS, { code: "403", ko: "인가", en: "authorization", note: "누구인지는 알지만 권한이 없다는 뜻" }],
         },
       };
     });
@@ -293,7 +323,9 @@ export function LoginReplay() {
         <Holder Icon={Monitor} name="브라우저" tint="blue">
           {mode === "session" ? (
             <>
-              <HolderTitle Icon={Cookie}>쿠키 통</HolderTitle>
+              <HolderTitle Icon={Cookie}>
+                쿠키 통: <Term ko="쿠키 저장소" en="cookie store" />
+              </HolderTitle>
               {s.jar ? (
                 <motion.p key={s.jar} initial={pop} animate={{ scale: 1, opacity: 1 }} className={`origin-left border-l-4 px-2 py-1 font-mono text-label font-semibold break-all ${TINT.blue.left} ${TINT.blue.soft}`}>
                   session_id={s.jar}
@@ -308,7 +340,9 @@ export function LoginReplay() {
             </>
           ) : (
             <>
-              <HolderTitle Icon={KeyRound}>JavaScript 변수 token</HolderTitle>
+              <HolderTitle Icon={KeyRound}>
+                JavaScript 변수 token: <Term ko="액세스 토큰" en="access token" />
+              </HolderTitle>
               {t.token ? (
                 <motion.p key="tok" initial={pop} animate={{ scale: 1, opacity: 1 }} className={`origin-left border-l-4 px-2 py-1 font-mono text-label font-semibold break-all ${TINT.blue.left} ${TINT.blue.soft}`}>
                   {t.token.slice(0, 24)}...{t.token.slice(-6)}
@@ -338,7 +372,9 @@ export function LoginReplay() {
         <Holder Icon={Server} name="서버 (카페 API)" tint="rust">
           {mode === "session" ? (
             <>
-              <HolderTitle Icon={BookOpen}>세션 장부</HolderTitle>
+              <HolderTitle Icon={BookOpen}>
+                세션 장부: <Term ko="세션 저장소" en="session store" />
+              </HolderTitle>
               {s.ledger.length > 0 ? (
                 <ul className="flex flex-col gap-1">
                   {s.ledger.map((sid) => (
@@ -365,9 +401,13 @@ export function LoginReplay() {
             </>
           ) : (
             <>
-              <HolderTitle Icon={BookOpen}>세션 장부</HolderTitle>
+              <HolderTitle Icon={BookOpen}>
+                세션 장부: <Term ko="세션 저장소" en="session store" />
+              </HolderTitle>
               <Empty>없어요. 토큰 방식은 장부를 두지 않아요</Empty>
-              <HolderTitle Icon={KeyRound}>비밀 키 (서버만 알아요)</HolderTitle>
+              <HolderTitle Icon={KeyRound}>
+                <Term ko="비밀 키" en="secret key" />, 서버만 알아요
+              </HolderTitle>
               <p className={`border-l-4 px-2 py-1 font-mono text-label font-semibold ${TINT.rust.left} ${TINT.rust.soft}`}>class-demo-secret</p>
             </>
           )}
@@ -405,6 +445,7 @@ export function LoginReplay() {
               <Msg title="요청" dir="out" text={last.req} mark={last.markReq} />
               <Msg title="응답" dir="in" text={last.res} mark={last.markRes} status={last.status} />
             </div>
+            {last.terms ? <TermList items={last.terms} wide={last.terms.length > 2} /> : null}
           </>
         ) : (
           <p className={`text-body leading-relaxed break-keep ${cur.note ? "font-semibold" : MUTED}`}>
@@ -438,9 +479,9 @@ function Holder({ Icon, name, tint, children }: { Icon: typeof Monitor; name: st
 
 function HolderTitle({ Icon, children }: { Icon: typeof Monitor; children: ReactNode }) {
   return (
-    <p className="flex items-center gap-1.5 text-label font-semibold">
-      <Icon className={`h-4 w-4 shrink-0 ${MUTED}`} aria-hidden="true" />
-      {children}
+    <p className="flex items-start gap-1.5 text-label leading-snug font-semibold">
+      <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${MUTED}`} aria-hidden="true" />
+      <span className="min-w-0 break-keep">{children}</span>
     </p>
   );
 }

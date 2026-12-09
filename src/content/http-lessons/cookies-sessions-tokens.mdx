@@ -74,9 +74,9 @@ curl -v -c jar.txt -X POST http://127.0.0.1:8000/login -H 'Content-Type: applica
 <Figure label="세션 방식: 번호는 띠에, 정보는 서버에">
   <Boxes
     row={[
-      { title: "브라우저", lines: ["쿠키 `session_id=1sgPC...`", "번호만 가지고 있다"], tone: "blue" },
+      { title: "브라우저", lines: ["쿠키 `session_id=1sgPC...`", "번호(세션 ID, session ID)만 가지고 있다"], tone: "blue" },
       { arrow: "매 요청에 `Cookie`로 번호를 내민다" },
-      { title: "서버 장부", lines: ["`1sgPC...` 는 kim", "번호로 사람을 찾는다"], tone: "rust" },
+      { title: "서버 장부", lines: ["세션 저장소(session store)", "`1sgPC...` 는 kim", "번호로 사람을 찾는다"], tone: "rust" },
     ]}
   />
 </Figure>
@@ -155,8 +155,8 @@ content-type: application/json
 <Figure label="같은 일, 다른 방식">
   <Boxes
     row={[
-      { title: "세션 (쿠키)", lines: ["띠에는 번호만", "정보는 서버 장부에", "브라우저가 `Cookie`를 알아서 붙인다", "로그아웃: 장부에서 지우면 즉시"], tone: "blue" },
-      { title: "토큰 (JWT)", lines: ["출입증에 내용과 도장", "서버는 도장만 확인", "`Authorization` 헤더를 직접 붙인다", "로그아웃: 만료 시각까지 유효"], tone: "rust" },
+      { title: "세션 (쿠키)", lines: ["띠에는 번호(session ID)만", "정보는 서버 장부(session store)에", "브라우저가 `Cookie`를 알아서 붙인다", "로그아웃: 장부에서 지우면 즉시"], tone: "blue" },
+      { title: "토큰 (JWT)", lines: ["출입증에 내용(payload)과 도장(signature)", "서버는 도장만 확인", "`Authorization` 헤더를 직접 붙인다", "로그아웃: 만료 시각까지 유효"], tone: "rust" },
     ]}
   />
 </Figure>

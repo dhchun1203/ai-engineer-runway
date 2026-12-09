@@ -16,19 +16,22 @@
 // - 시간: curl 8.7.1 --http1.1 -w 의 time_namelookup, time_connect, time_appconnect,
 //   time_starttransfer 차이(DNS 3ms, TCP 40ms, TLS 52ms, 첫 바이트 45ms). 같은 연결로 한 번 더
 //   보낸 두 번째 요청은 첫 바이트까지 47ms.
-// - 글자: dig +noall +answer, curl -sv --http1.1 출력 그대로(TLS 단계 이름도 curl이 찍은 이름).
+// - 글자: dig +noall +answer, curl -sv --http1.1 출력 그대로. TLS 메시지 이름은 RFC 8446 표기
+//   (ClientHello, ServerHello, Certificate, Finished)로 적는다. curl은 "Client hello"처럼 띄어 찍는다.
+// - 편지마다 terms로 그 편지의 조각을 부르는 공식 명칭을 붙인다(원문 글자는 그대로 두고 아래에 적는다).
 //   "한 번 더" 쪽의 curl 줄과 두 번째 응답은 curl -sv --http1.1 로 같은 주소를 두 번 준 출력이다.
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
 import { ArrowLeft, ArrowRight, BookOpen, Lock, Monitor, Pause, Play, RotateCcw, Server } from "lucide-react";
 import { MUTED, SimPanel } from "@/components/http/http-kit";
+import { TermList, type TermItem } from "@/components/http/http-term";
 import { STAGE_TONE, type Stage } from "@/components/http/http-tones";
 
 type Lane = "browser" | "dns" | "server";
 // raw = 실제로 오간 글자, gist = 사람 말로 풀어 쓴 뜻, tool = 도구(dig)가 보여 준 모양
 type Kind = "raw" | "gist" | "tool";
-type Letter = { from: Lane; to: Lane; label: string; title: string; kind: Kind; text: string };
+type Letter = { from: Lane; to: Lane; label: string; title: string; kind: Kind; text: string; terms?: TermItem[] };
 type Step = {
   key: Stage;
   name: string;
@@ -50,7 +53,21 @@ const KIND_NAME: Record<Kind, string> = {
 };
 
 const REQUEST = "GET / HTTP/1.1\nHost: example.com\nUser-Agent: curl/8.7.1\nAccept: */*\n";
-const PARSED = "스킴    https  (암호 걸기, 기본 포트 443)\n호스트  example.com\n경로    /";
+const PARSED = "scheme  https\nhost    example.com\nport    443\npath    /";
+const PARSED_TERMS: TermItem[] = [
+  { ko: "스킴", en: "scheme", note: "https라서 암호를 걸어요" },
+  { ko: "호스트", en: "host", note: "DNS에 물어볼 이름" },
+  { ko: "포트", en: "port", note: "주소에 없어서 https의 기본 포트(default port) 443" },
+  { ko: "경로", en: "path", note: "서버 안에서 달라는 것" },
+];
+const REQUEST_TERMS: TermItem[] = [
+  { where: "첫 줄", ko: "요청줄", en: "request line", note: "method, request-target, HTTP-version" },
+  { where: "그 아래", ko: "헤더 필드", en: "header fields", note: "field name: field value" },
+];
+const RESPONSE_TERMS: TermItem[] = [
+  { where: "첫 줄", ko: "상태줄", en: "status line", note: "HTTP-version, status code, reason phrase" },
+  { where: "그 아래", ko: "헤더 필드", en: "header fields", note: "field name: field value" },
+];
 
 const STEPS: Step[] = [
   {
@@ -68,7 +85,12 @@ const STEPS: Step[] = [
     ms: 3,
     claim: "이름으로는 찾아갈 수 없어서, DNS 서버에 숫자 주소(IP)를 물어봐요.",
     letters: [
-      { from: "browser", to: "dns", label: "IP 주소는?", title: "DNS 서버에 묻기", kind: "gist", text: "example.com 의 A 레코드(IPv4 주소)는?" },
+      { from: "browser", to: "dns", label: "IP 주소는?", title: "DNS 서버에 묻기", kind: "gist", text: "example.com 의 A 레코드(IPv4 주소)는?",
+        terms: [
+          { ko: "DNS 질의", en: "DNS query", note: "이름을 주고 레코드를 묻는 편지" },
+          { ko: "리졸버", en: "resolver", note: "대신 찾아서 답해 주는 DNS 서버" },
+        ],
+      },
       {
         from: "dns",
         to: "browser",
@@ -76,41 +98,77 @@ const STEPS: Step[] = [
         title: "답",
         kind: "tool",
         text: "example.com.\t159\tIN\tA\t104.20.23.154\nexample.com.\t159\tIN\tA\t172.66.147.243",
+        terms: [{ ko: "리소스 레코드", en: "resource record", note: "답 한 줄. 칸은 왼쪽부터 NAME, TTL, CLASS, TYPE, RDATA" }],
       },
     ],
-    skip: "방금 받은 답을 159초 동안 기억해 둬요(답의 159가 그 시간이에요).",
+    skip: "방금 받은 답을 159초 동안 기억해 둬요(답의 TTL 159가 그 시간이에요).",
   },
   {
     key: "tcp",
     name: "TCP 연결",
     short: "TCP",
     ms: 40,
-    claim: "주소를 알았으니 그 컴퓨터의 443번 창구와 선을 이어요. 세 번 주고받는 악수예요.",
+    claim: "주소를 알았으니 그 컴퓨터의 443번 창구와 선을 이어요. 세 번 주고받는 악수(3-way handshake)예요.",
     letters: [
-      { from: "browser", to: "server", label: "SYN", title: "SYN", kind: "gist", text: "172.66.147.243:443, 연결해도 될까요?" },
-      { from: "server", to: "browser", label: "SYN-ACK", title: "SYN-ACK", kind: "gist", text: "좋아요. 그쪽도 받을 준비 됐죠?" },
-      { from: "browser", to: "server", label: "ACK", title: "ACK", kind: "gist", text: "네, 시작해요." },
+      { from: "browser", to: "server", label: "SYN", title: "SYN", kind: "gist", text: "172.66.147.243:443, 연결해도 될까요?", terms: [{ en: "SYN", note: "synchronize. 연결을 열자는 신호" }] },
+      { from: "server", to: "browser", label: "SYN-ACK", title: "SYN-ACK", kind: "gist", text: "좋아요. 그쪽도 받을 준비 됐죠?", terms: [{ en: "SYN-ACK", note: "받았다는 확인(acknowledgment)과 나도 열자는 신호를 한 통에" }] },
+      { from: "browser", to: "server", label: "ACK", title: "ACK", kind: "gist", text: "네, 시작해요.",
+        terms: [
+          { en: "ACK", note: "acknowledgment. 받았다는 확인" },
+          { en: "3-way handshake", note: "SYN, SYN-ACK, ACK 세 통을 묶어 부르는 이름" },
+        ],
+      },
     ],
     note: "* Connected to example.com (172.66.147.243) port 443",
-    skip: "앞 응답의 Connection: keep-alive 덕에 선이 아직 이어져 있어요.",
+    skip: "앞 응답의 Connection: keep-alive 덕에 선이 아직 이어져 있어요(지속 연결, persistent connection).",
   },
   {
     key: "tls",
     name: "TLS 악수",
     short: "TLS",
     ms: 52,
-    claim: "https라서 엿듣지 못하게 암호를 맞춰요. 서버는 인증서로 \"내가 진짜 example.com\"이라고 보여 줘요.",
+    claim: "https라서 엿듣지 못하게 암호를 맞춰요(TLS 핸드셰이크, TLS handshake). 서버는 인증서로 \"내가 진짜 example.com\"이라고 보여 줘요.",
     letters: [
-      { from: "browser", to: "server", label: "Client hello", title: "Client hello", kind: "gist", text: "이런 암호 방식들을 쓸 수 있어요." },
+      {
+        from: "browser",
+        to: "server",
+        label: "ClientHello",
+        title: "ClientHello",
+        kind: "gist",
+        text: "이런 암호 방식들을 쓸 수 있어요.",
+        terms: [
+          { en: "ClientHello", note: "TLS 핸드셰이크의 첫 메시지" },
+          { ko: "암호 스위트", en: "cipher suite", note: "쓸 수 있는 암호 방식 묶음" },
+          { en: "SNI (Server Name Indication)", note: "가려는 사이트 이름 example.com을 적는 칸" },
+        ],
+      },
       {
         from: "server",
         to: "browser",
-        label: "Server hello, 인증서",
-        title: "Server hello, Certificate, Finished",
+        label: "ServerHello, 인증서",
+        title: "ServerHello, Certificate, Finished",
         kind: "gist",
         text: "이 방식으로 하죠.\n인증서: subject: CN=example.com\n        issuer: C=US; O=SSL Corporation; CN=Cloudflare TLS Issuing ECC CA 3",
+        terms: [
+          { en: "ServerHello", note: "고른 암호 스위트(cipher suite)를 알리는 메시지" },
+          { ko: "인증서", en: "Certificate", note: "서버가 누구인지 증명하는 문서" },
+          { code: "subject", ko: "주체", note: "인증서의 주인" },
+          { code: "issuer", ko: "발급자", note: "인증서를 내준 기관" },
+          { code: "CN", en: "Common Name", note: "이름을 적는 칸" },
+        ],
       },
-      { from: "browser", to: "server", label: "Finished", title: "Finished", kind: "gist", text: "확인했어요. 이제부터 암호로 말해요." },
+      {
+        from: "browser",
+        to: "server",
+        label: "Finished",
+        title: "Finished",
+        kind: "gist",
+        text: "확인했어요. 이제부터 암호로 말해요.",
+        terms: [
+          { en: "Finished", note: "핸드셰이크를 마친다는 메시지" },
+          { ko: "TLS 핸드셰이크", en: "TLS handshake", note: "ClientHello부터 Finished까지를 묶어 부르는 이름" },
+        ],
+      },
     ],
     note: "* SSL connection using TLSv1.3 / AEAD-CHACHA20-POLY1305-SHA256",
     skip: "이어진 선에 맞춰 둔 암호를 그대로 써요.",
@@ -122,7 +180,7 @@ const STEPS: Step[] = [
     ms: 45,
     claim: "드디어 HTTP예요. 글자로 된 요청 한 통을 보내고 글자로 된 응답 한 통을 받아요.",
     letters: [
-      { from: "browser", to: "server", label: "GET / HTTP/1.1", title: "요청", kind: "raw", text: REQUEST },
+      { from: "browser", to: "server", label: "GET / HTTP/1.1", title: "요청", kind: "raw", text: REQUEST, terms: REQUEST_TERMS },
       {
         from: "server",
         to: "browser",
@@ -131,6 +189,7 @@ const STEPS: Step[] = [
         kind: "raw",
         text:
           "HTTP/1.1 200 OK\nDate: Wed, 02 Dec 2026 08:13:31 GMT\nContent-Type: text/html; charset=utf-8\nTransfer-Encoding: chunked\nConnection: keep-alive\nServer: cloudflare\nlast-modified: Tue, 01 Dec 2026 18:03:11 GMT\nallow: GET, HEAD\nAccept-Ranges: bytes\nAge: 7\ncf-cache-status: HIT\nCF-RAY: a638df6dff3ce37e-NRT\nalt-svc: h3=\":443\"; ma=86400\n\n<!doctype html><html lang=en><head><meta charset=utf-8>...(본문 577바이트)",
+        terms: [...RESPONSE_TERMS, { where: "빈 줄 뒤", ko: "메시지 본문", en: "message body" }],
       },
     ],
   },
@@ -143,6 +202,7 @@ const AGAIN_LETTERS: Letter[] = [
     ...STEPS[4].letters[1],
     text:
       "HTTP/1.1 200 OK\nDate: Wed, 02 Dec 2026 09:34:53 GMT\nContent-Type: text/html; charset=utf-8\nTransfer-Encoding: chunked\nConnection: keep-alive\nServer: cloudflare\nlast-modified: Tue, 01 Dec 2026 18:03:11 GMT\nallow: GET, HEAD\nAccept-Ranges: bytes\nAge: 7\ncf-cache-status: HIT\nCF-RAY: a63956a19e95e742-NRT\nalt-svc: h3=\":443\"; ma=86400",
+    terms: RESPONSE_TERMS,
   },
 ];
 const AGAIN_NOTE = "* Connection #0 to host example.com left intact\n* Re-using existing connection with host example.com";
@@ -611,7 +671,7 @@ export function RoundTripPlayer() {
             </div>
           </div>
           <p className={`text-label tabular-nums ${MUTED}`}>
-            여기까지 <span className="font-mono font-semibold text-foreground dark:text-foreground-dark">{doneMs}ms</span> / 첫 바이트까지 {total}ms
+            여기까지 <span className="font-mono font-semibold text-foreground dark:text-foreground-dark">{doneMs}ms</span> / 첫 바이트까지(TTFB) {total}ms
             {playing && !reduce ? ", 50배 느리게 재생 중" : ""}
           </p>
         </div>
@@ -626,7 +686,7 @@ export function RoundTripPlayer() {
                 : mode === "again" && step.key === "parse"
                   ? "주소 풀기는 매번 해요. 브라우저 안의 일이라 시간이 거의 안 들어요."
                   : mode === "again" && step.key === "http"
-                    ? "준비 없이 바로 HTTP예요. 이어 둔 선 위로 같은 요청을 한 번 더 보내요."
+                    ? "준비 없이 바로 HTTP예요. 이어 둔 선 위로 같은 요청을 한 번 더 보내요(연결 재사용, connection reuse)."
                     : step.claim}
             </span>
           </p>
@@ -654,11 +714,12 @@ export function RoundTripPlayer() {
                 title={flight.title}
                 kind={flight.kind}
                 text={flight.text}
+                terms={flight.terms}
               />
               {stepDone && mode === "first" && step.note ? <Sheet title="이 단계가 끝나고 curl이 찍은 줄" text={step.note} /> : null}
             </>
           ) : (
-            <Sheet title="브라우저 안에서" text={PARSED} />
+            <Sheet title="브라우저 안에서: 주소를 가른 조각" text={PARSED} terms={PARSED_TERMS} />
           )}
         </div>
       </div>
@@ -703,9 +764,11 @@ function Sheet({
   route,
   back = false,
   kind,
+  terms,
 }: {
   title: string;
   text: string;
+  terms?: TermItem[];
   stage?: Stage;
   route?: [string, string];
   back?: boolean;
@@ -738,7 +801,10 @@ function Sheet({
         </p>
       ) : null}
       <p className="text-label font-semibold">{title}</p>
-      <div className="overflow-x-auto font-mono text-label leading-relaxed whitespace-pre">{text}</div>
+      <div data-scroll-ok className="overflow-x-auto font-mono text-label leading-relaxed whitespace-pre">
+        {text}
+      </div>
+      {terms ? <TermList items={terms} /> : null}
     </div>
   );
 }

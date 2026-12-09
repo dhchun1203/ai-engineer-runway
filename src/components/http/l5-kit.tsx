@@ -181,7 +181,9 @@ export function Missions({ items, done }: { items: { key: string; text: ReactNod
               </span>
               <span className="min-w-0">
                 {m.text}
-                <span className="sr-only">{ok ? " (해냄)" : " (아직)"}</span>
+                <span data-scroll-ok className="sr-only">
+                  {ok ? " (해냄)" : " (아직)"}
+                </span>
               </span>
             </li>
           );

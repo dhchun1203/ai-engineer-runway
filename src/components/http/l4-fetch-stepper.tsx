@@ -12,6 +12,7 @@
 import { useState } from "react";
 import { AlertTriangle, Hourglass } from "lucide-react";
 import { SimPanel, StepNav } from "@/components/http/http-kit";
+import { Term, TermList } from "@/components/http/http-term";
 import { FAMILY, MUTED, ON_SOLID, familyOf } from "@/components/http/l2-wire";
 
 type HeadState = "wait" | "here" | "never";
@@ -86,7 +87,7 @@ const SCENES: Scene[] = [
     head: "HTTP/1.1 201 Created\nserver: uvicorn\ncontent-length: 34\ncontent-type: application/json\nlocation: /orders/7",
     body: '{"order_id":7,"menu_id":2,"qty":1}',
     steps: [
-      { lines: [0, 1, 2, 3, 4], head: "wait", body: "idle", vars: [], say: "메서드, 라벨, 글자로 바꾼 본문을 실어 보냈어요. 첫 번째 기다림." },
+      { lines: [0, 1, 2, 3, 4], head: "wait", body: "idle", vars: [], say: "둘째 인자인 옵션 객체(options)에 메서드, 라벨, 글자로 바꾼 본문을 실어 보냈어요. 첫 번째 기다림." },
       { lines: [0, 1, 2, 3, 4], head: "here", body: "idle", vars: [["created", "Response { status: 201, ok: true }"]], say: "머리가 왔어요. 201, 새 주문이 만들어졌어요." },
       { lines: [5], head: "here", body: "wait", vars: [["created", "Response { status: 201, ok: true }"]], say: "두 번째 기다림: 만들어진 주문 내용이 본문에 있어요." },
       { lines: [5], head: "here", body: "read", vars: [["created", "Response { status: 201, ok: true }"]], out: "201 { order_id: 7, menu_id: 2, qty: 1 }", say: "본문을 풀어 같이 찍었어요." },
@@ -147,7 +148,7 @@ const SCENES: Scene[] = [
     steps: [
       { lines: [0, 1], head: "wait", body: "idle", vars: [], say: "8001번으로 보냈어요. 첫 번째 기다림." },
       { lines: [1], head: "never", body: "idle", vars: [], thrown: "TypeError", say: "8001번에는 서버가 없어요. 머리조차 안 와서, 이번에는 fetch가 에러를 던져요." },
-      { lines: [2, 3], head: "never", body: "idle", vars: [["err", "TypeError"]], out: "TypeError fetch failed ECONNREFUSED", say: "catch가 받았어요. fetch가 던지는 에러는 \"응답이 아예 안 왔다\"는 뜻이에요." },
+      { lines: [2, 3], head: "never", body: "idle", vars: [["err", "TypeError"]], out: "TypeError fetch failed ECONNREFUSED", say: "catch가 받았어요. fetch가 던지는 에러는 \"응답이 아예 안 왔다\"는 뜻이에요(네트워크 오류, network error)." },
     ],
   },
 ];
@@ -204,7 +205,7 @@ export function FetchStepper() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
         {/* 왼쪽: 코드와 걸음 단추 */}
         <div className="flex min-w-0 flex-col gap-3 sm:w-7/12">
-          <div className="overflow-x-auto border border-line bg-surface py-2 dark:border-line-dark dark:bg-surface-dark">
+          <div data-scroll-ok className="overflow-x-auto border border-line bg-surface py-2 dark:border-line-dark dark:bg-surface-dark">
             <div className="flex w-max min-w-full flex-col font-mono text-label leading-relaxed whitespace-pre">
               {scene.code.map((line, n) => {
                 const on = step.lines.includes(n);
@@ -230,15 +231,28 @@ export function FetchStepper() {
 
         {/* 오른쪽: 서버에서 오는 응답 두 덩어리와 변수 */}
         <div className="flex min-w-0 flex-col gap-2 sm:w-5/12">
-          <p className={`text-label font-bold ${MUTED}`}>서버에서 오는 응답</p>
+          <p className={`text-label leading-snug font-bold break-keep ${MUTED}`}>
+            서버에서 오는 응답과 <Term ko="프로미스" en="Promise" /> 상태
+          </p>
 
           <div className={`${BOX} ${step.head === "here" && fam ? `${fam.border} bg-surface dark:bg-surface-dark` : step.head === "never" ? `${FAMILY[5].border} ${FAMILY[5].soft}` : WAITING}`}>
             <p className="flex flex-wrap items-center justify-between gap-1.5 text-label font-bold">
-              머리 (첫 줄과 헤더)
-              {step.head === "wait" ? <StateTag kind="wait">첫 번째 기다림</StateTag> : step.head === "here" ? <StateTag kind="ok">도착</StateTag> : <StateTag kind="bad">안 옴</StateTag>}
+              <span className="break-keep">
+                머리: <Term ko="상태줄" en="status line" />, <Term ko="헤더 필드" en="header fields" />
+              </span>
+              {step.head === "wait" ? (
+                <StateTag kind="wait">첫 번째 기다림 (pending)</StateTag>
+              ) : step.head === "here" ? (
+                <StateTag kind="ok">도착 (fulfilled)</StateTag>
+              ) : (
+                <StateTag kind="bad">안 옴 (rejected)</StateTag>
+              )}
+            </p>
+            <p className={`text-label leading-snug break-keep ${MUTED}`}>
+              <span className="font-mono">fetch()</span>의 프로미스가 기다리는 것
             </p>
             {step.head === "here" && scene.head ? (
-              <div className="overflow-x-auto">
+              <div data-scroll-ok className="overflow-x-auto">
                 <p className="w-max font-mono text-label leading-relaxed whitespace-pre">
                   <span className={`font-bold ${fam?.text}`}>{scene.head.split("\n")[0]}</span>
                   {"\n" + scene.head.split("\n").slice(1).join("\n")}
@@ -255,19 +269,22 @@ export function FetchStepper() {
             }`}
           >
             <p className="flex flex-wrap items-center justify-between gap-1.5 text-label font-bold">
-              본문
+              <Term ko="본문" en="message body" className="break-keep" />
               {step.body === "wait" ? (
-                <StateTag kind="wait">두 번째 기다림</StateTag>
+                <StateTag kind="wait">두 번째 기다림 (pending)</StateTag>
               ) : step.body === "read" ? (
-                <StateTag kind="ok">받아서 풀었음</StateTag>
+                <StateTag kind="ok">받아서 풀었음 (fulfilled)</StateTag>
               ) : step.body === "failed" ? (
-                <StateTag kind="bad">풀다 실패</StateTag>
+                <StateTag kind="bad">풀다 실패 (rejected)</StateTag>
               ) : (
                 <StateTag kind="idle">{step.head === "here" ? "아직 안 읽음" : "없음"}</StateTag>
               )}
             </p>
+            <p className={`text-label leading-snug break-keep ${MUTED}`}>
+              <span className="font-mono">res.json()</span>의 프로미스가 기다리는 것
+            </p>
             {(step.body === "read" || step.body === "failed") && scene.body ? (
-              <div className="overflow-x-auto">
+              <div data-scroll-ok className="overflow-x-auto">
                 <p className="w-max font-mono text-label leading-relaxed whitespace-pre">{scene.body}</p>
               </div>
             ) : (
@@ -290,13 +307,24 @@ export function FetchStepper() {
           ) : (
             <p className={`text-label ${MUTED}`}>아직 없어요.</p>
           )}
+          {step.vars.some(([, value]) => value.startsWith("Response")) ? (
+            <TermList
+              title="Response 객체에서 꺼내 쓰는 것"
+              items={[
+                { code: "status", ko: "상태 코드", en: "status code" },
+                { code: "ok", note: "상태 코드가 200~299면 true" },
+                { code: "headers", ko: "헤더 필드", en: "header fields" },
+                { code: "json()", note: "본문을 받아 JSON으로 푸는(파싱, parsing) 메서드. 프로미스를 돌려줘요" },
+              ]}
+            />
+          ) : null}
         </div>
       </div>
 
       {/* 콘솔 */}
       <div className="flex min-w-0 flex-col gap-1">
         <p className={`text-label font-bold ${MUTED}`}>콘솔에 찍힌 것</p>
-        <div className="overflow-x-auto rounded-md bg-surface-2 px-3 py-2 dark:bg-surface-2-dark" aria-live="polite">
+        <div data-scroll-ok className="overflow-x-auto rounded-md bg-surface-2 px-3 py-2 dark:bg-surface-2-dark" aria-live="polite">
           {outs.length > 0 ? (
             <div className="flex w-max flex-col font-mono text-label leading-relaxed whitespace-pre">
               {outs.map((s, n) => (
