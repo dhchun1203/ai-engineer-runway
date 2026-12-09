@@ -112,8 +112,8 @@ curl -v "http://127.0.0.1:8000/menus/1?size=L"
 <Figure label="요청과 응답, 같은 틀 다른 첫 줄">
   <Relay
     legs={[
-      { fn: "요청줄 (request line)", desc: "무엇을 해 달라", ex: "POST /signup HTTP/1.1", value: "method, request-target, HTTP-version" },
-      { fn: "상태줄 (status line)", desc: "어떻게 됐다", ex: "HTTP/1.1 200 OK", value: "HTTP-version, status code, reason phrase" },
+      { fn: "요청줄 (request line)", desc: "무엇을 해 달라. 세 칸: 메서드(method), 요청 대상(request-target), HTTP 버전(HTTP-version)", value: "POST /signup HTTP/1.1" },
+      { fn: "상태줄 (status line)", desc: "어떻게 됐다. 세 칸: HTTP 버전(HTTP-version), 상태 코드(status code), 사유 구절(reason phrase)", value: "HTTP/1.1 200 OK" },
     ]}
   />
 </Figure>

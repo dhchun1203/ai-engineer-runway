@@ -26,7 +26,7 @@ export function AnnotatedLine({ fields }: { fields: { text: string; term?: strin
   return (
     <div className="flex flex-col gap-3">
       <div data-scroll-ok className="overflow-x-auto rounded-md bg-surface-2 px-3 py-3 dark:bg-surface-2-dark">
-        <div className="flex w-max items-start gap-3 whitespace-pre sm:gap-4">
+        <div className="flex flex-wrap items-start gap-x-3 gap-y-2 whitespace-pre sm:gap-x-4">
           {fields.map((f, i) => (
             <span key={i} className="flex flex-col gap-1.5">
               <span className={`border-b-4 pb-1 font-mono text-body font-semibold ${tone(f.tone).border} ${tone(f.tone).text}`}>{f.text}</span>
