@@ -1,0 +1,131 @@
+# 35-tailwind-css-basics 복습 데이터. 퀴즈 id는 오답 기록 키(cl:<slug>:<id>)라 한 번 정하면 바꾸지 않는다.
+# 문항의 결과는 맥에서 Vite 8.4 + Tailwind 4.3.5 프로젝트를 크롬으로 열고 개발자 도구 계산값으로 확인했다.
+slug: 35-tailwind-css-basics
+quiz:
+  - id: spacing-scale-p5
+    q: "p-5를 붙인 카드의 안쪽 여백(padding)은 몇 px일까요?"
+    code: |-
+      <article className="rounded-2xl bg-white p-5 shadow-sm">
+    options:
+      - "20px"
+      - "5px"
+      - "50px"
+      - "0px"
+    answer: 0
+    explain: "Tailwind의 여백 숫자 하나는 4px(0.25rem)예요. 빌드 CSS도 padding:calc(var(--spacing) * 5)이고, 크롬 계산값은 padding: 20px이었어요."
+  - id: plugin-and-import-both
+    q: "npm install tailwindcss @tailwindcss/vite까지 하고 index.css에 @import \"tailwindcss\";만 넣었어요(vite.config.ts에 플러그인은 안 넣음). 헤더의 px-6 py-5는?"
+    options:
+      - "오류 없이 padding: 0px, 꾸밈이 먹지 않는다"
+      - "padding: 20px 24px, 잘 된다"
+      - "빌드 오류로 화면이 하얘진다"
+      - "px-6만 먹고 py-5는 안 먹는다"
+    answer: 0
+    explain: "플러그인 tailwindcss()가 코드에서 클래스를 찾아 CSS를 만들어요. 플러그인이 없으니 오류도 없이 padding: 0px이었어요(크롬 실측). 플러그인과 @import 둘 다 있어야 20px 24px이 돼요."
+  - id: sm-means-640-and-up
+    q: "grid gap-4 sm:grid-cols-2로 그린 카드 목록은 폭 375px 휴대폰에서 몇 열일까요?"
+    code: |-
+      <section className="grid gap-4 sm:grid-cols-2">
+    options:
+      - "1열"
+      - "2열"
+      - "3열"
+      - "카드가 안 보인다"
+    answer: 0
+    explain: "sm:은 '작은 화면'이 아니라 '640px 이상'이에요. 375와 639에서는 1열, 640부터 2열이었어요(크롬 실측). 접두사 없는 클래스가 가장 작은 화면의 모습이에요(mobile-first)."
+  - id: flex-1-needs-flex-parent
+    q: "이름 칸에 flex-1 min-w-0을 붙였는데 폭이 늘지 않아요. 왜일까요?"
+    code: |-
+      <form>
+        <input className="flex-1 min-w-0 border p-2" />
+        <button>주문 확인</button>
+      </form>
+    options:
+      - "부모 form에 flex가 없어서"
+      - "flex-1은 input에 못 쓰는 클래스라서"
+      - "min-w-0이 flex-1을 덮어써서"
+      - "Tailwind가 flex-1을 빌드하지 않아서"
+    answer: 0
+    explain: "flex-1은 부모가 flex일 때만 먹어요. 카페 앱의 폼이 이 모양이라 이름 칸은 기본 폭 193px 그대로였고, form에 flex gap-2를 붙이자 남은 폭을 다 썼어요(크롬 실측)."
+  - id: dynamic-class-not-generated
+    q: "tone이 \"red\"일 때 이 p의 바탕색은?"
+    code: |-
+      const tone = "red";
+
+      <p className={`bg-${tone}-500`}>dyn</p>
+    options:
+      - "바탕색이 없다(투명)"
+      - "빨간색(red-500)"
+      - "회색(기본값)"
+      - "빌드 오류가 난다"
+    answer: 0
+    explain: "Tailwind는 코드에 통째로 적힌 클래스 이름만 찾아 CSS를 만들어요. 조각을 이어 붙인 이름은 못 찾아서 빌드 CSS에 .bg-red-500이 없었고, 바탕은 rgba(0, 0, 0, 0)이었어요(크롬 실측). bg-red-500처럼 통째로 써요."
+commands:
+  - cmd: "npm install tailwindcss @tailwindcss/vite"
+    desc: "Tailwind와 Vite 플러그인 설치"
+    group: 터미널
+  - cmd: "unzip -o ~/Downloads/class-35-tailwind-practice.zip -d ~/dev"
+    desc: "연습 화면 TailwindPractice.tsx를 my-cafe에 풀기"
+    group: 터미널
+  - cmd: "cp answers/TailwindPractice.tsx src/"
+    desc: "혼자 치기 정답을 src로 복사"
+    group: 터미널
+  - cmd: "Cmd + Shift + M"
+    desc: "크롬 개발자 도구의 기기 모드(화면 폭 바꾸기)"
+    group: 단축키
+  - cmd: "plugins: [react(), tailwindcss()]"
+    desc: "vite.config.ts에 Tailwind 플러그인 넣기"
+    group: Vite
+  - cmd: "@import \"tailwindcss\";"
+    desc: "CSS 파일 첫 줄, Tailwind CSS가 들어갈 자리"
+    group: CSS
+  - cmd: "p-5, px-6, py-5, mt-4, mx-auto"
+    desc: "여백(숫자 하나 4px, x는 가로, y는 세로, t는 위, auto는 가운데)"
+    group: Tailwind
+  - cmd: "w-full, max-w-5xl, min-h-screen, h-fit"
+    desc: "크기(부모 폭, 최대 1024px, 최소 창 높이, 내용만큼)"
+    group: Tailwind
+  - cmd: "bg-stone-900, text-white, text-amber-300"
+    desc: "바탕색과 글자색(숫자가 클수록 진함)"
+    group: Tailwind
+  - cmd: "text-sm, text-xl, text-2xl, font-bold, tracking-widest"
+    desc: "글자 크기(14, 20, 24px), 굵기, 글자 사이"
+    group: Tailwind
+  - cmd: "rounded, rounded-xl, rounded-2xl, shadow-sm"
+    desc: "둥근 모서리(4, 12, 16px)와 옅은 그림자"
+    group: Tailwind
+  - cmd: "flex gap-2, flex-1 min-w-0"
+    desc: "한 줄 배치, 사이 8px, 남은 폭 다 쓰기(부모가 flex일 때)"
+    group: Tailwind
+  - cmd: "grid grid-cols-3 gap-6, col-span-2"
+    desc: "같은 폭 칸 나누기, 2칸 차지하기"
+    group: Tailwind
+  - cmd: "sm:grid-cols-2, lg:grid-cols-3"
+    desc: "640px 이상 2열, 1024px 이상 3칸"
+    group: Tailwind
+  - cmd: "hover:bg-stone-700"
+    desc: "마우스를 올렸을 때만 바탕색 바꾸기"
+    group: Tailwind
+  - cmd: "disabled:opacity-60"
+    desc: "버튼이 꺼졌을 때만 흐리게"
+    group: Tailwind
+  - cmd: "cursor-pointer"
+    desc: "마우스를 올리면 손가락 모양"
+    group: Tailwind
+terms:
+  - word: "Tailwind CSS"
+    definition: "일 하나만 하는 작은 클래스(p-5, bg-white)를 미리 만들어 두고 태그에 붙여 꾸미게 하는 CSS 도구. 빌드할 때 코드에 나온 클래스만 CSS로 만든다."
+  - word: "유틸리티 클래스 (Utility Class)"
+    definition: "padding: 20px처럼 CSS 규칙 하나만 담은 작은 클래스. p-5, rounded-xl, text-white 같은 것."
+  - word: "유틸리티 우선 (Utility-first)"
+    definition: "CSS 파일에 이름 붙인 규칙을 쓰는 대신, 유틸리티 클래스를 태그에 붙여 꾸미는 방식."
+  - word: "변형 (Variant)"
+    definition: "hover:, disabled:, sm:처럼 클래스 앞에 붙여 '그 상태나 폭일 때만' 켜지게 하는 접두사."
+  - word: "중단점 (Breakpoint)"
+    definition: "레이아웃이 바뀌는 화면 폭. Tailwind 기본값은 sm 640px, md 768px, lg 1024px."
+  - word: "모바일 우선 (Mobile-first)"
+    definition: "접두사 없는 클래스로 가장 작은 화면을 먼저 만들고, sm:, lg:로 넓은 화면의 모습을 덧붙이는 방식."
+  - word: "미디어 쿼리 (Media Query)"
+    definition: "@media (width>=40rem)처럼 화면 조건에 맞을 때만 규칙을 적용하는 CSS 문법. sm:, hover:가 이것으로 빌드된다."
+  - word: "계산값 (Computed Value)"
+    definition: "브라우저가 모든 규칙을 합쳐 실제로 적용한 값. 크롬 개발자 도구의 Computed 탭에서 본다."
