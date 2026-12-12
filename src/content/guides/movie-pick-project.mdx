@@ -1,0 +1,1347 @@
+---
+title: "미니 프로젝트: MOVIE PICK, 영화 앱을 빈 폴더에서 조립하기"
+summary: "영화를 서버에서 불러와 카드로 늘어놓고, 검색하고, 상세 화면을 열고, 찜하는 React 앱을 빈 폴더에서 끝까지 조립해요. 단계마다 상태를 어디에 두는지와 props가 흐르는 길을 먼저 보고, 직접 만든 뒤 접힌 정답과 맞춰 봐요. 맥 기준이에요."
+badge: "미니 프로젝트"
+updated: "2026-12-12"
+slug: "movie-pick-project"
+---
+
+영화 네 편을 보여 주는 작은 앱 **MOVIE PICK**을 만들어요. 31회차부터 35회차까지 배운 타입, props, `useState`, `useEffect`, `fetch`, `localStorage`, Tailwind가 앱 하나에 모두 들어가요.
+
+이 레슨에서 익힐 것은 문법 한 줄보다 **조립하는 순서**예요. 그래서 절마다 같은 모양으로 가요. 조립 지도를 먼저 보고, 할 일만 읽고 직접 만들고, 함정을 확인한 다음, 마지막에 접힌 정답과 맞춰 봐요.
+
+정답을 먼저 펼치지 않는 것이 요령이에요. 10분 넘게 막혔을 때 그 파일만 펼쳐요. 코드와 결과는 맥에서 Vite 8.4.2, React 19.3.1, TypeScript 7.0.2, Tailwind CSS 4.3.5로 단계마다 실행해 확인했어요.
+
+## 1. 오늘 만들 것: 상태는 모두 `App`에, 화면 조각은 아래에
+
+앱의 구조는 한 문장이에요. **`App`이 값을 모두 들고 있고, 아래 컴포넌트는 받은 값을 그리기만 해요.**
+
+<Figure label="MOVIE PICK의 전체 지도">
+  <Layers
+    layers={[
+      [{ title: "App", tone: "blue", lines: ["상태(state)를 모두 가진 곳", "`movies`, `keyword`, `genre`, `selectedId`, `favoriteIds`"] }],
+      [
+        { via: "고른 영화가 없으면", title: "목록 화면", tone: "amber", lines: ["`SearchBar`", "`GenreFilter`", "`MovieList` 안에 `MovieCard` 여러 장"] },
+        { via: "고른 영화가 있으면", title: "상세 화면", tone: "rust", lines: ["`MovieDetail`", "그 안에 `MovieInfo`, `Synopsis`, `CastList`, `ReviewList`"] },
+      ],
+    ]}
+  />
+</Figure>
+
+왜 모두 `App`에 둘까요? 검색어는 `SearchBar`가 보여 주지만, 걸러진 결과는 `MovieList`가 그려요. 형제끼리는 값을 직접 주고받을 수 없어서, 둘의 부모가 들고 있다가 나눠 줘요. 이것을 **상태 끌어올리기**(lifting state up)라고 해요.
+
+<Figure label="값은 내려가고, 바꿔 달라는 부탁은 올라온다">
+  <Boxes
+    row={[
+      { title: "App", tone: "blue", lines: ["`keyword`를 가진 곳", "바꿀 수 있는 것도 여기뿐"] },
+      { arrow: "값과 함수를 props로" },
+      { title: "SearchBar", tone: "amber", lines: ["`keyword`를 보여 준다", "글자가 바뀌면 `onKeywordChange(글자)`를 부른다"] },
+    ]}
+  />
+</Figure>
+
+만드는 순서는 이래요. 절이 끝날 때마다 화면에 새로 보이는 것이 있어요.
+
+<Figure label="조립 순서">
+  <Seq
+    steps={[
+      { title: "준비", body: "프로젝트, 프록시, 영화 서버 (2절)" },
+      { title: "타입", body: "데이터 모양을 먼저 적는다 (3절)" },
+      { title: "불러오기", body: "로딩, 에러, 성공 화면 (4절)" },
+      { title: "카드 목록", body: "배열을 카드로 (5절)" },
+      { title: "검색과 장르", body: "보여 줄 영화만 거르기 (6절)" },
+      { title: "상세 화면", body: "카드를 누르면 바뀌는 화면 (7절)" },
+      { title: "찜", body: "하트, 저장, 찜 탭 (8절)" },
+    ]}
+  />
+</Figure>
+
+## 2. 준비: 빈 프로젝트와 영화 서버를 함께 켠다
+
+서버가 둘이에요. 화면을 주는 **Vite 개발 서버**(5180번)와 영화 JSON을 주는 **파이썬 서버**(8001번)예요.
+
+> **시작 파일:** <a href="/downloads/movie-pick-start.zip" download>movie-pick-start.zip 내려받기</a>. 손으로 칠 필요가 없는 두 파일, 영화 네 편이 든 `server/api/movies.json`과 계산 함수 `src/utils/movie.ts`가 들어 있어요. `answers` 폴더에는 4절부터 8절까지 절마다 끝난 상태의 `src`가 있어요.
+
+### 할 일
+
+첫 터미널에서 프로젝트를 만들고 시작 파일을 풀어요.
+
+```bash
+cd ~/dev
+npm create vite@latest movie-pick -- \
+  --template react-ts --no-interactive
+cd movie-pick
+npm install
+npm install tailwindcss @tailwindcss/vite
+rm -rf src/App.css src/assets
+unzip -o ~/Downloads/movie-pick-start.zip -d ~/dev
+code .
+```
+
+그다음 파일 세 개를 고쳐요.
+
+- `vite.config.ts`: `plugins`에 `tailwindcss()`를 더하고, `server`에 `port: 5180`과 `proxy`(`"/api"`를 `"http://127.0.0.1:8001"`로)를 적어요.
+- `src/index.css`: 모두 지우고 `@import "tailwindcss";` 한 줄만 남겨요.
+- `src/App.tsx`: 모두 지우고 `MOVIE PICK` 글자만 보이는 빈 틀을 만들어요. 바깥 `<div>`는 `min-h-screen bg-slate-900 text-white`, 안쪽 `<main>`은 `max-w-5xl mx-auto px-4 py-10`이에요.
+
+이제 터미널 두 개에서 하나씩 켜요.
+
+```bash
+cd ~/dev/movie-pick/server
+uv run python -m http.server 8001
+```
+
+```bash
+cd ~/dev/movie-pick
+npm run dev
+```
+
+### 확인
+
+- `http://localhost:5180`에 어두운 바탕과 `MOVIE PICK` 글자가 보여요.
+- `http://localhost:5180/api/movies.json`을 열면 영화 JSON이 보여요. 5180으로 물었는데 8001의 파일이 왔으니 **프록시**(proxy)가 붙은 거예요.
+
+<details>
+<summary>정답 보기</summary>
+
+`vite.config.ts`
+
+```ts
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  server: {
+    port: 5180,
+    proxy: {
+      "/api": "http://127.0.0.1:8001",
+    },
+  },
+});
+```
+
+`src/App.tsx`
+
+```tsx
+function App() {
+  return (
+    <div className="min-h-screen bg-slate-900 text-white">
+      <main className="max-w-5xl mx-auto px-4 py-10">
+        <p>MOVIE PICK</p>
+      </main>
+    </div>
+  );
+}
+
+export default App;
+```
+
+</details>
+
+## 3. 타입: 데이터 모양을 먼저 적으면 나머지를 편집기가 도와준다
+
+컴포넌트보다 **타입**을 먼저 만들어요. `movies.json`의 영화 한 편이 어떤 칸으로 되어 있는지 적어 두면, 그다음부터 `movie.`만 쳐도 편집기가 칸 이름을 보여 주고 오타를 잡아 줘요.
+
+<Figure label="Movie 안에 다른 타입이 들어간다">
+  <Boxes
+    row={[
+      { title: "Movie", tone: "blue", lines: ["칸 12개", "`genre`, `ageRating`, `status`", "`cast`, `reviews`"] },
+      { arrow: "칸마다 정해진 모양" },
+      { title: "정해진 글자만", tone: "amber", lines: ["`Genre`", "`AgeRating`", "`ShowStatus`"] },
+      { title: "객체의 배열", tone: "rust", lines: ["`CastMember[]`", "`Review[]`"] },
+    ]}
+  />
+</Figure>
+
+### 할 일
+
+`src/types.ts`를 만들고 `export type`으로 적어요. `movies.json`을 옆에 띄워 두고 칸 이름을 그대로 옮겨요.
+
+- 정해진 글자만 되는 **유니온 타입**(union type) 네 개
+  - `Genre`: SF, 드라마, 코미디, 스릴러
+  - `AgeRating`: 전체관람가, 12세, 15세, 청소년관람불가
+  - `ShowStatus`: 상영중, 개봉예정, 상영종료
+  - `LoadStatus`: loading, success, error (4절에서 써요)
+- `CastMember`: `name`, `role`
+- `Review`: `id`, `rating`, `content`, `author`
+- `Movie`: 칸 12개. `cast`는 `CastMember[]`, `reviews`는 `Review[]`예요.
+
+<Note title="함정">
+
+- 파일 이름은 `type.ts`가 아니라 `types.ts`예요. `utils/movie.ts`가 `"../types"`를 찾아요.
+- `ageRating`을 그냥 `string`으로 두면 3절은 조용히 지나가고, 7절에서 배지 색을 고를 때 막혀요.
+
+```text
+Argument of type 'string' is not assignable to parameter of type 'AgeRating'.
+```
+
+</Note>
+
+### 확인
+
+화면은 그대로예요. 대신 타입 검사를 돌려 아무것도 나오지 않으면 맞아요. 이 명령은 절이 끝날 때마다 한 번씩 돌려요.
+
+```bash
+npx tsc -b
+```
+
+<details>
+<summary>정답 보기</summary>
+
+`src/types.ts`
+
+```ts
+export type Genre = "SF" | "드라마" | "코미디" | "스릴러";
+export type AgeRating =
+  | "전체관람가"
+  | "12세"
+  | "15세"
+  | "청소년관람불가";
+export type ShowStatus = "상영중" | "개봉예정" | "상영종료";
+export type LoadStatus = "loading" | "success" | "error";
+
+export type CastMember = {
+  name: string;
+  role: string;
+};
+
+export type Review = {
+  id: number;
+  rating: number;
+  content: string;
+  author: string;
+};
+
+export type Movie = {
+  id: number;
+  title: string;
+  year: number;
+  genre: Genre;
+  runtime: number;
+  director: string;
+  ageRating: AgeRating;
+  status: ShowStatus;
+  synopsis: string;
+  posterColor: string;
+  cast: CastMember[];
+  reviews: Review[];
+};
+```
+
+</details>
+
+## 4. 불러오기: 화면은 로딩, 에러, 성공 셋 중 하나다
+
+서버에서 받아 오는 일은 시간이 걸리고 실패할 수도 있어요. 그래서 `status` 상태 하나로 지금이 셋 중 어디인지 기억하고, 그에 맞는 화면만 그려요.
+
+<Figure label="status가 화면을 고른다">
+  <Boxes
+    row={[
+      { title: "loading", tone: "amber", lines: ["처음 값", "`불러오는 중...`"] },
+      { title: "success", tone: "ok", lines: ["`setMovies(data)` 다음", "`영화 4편`"] },
+      { title: "error", tone: "red", lines: ["`catch`로 왔을 때", "이유와 `다시 시도` 버튼"] },
+    ]}
+  />
+</Figure>
+
+### 할 일
+
+`src/App.tsx`에서만 작업해요.
+
+1. 상태 세 개를 만들어요.
+   - `movies`: `Movie[]`, 처음 값 `[]`
+   - `status`: `LoadStatus`, 처음 값 `"loading"`
+   - `errorMessage`: 처음 값 `""`
+2. `async function loadMovies()`를 `App` 안에 만들어요. 순서는 이래요.
+   - `setStatus("loading")`
+   - `try` 안에서 `fetch("/api/movies.json", { cache: "no-store" })`
+   - `res.ok`가 거짓이면 상태 코드를 넣은 `Error`를 `throw`
+   - JSON을 꺼내 `movies`에 넣고 `status`를 `"success"`로
+   - `catch`에서 오류 글자를 `errorMessage`에 넣고 `status`를 `"error"`로
+3. `useEffect`로 처음 한 번 `loadMovies()`를 불러요.
+4. `<main>` 안에 `status`마다 한 덩어리씩, `&&`로 세 덩어리를 써요. 에러 덩어리에는 `onClick`이 `loadMovies`인 `<button>`을 넣어요. 클래스는 `mt-3 px-4 py-2 rounded bg-yellow-400 text-slate-900 font-bold cursor-pointer`예요.
+
+<Note title="함정">
+
+- **`&&`와 `??`는 달라요.** `status === "loading"`은 늘 `true` 아니면 `false`라서, 비어 있을 때만 오른쪽을 쓰는 `??`로는 아무것도 그려지지 않아요. 화면이 텅 비어요.
+- **갈래가 셋이면 삼항을 겹치지 말아요.** 마지막 `:`를 빠뜨리면 `':' expected` 오류가 나요. `&&` 세 덩어리가 읽기도 쉬워요.
+- **주소에 `http://localhost:8001`을 쓰지 말아요.** 프록시를 건너뛰어서 브라우저가 막아요. 이 규칙이 **CORS**이고, 화면에는 `Failed to fetch`가 떠요.
+- **`catch (error)`의 괄호에는 이름만 써요.** `error`는 무엇인지 모르는 타입(`unknown`)이라, 블록 안에서 `error instanceof Error`로 확인한 뒤 `error.message`를 꺼내요.
+- **`useEffect(() => loadMovies, [])`는 부르는 것이 아니에요.** 함수를 돌려주기만 해요. 중괄호 안에서 `loadMovies();`로 불러요.
+
+</Note>
+
+### 확인
+
+- 새로고침하면 `영화 4편`이 보여요.
+- 파이썬 서버를 `Ctrl + C`로 끄고 새로고침하면 `영화를 불러오지 못했습니다. 요청 실패 (502)`가 보여요.
+- 서버를 다시 켜고 `다시 시도`를 누르면 `영화 4편`으로 돌아와요.
+
+<details>
+<summary>정답 보기</summary>
+
+`src/App.tsx`
+
+```tsx
+import { useEffect, useState } from "react";
+import type { LoadStatus, Movie } from "./types";
+
+function App() {
+  const [movies, setMovies] = useState<Movie[]>([]);
+  const [status, setStatus] = useState<LoadStatus>("loading");
+  const [errorMessage, setErrorMessage] = useState("");
+
+  async function loadMovies() {
+    setStatus("loading");
+    try {
+      const res = await fetch("/api/movies.json", { cache: "no-store" });
+      if (!res.ok) {
+        throw new Error(`요청 실패 (${res.status})`);
+      }
+      const data: Movie[] = await res.json();
+      setMovies(data);
+      setStatus("success");
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error ? error.message : "알 수 없는 오류",
+      );
+      setStatus("error");
+    }
+  }
+
+  useEffect(() => {
+    loadMovies();
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-slate-900 text-white">
+      <main className="max-w-5xl mx-auto px-4 py-10">
+        {status === "loading" && <p>불러오는 중...</p>}
+        {status === "error" && (
+          <div>
+            <p>영화를 불러오지 못했습니다. {errorMessage}</p>
+            <button
+              className="mt-3 px-4 py-2 rounded bg-yellow-400 text-slate-900 font-bold cursor-pointer"
+              onClick={loadMovies}
+            >
+              다시 시도
+            </button>
+          </div>
+        )}
+        {status === "success" && <p>영화 {movies.length}편</p>}
+      </main>
+    </div>
+  );
+}
+
+export default App;
+```
+
+`cache: "no-store"`는 브라우저가 예전에 받은 응답을 다시 쓰지 않게 해요. 이것을 빼면 서버를 꺼도 영화가 계속 보여서 에러 화면을 확인할 수 없어요.
+
+`npm run lint`를 돌리면 `useEffect` 안에서 상태를 바꾼다는 경고(`set-state-in-effect`)가 하나 나와요. 오류가 아니라 경고이고, 이 앱에서는 그대로 두어도 괜찮아요.
+
+</details>
+
+## 5. 카드 목록: 배열 하나가 카드 여러 장이 된다
+
+`App`은 배열을 통째로 `MovieList`에 넘기고, `MovieList`는 `map`으로 한 편씩 `MovieCard`에 넘겨요.
+
+<Figure label="movies가 카드가 되기까지">
+  <Relay
+    legs={[
+      { fn: "App", desc: "배열을 통째로 넘겨요", value: "movies" },
+      { fn: "MovieList", desc: "`map`으로 한 편씩 꺼내요", value: "movie" },
+      { fn: "MovieCard", desc: "카드 한 장을 그려요", value: "카드" },
+    ]}
+  />
+</Figure>
+
+둘로 나누는 이유는 아는 것이 다르기 때문이에요. `MovieCard`는 **한 장의 모양**만, `MovieList`는 **여러 장을 늘어놓는 법**만 알아요. 6절에서 배열이 줄어들어도 카드는 손댈 것이 없어요.
+
+### 할 일
+
+`src/components` 폴더를 만들고 파일 두 개를 넣어요.
+
+`MovieCard.tsx`, props는 `movie: Movie` 하나예요.
+
+- 바깥 `<div>`: `rounded-lg bg-slate-800 overflow-hidden`
+  - 포스터 `<div>`: `h-40 flex items-center justify-center p-4 bg-linear-to-br`에 `movie.posterColor`를 이어 붙여요.
+    - 제목 `<span>`: `text-xl font-bold text-center`
+  - 글 `<div>`: `p-4 space-y-1`
+    - 제목 `<p>`: `font-bold`
+    - 장르와 상영 시간 `<p>`: `text-sm text-gray-400`
+    - 평점 `<p>`: `text-sm text-yellow-400`. 리뷰가 없으면 `리뷰 없음`, 있으면 `★ 4.3`처럼 보여요.
+
+`MovieList.tsx`, props는 `movies: Movie[]` 하나예요.
+
+- 배열이 비었으면 `<p>`로 `검색 결과가 없습니다`(`text-gray-400`)
+- 아니면 `<div>`(`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4`) 안에 `map`으로 카드
+
+마지막으로 `App`의 성공 덩어리를 `MovieList`로 바꿔요. `App`은 `MovieCard`를 몰라도 되니 `import`하지 않아요.
+
+<Note title="함정">
+
+- **`return`을 빠뜨리면 화면이 비어요.** `MovieList` 끝의 `return`을 지워 보니 타입 검사도 조용히 지나갔어요. 카드가 안 보이면 `return`부터 봐요.
+- **`map` 안의 맨 바깥 태그에 `key`를 붙여요.** 빠뜨리면 콘솔에 `Each child in a list should have a unique "key" prop.` 경고가 떠요.
+- **시간과 평균은 새로 계산하지 말아요.** `utils/movie.ts`의 `formatRuntime`과 `getAverageRating`을 불러 써요.
+
+</Note>
+
+### 확인
+
+- 카드가 네 장이고, 넓은 창에서 3열, 휴대폰 폭에서 1열이에요.
+- **검은 숲의 약속** 카드에는 `리뷰 없음`이 보여요.
+
+<details>
+<summary>정답 보기</summary>
+
+`src/components/MovieCard.tsx`
+
+```tsx
+import type { Movie } from "../types";
+import { formatRuntime, getAverageRating } from "../utils/movie";
+
+function MovieCard({ movie }: { movie: Movie }) {
+  return (
+    <div className="rounded-lg bg-slate-800 overflow-hidden">
+      <div
+        className={`h-40 flex items-center justify-center p-4 bg-linear-to-br ${movie.posterColor}`}
+      >
+        <span className="text-xl font-bold text-center">{movie.title}</span>
+      </div>
+      <div className="p-4 space-y-1">
+        <p className="font-bold">{movie.title}</p>
+        <p className="text-sm text-gray-400">
+          {movie.genre} | {formatRuntime(movie.runtime)}
+        </p>
+        <p className="text-sm text-yellow-400">
+          {movie.reviews.length === 0
+            ? "리뷰 없음"
+            : `★ ${getAverageRating(movie.reviews)}`}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export default MovieCard;
+```
+
+`src/components/MovieList.tsx`
+
+```tsx
+import type { Movie } from "../types";
+import MovieCard from "./MovieCard";
+
+function MovieList({ movies }: { movies: Movie[] }) {
+  if (movies.length === 0) {
+    return <p className="text-gray-400">검색 결과가 없습니다</p>;
+  }
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {movies.map((movie) => (
+        <MovieCard key={movie.id} movie={movie} />
+      ))}
+    </div>
+  );
+}
+
+export default MovieList;
+```
+
+`src/App.tsx`에서 바뀐 줄
+
+```tsx
+import MovieList from "./components/MovieList";
+```
+
+```tsx
+{status === "success" && <MovieList movies={movies} />}
+```
+
+</details>
+
+## 6. 검색과 장르: 거른 목록은 상태가 아니라 계산이다
+
+새 상태는 `keyword`와 `genre` 둘뿐이에요. 화면에 보일 목록 `visibleMovies`는 상태로 만들지 않고 **그릴 때마다 계산**해요.
+
+<Figure label="visibleMovies는 매번 새로 만든다">
+  <Boxes
+    row={[
+      { title: "상태 셋", tone: "blue", lines: ["`movies`", "`keyword`", "`genre`"] },
+      { arrow: "`filter`로 계산" },
+      { title: "visibleMovies", tone: "ok", lines: ["조건에 맞는 영화만 남은 새 배열", "`MovieList`가 받아 그린다"] },
+    ]}
+  />
+</Figure>
+
+이미 있는 상태로 만들 수 있는 값을 **파생 값**(derived value)이라고 해요. 이것까지 상태로 두면 셋 중 하나가 바뀔 때마다 직접 맞춰 줘야 해서, 한 번만 잊어도 화면이 어긋나요.
+
+### 할 일
+
+`SearchBar.tsx`
+
+- props: `keyword: string`, `onKeywordChange: (value: string) => void`
+- `<input>` 하나: `w-full rounded-lg bg-slate-800 px-4 py-3 text-white placeholder-gray-500`
+- `value`에는 `keyword`, `onChange`에서는 입력한 글자(`e.target.value`)로 `onKeywordChange`를 불러요.
+
+`GenreFilter.tsx`
+
+- props: `genre: Genre | "전체"`, `onGenreChange: (genre: Genre | "전체") => void`
+- 함수 밖에 버튼으로 만들 배열 `genres`를 둬요. `"전체"`가 맨 앞이에요.
+- `<div>`(`flex flex-wrap gap-2`) 안에 `map`으로 `<button>`: `rounded-full px-3 py-1 text-sm cursor-pointer`
+  - 고른 버튼은 `bg-yellow-400 text-slate-900`, 나머지는 `bg-slate-800 text-gray-300`
+
+`App.tsx`
+
+1. 상태 `keyword`(처음 값 `""`)와 `genre`(처음 값 `"전체"`)를 더해요.
+2. `return` 위에서 `visibleMovies`를 계산해요. 조건은 두 개예요.
+   - 제목에 검색어가 들어 있다(검색어는 `trim()`으로 앞뒤 빈칸을 떼고, 양쪽 모두 소문자로 바꿔 비교)
+   - 장르가 `"전체"`이거나 영화의 장르와 같다
+3. 성공 덩어리를 `<div>`(`space-y-6`)로 감싸고 `SearchBar`, `GenreFilter`, `MovieList`를 차례로 넣어요.
+
+<Figure label="영화 한 편이 filter를 지나는 길">
+  <GateFlow
+    gates={[
+      { q: "제목에 검색어가 없나?", code: "!titleMatch", out: "목록에서 빠진다" },
+      { q: "장르가 다른가?", code: "!genreMatch", out: "목록에서 빠진다" },
+    ]}
+    pass={{ text: "화면에 남는다", code: "titleMatch && genreMatch" }}
+  />
+</Figure>
+
+<Note title="함정">
+
+- **`map`의 이름을 `genre`로 짓지 말아요.** props의 `genre`를 가려서 어떤 버튼을 골랐는지 비교할 수 없어요. `item`처럼 다른 이름을 써요.
+- **`onClick={(item) => onGenreChange(item)}`의 `item`은 장르가 아니라 클릭 이벤트예요.** 괄호를 비워 `() => onGenreChange(item)`으로 써요.
+- **`"전체"`는 `Genre`에 없는 글자예요.** 상태, props의 값, props의 함수 세 곳 모두 `Genre | "전체"`로 적어요. 한 곳이라도 빠지면 이렇게 막혀요.
+
+```text
+Argument of type '"전체" | Genre' is not assignable to parameter of type 'Genre'.
+```
+
+</Note>
+
+### 확인
+
+- `달`을 치면 **달의 뒷면 우체국** 한 편만 남아요.
+- 그대로 `드라마`를 누르면 `검색 결과가 없습니다`가 나와요. 두 조건이 함께 걸린 거예요.
+- 검색어를 지우면 **여름 끝의 라디오** 한 편, `전체`를 누르면 네 편이에요.
+
+<details>
+<summary>정답 보기</summary>
+
+`src/components/SearchBar.tsx`
+
+```tsx
+type SearchBarProps = {
+  keyword: string;
+  onKeywordChange: (value: string) => void;
+};
+
+function SearchBar({ keyword, onKeywordChange }: SearchBarProps) {
+  return (
+    <input
+      className="w-full rounded-lg bg-slate-800 px-4 py-3 text-white placeholder-gray-500"
+      type="text"
+      placeholder="영화 제목 검색"
+      value={keyword}
+      onChange={(e) => onKeywordChange(e.target.value)}
+    />
+  );
+}
+
+export default SearchBar;
+```
+
+`src/components/GenreFilter.tsx`
+
+```tsx
+import type { Genre } from "../types";
+
+const genres: (Genre | "전체")[] = [
+  "전체",
+  "SF",
+  "드라마",
+  "코미디",
+  "스릴러",
+];
+
+type GenreFilterProps = {
+  genre: Genre | "전체";
+  onGenreChange: (genre: Genre | "전체") => void;
+};
+
+function GenreFilter({ genre, onGenreChange }: GenreFilterProps) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {genres.map((item) => (
+        <button
+          key={item}
+          className={`rounded-full px-3 py-1 text-sm cursor-pointer ${
+            item === genre
+              ? "bg-yellow-400 text-slate-900"
+              : "bg-slate-800 text-gray-300"
+          }`}
+          onClick={() => onGenreChange(item)}
+        >
+          {item}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export default GenreFilter;
+```
+
+`src/App.tsx`에 더한 상태와 계산
+
+```tsx
+const [keyword, setKeyword] = useState("");
+const [genre, setGenre] = useState<Genre | "전체">("전체");
+
+const visibleMovies = movies.filter((movie) => {
+  const titleMatch = movie.title
+    .toLowerCase()
+    .includes(keyword.trim().toLowerCase());
+  const genreMatch = genre === "전체" || movie.genre === genre;
+  return titleMatch && genreMatch;
+});
+```
+
+`src/App.tsx`의 성공 덩어리
+
+```tsx
+{status === "success" && (
+  <div className="space-y-6">
+    <SearchBar keyword={keyword} onKeywordChange={setKeyword} />
+    <GenreFilter genre={genre} onGenreChange={setGenre} />
+    <MovieList movies={visibleMovies} />
+  </div>
+)}
+```
+
+</details>
+
+## 7. 상세 화면: 영화가 아니라 `id`만 기억한다
+
+카드를 누르면 상세 화면으로 바뀌어요. 새 상태는 `selectedId` 하나예요. 숫자면 상세 화면, `null`이면 목록 화면이에요.
+
+<Figure label="카드를 누르면 일어나는 일">
+  <Seq
+    steps={[
+      { title: "MovieCard", body: "카드를 누르면 받은 `onSelect()`를 부른다" },
+      { title: "MovieList", body: "그 카드의 `movie.id`를 붙여 `onSelect(3)`으로 올린다" },
+      { title: "App", body: "`selectedId`가 3이 되고 다시 그린다" },
+      { title: "find", body: "`movies`에서 `id`가 3인 영화를 찾아 `selectedMovie`에 담는다" },
+      { title: "화면 바꾸기", body: "찾았으면 `MovieDetail`, 없으면 목록" },
+    ]}
+  />
+</Figure>
+
+영화를 통째로 상태에 넣지 않는 이유는 6절과 같아요. `id`만 있으면 `movies`에서 언제든 찾을 수 있으니, 같은 영화를 두 군데에 들고 있을 필요가 없어요.
+
+### 할 일
+
+작은 조각부터 만들어요.
+
+- `Synopsis.tsx`: props `synopsis: string`. 제목 `줄거리`와 `<p>`(`leading-relaxed text-gray-300`)
+- `CastList.tsx`: props `cast: CastMember[]`. 제목 `출연진`과 `map`으로 만든 칸
+- `ReviewList.tsx`: props `reviews: Review[]`. 제목 옆에 평균, 리뷰가 없으면 `아직 리뷰가 없습니다.`
+- `MovieInfo.tsx`: props `movie: Movie`. 큰 포스터, 등급 배지(`getRatingBadgeClass`), 제목, 연도와 장르와 시간, 감독, 평점
+
+세 조각은 `<section>`으로 감싸고, 제목 `<h2>`에는 `text-lg font-bold mb-3`을 줘요. 칸을 늘어놓는 곳은 `grid grid-cols-1 md:grid-cols-3 gap-4`, 칸 하나는 `rounded-lg bg-slate-800 p-4`예요.
+
+이제 조각을 모아요.
+
+- `MovieDetail.tsx`: props `movie: Movie`, `onBack: () => void`. `<div>`(`space-y-12`) 안에 `← 목록으로` 버튼과 조각 네 개
+- `MovieCard.tsx`: props에 `onSelect: () => void`를 더하고, 바깥 `<div>`에 `onClick`과 `cursor-pointer`
+- `MovieList.tsx`: props에 `onSelect: (id: number) => void`를 더하고, 카드마다 `() => onSelect(movie.id)`를 넘겨요.
+- `App.tsx`: 상태 `selectedId`(`number | null`, 처음 값 `null`), `find`로 찾은 `selectedMovie`, 성공 덩어리 안의 삼항
+
+<Note title="함정">
+
+- **`useState(null)`만 쓰면 숫자를 넣을 수 없어요.** 처음 값이 `null`이라 타입도 `null`로 굳어요. `useState<number | null>(null)`로 적어요.
+- **삼항의 조건은 `selectedId`가 아니라 `selectedMovie`예요.** `find`는 못 찾으면 `undefined`를 줘요. `selectedMovie ? ... : ...`로 물어야 타입 검사도 "여기서는 영화가 있다"고 믿어요.
+- **출연진을 `cast[0]`, `cast[1]`로 하나씩 꺼내지 말아요.** 리뷰가 두 개거나 없는 영화에서 바로 깨져요. 개수가 달라질 수 있으면 `map`이에요.
+
+</Note>
+
+### 확인
+
+- `숲`을 검색하고 카드를 누르면 상세 화면에 `리뷰 0개`와 `아직 리뷰가 없습니다.`가 보여요.
+- `← 목록으로`를 누르면 검색어 `숲`이 그대로 남아 있어요. `keyword`가 `App`에 있어서, `SearchBar`가 사라졌다 다시 나와도 값은 그대로예요.
+
+<details>
+<summary>정답 보기</summary>
+
+`src/components/Synopsis.tsx`
+
+```tsx
+function Synopsis({ synopsis }: { synopsis: string }) {
+  return (
+    <section>
+      <h2 className="text-lg font-bold mb-3">줄거리</h2>
+      <p className="leading-relaxed text-gray-300">{synopsis}</p>
+    </section>
+  );
+}
+
+export default Synopsis;
+```
+
+`src/components/CastList.tsx`
+
+```tsx
+import type { CastMember } from "../types";
+
+function CastList({ cast }: { cast: CastMember[] }) {
+  return (
+    <section>
+      <h2 className="text-lg font-bold mb-3">출연진</h2>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {cast.map((member) => (
+          <div key={member.name} className="rounded-lg bg-slate-800 p-4">
+            <p className="font-bold">{member.name}</p>
+            <p className="text-sm text-gray-400">{member.role}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export default CastList;
+```
+
+`src/components/ReviewList.tsx`
+
+```tsx
+import type { Review } from "../types";
+import { getAverageRating } from "../utils/movie";
+
+function ReviewList({ reviews }: { reviews: Review[] }) {
+  return (
+    <section>
+      <h2 className="text-lg font-bold mb-3">
+        관객 리뷰
+        <span className="ml-2 text-yellow-400">
+          평균 {getAverageRating(reviews)}
+        </span>
+      </h2>
+      {reviews.length === 0 ? (
+        <p className="text-gray-400">아직 리뷰가 없습니다.</p>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {reviews.map((review) => (
+            <div key={review.id} className="rounded-lg bg-slate-800 p-4">
+              <p className="text-yellow-400">{"★".repeat(review.rating)}</p>
+              <p>{review.content}</p>
+              <p className="text-sm text-gray-400">{review.author}</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+export default ReviewList;
+```
+
+`src/components/MovieInfo.tsx`
+
+```tsx
+import type { Movie } from "../types";
+import {
+  formatRuntime,
+  getAverageRating,
+  getRatingBadgeClass,
+} from "../utils/movie";
+
+function MovieInfo({ movie }: { movie: Movie }) {
+  return (
+    <section className="flex flex-col md:flex-row gap-8 items-center md:items-start">
+      <div
+        className={`w-48 aspect-[2/3] shrink-0 rounded-xl bg-linear-to-br ${movie.posterColor} flex items-end p-4 shadow-lg`}
+      >
+        <p className="text-lg font-bold">{movie.title}</p>
+      </div>
+      <div className="w-full space-y-3 md:pt-10">
+        <span
+          className={`rounded px-2 py-0.5 text-xs font-bold ${getRatingBadgeClass(movie.ageRating)}`}
+        >
+          {movie.ageRating}
+        </span>
+        <h2 className="text-3xl font-bold">{movie.title}</h2>
+        <p className="text-gray-300">
+          {movie.year} | {movie.genre} | {formatRuntime(movie.runtime)}
+        </p>
+        <p className="text-gray-400">
+          감독 {movie.director} | {movie.status}
+        </p>
+        <p className="text-xl font-bold text-yellow-400">
+          ★ {getAverageRating(movie.reviews)}
+          <span className="ml-2 text-sm font-normal text-gray-400">
+            / 5 (리뷰 {movie.reviews.length}개)
+          </span>
+        </p>
+      </div>
+    </section>
+  );
+}
+
+export default MovieInfo;
+```
+
+`src/components/MovieDetail.tsx`
+
+```tsx
+import type { Movie } from "../types";
+import CastList from "./CastList";
+import MovieInfo from "./MovieInfo";
+import ReviewList from "./ReviewList";
+import Synopsis from "./Synopsis";
+
+type MovieDetailProps = {
+  movie: Movie;
+  onBack: () => void;
+};
+
+function MovieDetail({ movie, onBack }: MovieDetailProps) {
+  return (
+    <div className="space-y-12">
+      <button
+        className="text-sm text-gray-400 hover:text-white cursor-pointer"
+        onClick={onBack}
+      >
+        ← 목록으로
+      </button>
+      <MovieInfo movie={movie} />
+      <Synopsis synopsis={movie.synopsis} />
+      <CastList cast={movie.cast} />
+      <ReviewList reviews={movie.reviews} />
+    </div>
+  );
+}
+
+export default MovieDetail;
+```
+
+`src/components/MovieCard.tsx`에서 바뀐 곳
+
+```tsx
+type MovieCardProps = {
+  movie: Movie;
+  onSelect: () => void;
+};
+
+function MovieCard({ movie, onSelect }: MovieCardProps) {
+  return (
+    <div
+      className="rounded-lg bg-slate-800 overflow-hidden cursor-pointer"
+      onClick={onSelect}
+    >
+```
+
+`src/components/MovieList.tsx`
+
+```tsx
+import type { Movie } from "../types";
+import MovieCard from "./MovieCard";
+
+type MovieListProps = {
+  movies: Movie[];
+  onSelect: (id: number) => void;
+};
+
+function MovieList({ movies, onSelect }: MovieListProps) {
+  if (movies.length === 0) {
+    return <p className="text-gray-400">검색 결과가 없습니다</p>;
+  }
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {movies.map((movie) => (
+        <MovieCard
+          key={movie.id}
+          movie={movie}
+          onSelect={() => onSelect(movie.id)}
+        />
+      ))}
+    </div>
+  );
+}
+
+export default MovieList;
+```
+
+`src/App.tsx`에 더한 상태와 계산
+
+```tsx
+const [selectedId, setSelectedId] = useState<number | null>(null);
+
+const selectedMovie = movies.find((movie) => movie.id === selectedId);
+```
+
+`src/App.tsx`의 성공 덩어리
+
+```tsx
+{status === "success" &&
+  (selectedMovie ? (
+    <MovieDetail
+      movie={selectedMovie}
+      onBack={() => setSelectedId(null)}
+    />
+  ) : (
+    <div className="space-y-6">
+      <SearchBar keyword={keyword} onKeywordChange={setKeyword} />
+      <GenreFilter genre={genre} onGenreChange={setGenre} />
+      <MovieList movies={visibleMovies} onSelect={setSelectedId} />
+    </div>
+  ))}
+```
+
+</details>
+
+## 8. 찜: 하나의 배열을 네 군데가 함께 쓴다
+
+찜한 영화의 `id`만 모은 배열 `favoriteIds`를 `App`에 둬요. 카드의 하트, 상세 화면의 버튼, 헤더의 개수, 찜 탭이 모두 이 배열 하나를 봐요. 그래서 어디서 눌러도 네 군데가 같이 바뀌어요.
+
+<Figure label="favoriteIds 하나를 나눠 쓰는 곳">
+  <FanOut
+    call="favoriteIds = [1, 3]"
+    targets={[
+      { title: "카드와 상세 버튼", result: "♥ / ♡", why: "`includes(movie.id)`" },
+      { title: "헤더", result: "찜 (2)", why: "`favoriteIds.length`" },
+      { title: "찜 탭", result: "영화 2편", why: "`filter`의 세 번째 조건" },
+    ]}
+  />
+</Figure>
+
+### 할 일
+
+한 번에 다 하지 말고 세 번으로 나눠요. 번호마다 화면에서 확인하고 넘어가요.
+
+**1) 카드 하트와 저장**
+
+- `App`에 `favoriteIds: number[]`를 만들어요. 처음 값은 `localStorage`에서 읽어요. `useState`에 값 대신 **함수**를 넘기면 처음 한 번만 실행돼요. 이것을 **지연 초기화**(lazy initializer)라고 해요.
+- `favoriteIds`가 바뀔 때마다 `useEffect`로 저장해요. 글자만 저장할 수 있으니 `JSON.stringify`로 바꿔요.
+- `toggleFavorite(id)`: 이미 있으면 빼고, 없으면 끝에 더해요.
+- `MovieList`와 `MovieCard`에 찜 여부와 누르는 함수를 내려보내고, 카드의 평점 옆에 하트 버튼(`text-xl text-pink-400 cursor-pointer`)을 달아요.
+
+**2) 상세 화면의 찜 버튼**
+
+- `MovieDetail`을 거쳐 `MovieInfo`까지 `isFavorite`과 `onToggleFavorite`을 내려보내요.
+- 버튼 글자는 `♥ 찜 해제`와 `♡ 찜하기`, 색은 `bg-pink-500 text-white`와 `bg-slate-800 text-gray-200`이에요.
+
+**3) 헤더의 찜 탭**
+
+- `App`에 `showFavorites`(처음 값 `false`)를 만들고, `visibleMovies`에 세 번째 조건을 더해요.
+- `Header.tsx`: props는 `favoriteCount`, `showFavorites`, `onShowList`, `onShowFavorites`
+- 탭을 누르면 `selectedId`도 `null`로 돌려요. 상세 화면을 보다가 눌러도 목록이 나와야 하니까요.
+
+<Figure label="toggleFavorite(1)을 두 번 부르면">
+  <Trail label="favoriteIds" values={["[3]", "[3, 1]", "[3]"]} />
+</Figure>
+
+<Note title="함정">
+
+- **하트를 눌렀는데 상세 화면이 열려요.** 하트는 카드 안에 있어서 클릭이 카드까지 올라가요. 이것이 **이벤트 버블링**(event bubbling)이에요. 하트의 `onClick`에서 `e.stopPropagation()`을 먼저 불러요.
+- **뺄 때는 `p !== id`예요.** `filter`는 조건이 참인 것을 **남겨요**. `p === id`로 쓰면 `[1, 2]`에서 1을 뺐을 때 `[2]`가 아니라 `[1]`이 남아요.
+- **저장 이름이 한 글자라도 다르면 새로고침 때 사라져요.** 읽을 때와 쓸 때 같은 이름을 쓰도록 `FAVORITES_KEY` 상수로 빼 둬요.
+- **찜 조건은 `!showFavorites || ...`예요.** 찜 탭이 아닐 때는 무조건 통과시켜야 해요. 6절의 `genre === "전체" ||`와 같은 모양이에요.
+
+</Note>
+
+### 확인
+
+- **달의 뒷면 우체국**과 **골목 탐정 사무소**의 하트를 누르면 헤더가 `찜 (2)`가 되고, 상세 화면은 열리지 않아요.
+- 새로고침해도 `찜 (2)`가 그대로예요.
+- 찜 탭에서 첫 카드를 열어 `♥ 찜 해제`를 누르고 돌아오면 **골목 탐정 사무소** 한 편만 남아요.
+
+<details>
+<summary>정답 보기</summary>
+
+`src/components/Header.tsx`
+
+```tsx
+type HeaderProps = {
+  favoriteCount: number;
+  showFavorites: boolean;
+  onShowList: () => void;
+  onShowFavorites: () => void;
+};
+
+const tabClass = "rounded-full px-3 py-1 cursor-pointer";
+const activeClass = "bg-yellow-400 text-slate-900";
+
+function Header({
+  favoriteCount,
+  showFavorites,
+  onShowList,
+  onShowFavorites,
+}: HeaderProps) {
+  return (
+    <header className="border-b border-slate-800">
+      <div className="max-w-5xl mx-auto px-4 py-4 flex justify-between items-center">
+        <h1 className="font-bold text-yellow-400">MOVIE PICK</h1>
+        <nav className="flex gap-4 text-sm text-gray-300">
+          <button
+            className={`${tabClass} ${showFavorites ? "" : activeClass}`}
+            onClick={onShowList}
+          >
+            목록
+          </button>
+          <button
+            className={`${tabClass} ${showFavorites ? activeClass : ""}`}
+            onClick={onShowFavorites}
+          >
+            찜 ({favoriteCount})
+          </button>
+        </nav>
+      </div>
+    </header>
+  );
+}
+
+export default Header;
+```
+
+`src/components/MovieCard.tsx`
+
+```tsx
+import type { Movie } from "../types";
+import { formatRuntime, getAverageRating } from "../utils/movie";
+
+type MovieCardProps = {
+  movie: Movie;
+  onSelect: () => void;
+  isFavorite: boolean;
+  onToggleFavorite: () => void;
+};
+
+function MovieCard({
+  movie,
+  onSelect,
+  isFavorite,
+  onToggleFavorite,
+}: MovieCardProps) {
+  return (
+    <div
+      className="rounded-lg bg-slate-800 overflow-hidden cursor-pointer"
+      onClick={onSelect}
+    >
+      <div
+        className={`h-40 flex items-center justify-center p-4 bg-linear-to-br ${movie.posterColor}`}
+      >
+        <span className="text-xl font-bold text-center">{movie.title}</span>
+      </div>
+      <div className="p-4 space-y-1">
+        <p className="font-bold">{movie.title}</p>
+        <p className="text-sm text-gray-400">
+          {movie.genre} | {formatRuntime(movie.runtime)}
+        </p>
+        <div className="flex items-center justify-between">
+          <p className="text-sm text-yellow-400">
+            {movie.reviews.length === 0
+              ? "리뷰 없음"
+              : `★ ${getAverageRating(movie.reviews)}`}
+          </p>
+          <button
+            className="text-xl text-pink-400 cursor-pointer"
+            aria-label={isFavorite ? "찜 해제" : "찜하기"}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleFavorite();
+            }}
+          >
+            {isFavorite ? "♥" : "♡"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default MovieCard;
+```
+
+`src/components/MovieList.tsx`
+
+```tsx
+import type { Movie } from "../types";
+import MovieCard from "./MovieCard";
+
+type MovieListProps = {
+  movies: Movie[];
+  onSelect: (id: number) => void;
+  favoriteIds: number[];
+  onToggleFavorite: (id: number) => void;
+};
+
+function MovieList({
+  movies,
+  onSelect,
+  favoriteIds,
+  onToggleFavorite,
+}: MovieListProps) {
+  if (movies.length === 0) {
+    return <p className="text-gray-400">검색 결과가 없습니다</p>;
+  }
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {movies.map((movie) => (
+        <MovieCard
+          key={movie.id}
+          movie={movie}
+          onSelect={() => onSelect(movie.id)}
+          isFavorite={favoriteIds.includes(movie.id)}
+          onToggleFavorite={() => onToggleFavorite(movie.id)}
+        />
+      ))}
+    </div>
+  );
+}
+
+export default MovieList;
+```
+
+`src/components/MovieDetail.tsx`
+
+```tsx
+import type { Movie } from "../types";
+import CastList from "./CastList";
+import MovieInfo from "./MovieInfo";
+import ReviewList from "./ReviewList";
+import Synopsis from "./Synopsis";
+
+type MovieDetailProps = {
+  movie: Movie;
+  onBack: () => void;
+  isFavorite: boolean;
+  onToggleFavorite: () => void;
+};
+
+function MovieDetail({
+  movie,
+  onBack,
+  isFavorite,
+  onToggleFavorite,
+}: MovieDetailProps) {
+  return (
+    <div className="space-y-12">
+      <button
+        className="text-sm text-gray-400 hover:text-white cursor-pointer"
+        onClick={onBack}
+      >
+        ← 목록으로
+      </button>
+      <MovieInfo
+        movie={movie}
+        isFavorite={isFavorite}
+        onToggleFavorite={onToggleFavorite}
+      />
+      <Synopsis synopsis={movie.synopsis} />
+      <CastList cast={movie.cast} />
+      <ReviewList reviews={movie.reviews} />
+    </div>
+  );
+}
+
+export default MovieDetail;
+```
+
+`src/components/MovieInfo.tsx`에서 바뀐 곳
+
+```tsx
+type MovieInfoProps = {
+  movie: Movie;
+  isFavorite: boolean;
+  onToggleFavorite: () => void;
+};
+
+function MovieInfo({
+  movie,
+  isFavorite,
+  onToggleFavorite,
+}: MovieInfoProps) {
+```
+
+```tsx
+<button
+  className={`rounded-lg px-4 py-2 text-sm font-bold cursor-pointer ${
+    isFavorite
+      ? "bg-pink-500 text-white"
+      : "bg-slate-800 text-gray-200"
+  }`}
+  onClick={onToggleFavorite}
+>
+  {isFavorite ? "♥ 찜 해제" : "♡ 찜하기"}
+</button>
+```
+
+완성된 `src/App.tsx`
+
+```tsx
+import { useEffect, useState } from "react";
+import GenreFilter from "./components/GenreFilter";
+import Header from "./components/Header";
+import MovieDetail from "./components/MovieDetail";
+import MovieList from "./components/MovieList";
+import SearchBar from "./components/SearchBar";
+import type { Genre, LoadStatus, Movie } from "./types";
+
+const FAVORITES_KEY = "movie-pick-favorites";
+
+function App() {
+  const [movies, setMovies] = useState<Movie[]>([]);
+  const [status, setStatus] = useState<LoadStatus>("loading");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [keyword, setKeyword] = useState("");
+  const [genre, setGenre] = useState<Genre | "전체">("전체");
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [showFavorites, setShowFavorites] = useState(false);
+  const [favoriteIds, setFavoriteIds] = useState<number[]>(() => {
+    const saved = localStorage.getItem(FAVORITES_KEY);
+    return saved ? JSON.parse(saved) : [];
+  });
+
+  async function loadMovies() {
+    setStatus("loading");
+    try {
+      const res = await fetch("/api/movies.json", { cache: "no-store" });
+      if (!res.ok) {
+        throw new Error(`요청 실패 (${res.status})`);
+      }
+      const data: Movie[] = await res.json();
+      setMovies(data);
+      setStatus("success");
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error ? error.message : "알 수 없는 오류",
+      );
+      setStatus("error");
+    }
+  }
+
+  useEffect(() => {
+    loadMovies();
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem(FAVORITES_KEY, JSON.stringify(favoriteIds));
+  }, [favoriteIds]);
+
+  function toggleFavorite(id: number) {
+    setFavoriteIds((prev) =>
+      prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id],
+    );
+  }
+
+  const visibleMovies = movies.filter((movie) => {
+    const titleMatch = movie.title
+      .toLowerCase()
+      .includes(keyword.trim().toLowerCase());
+    const genreMatch = genre === "전체" || movie.genre === genre;
+    const favoriteMatch = !showFavorites || favoriteIds.includes(movie.id);
+    return titleMatch && genreMatch && favoriteMatch;
+  });
+
+  const selectedMovie = movies.find((movie) => movie.id === selectedId);
+
+  return (
+    <div className="min-h-screen bg-slate-900 text-white">
+      <Header
+        favoriteCount={favoriteIds.length}
+        showFavorites={showFavorites}
+        onShowList={() => {
+          setShowFavorites(false);
+          setSelectedId(null);
+        }}
+        onShowFavorites={() => {
+          setShowFavorites(true);
+          setSelectedId(null);
+        }}
+      />
+      <main className="max-w-5xl mx-auto px-4 py-10">
+        {status === "loading" && <p>불러오는 중...</p>}
+        {status === "error" && (
+          <div>
+            <p>영화를 불러오지 못했습니다. {errorMessage}</p>
+            <button
+              className="mt-3 px-4 py-2 rounded bg-yellow-400 text-slate-900 font-bold cursor-pointer"
+              onClick={loadMovies}
+            >
+              다시 시도
+            </button>
+          </div>
+        )}
+        {status === "success" &&
+          (selectedMovie ? (
+            <MovieDetail
+              movie={selectedMovie}
+              onBack={() => setSelectedId(null)}
+              isFavorite={favoriteIds.includes(selectedMovie.id)}
+              onToggleFavorite={() => toggleFavorite(selectedMovie.id)}
+            />
+          ) : (
+            <div className="space-y-6">
+              <SearchBar keyword={keyword} onKeywordChange={setKeyword} />
+              <GenreFilter genre={genre} onGenreChange={setGenre} />
+              <MovieList
+                movies={visibleMovies}
+                onSelect={setSelectedId}
+                favoriteIds={favoriteIds}
+                onToggleFavorite={toggleFavorite}
+              />
+            </div>
+          ))}
+      </main>
+    </div>
+  );
+}
+
+export default App;
+```
+
+</details>
+
+## 9. 다시 만들 때: 지도만 보고 순서대로
+
+한 번 만들었다면 다음에는 이 절만 펴 놓고 빈 폴더에서 다시 만들어 봐요. 절마다 걸린 시간을 적어 두면 어디가 손에 익었는지 보여요.
+
+| 순서 | 새로 생기는 상태 | 만드는 파일 |
+| --- | --- | --- |
+| 3절 | 없음 | `types.ts` |
+| 4절 | `movies`, `status`, `errorMessage` | `App` |
+| 5절 | 없음 | `MovieCard`, `MovieList` |
+| 6절 | `keyword`, `genre` | `SearchBar`, `GenreFilter` |
+| 7절 | `selectedId` | `MovieDetail`과 조각 네 개 |
+| 8절 | `favoriteIds`, `showFavorites` | `Header` |
+
+새 기능을 붙일 때마다 네 가지를 차례로 물어요. 이 앱의 모든 절이 이 순서였어요.
+
+<Figure label="기능 하나를 붙이는 네 가지 질문">
+  <Seq
+    steps={[
+      { title: "기억할 것이 있나?", body: "있으면 상태다. 이미 있는 상태로 계산할 수 있으면 상태로 만들지 않는다." },
+      { title: "누가 함께 쓰나?", body: "쓰는 컴포넌트를 모두 품은 부모에 둔다. 이 앱에서는 `App`이다." },
+      { title: "무엇을 내려보내나?", body: "보여 줄 값과, 바꿔 달라고 부를 함수다." },
+      { title: "화면에서 어떻게 확인하나?", body: "눌러 볼 것과 보여야 할 글자를 먼저 정한다." },
+    ]}
+  />
+</Figure>
+
+### 더 해 보기: 리뷰 쓰기
+
+정답 없이 네 가지 질문만으로 붙여 봐요. 상세 화면 아래에 이름, 별점, 내용을 적는 폼 `ReviewForm`을 만들어요.
+
+- 등록하면 리뷰가 바로 목록에 보이고, 평균과 개수도 함께 바뀌어요.
+- 이름이나 내용이 비어 있으면 등록되지 않아요.
+- 등록한 뒤에는 폼이 비워져요.
+
+힌트는 하나예요. 리뷰는 `movies` 안의 영화가 들고 있어요. 그러니 새 상태를 만들지 말고, `App`에서 `movies`를 `map`으로 돌며 그 영화의 `reviews`만 새 배열로 바꿔요.
