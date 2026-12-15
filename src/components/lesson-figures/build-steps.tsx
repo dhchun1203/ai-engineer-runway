@@ -4,8 +4,8 @@
 // 단계마다 폴더 나무(tree), 그때 열리는 주소(urls), 한 줄 설명(caption)을 보여 준다.
 //   tree: 경로 문자열 목록. "app/page.tsx"처럼 쓰고, 빈 폴더는 "public/"처럼 끝에 /를 붙인다.
 //         그 단계의 file은 강조되고, 앞 단계에 없던 파일이면 "새 파일", 있던 파일이면 "고침" 딱지가 붙는다.
-//   urls: "주소 설명" 꼴의 문자열. 첫 칸(공백 앞)이 주소, 나머지가 그 주소에서 보이는 것이다.
-//         예: "/posts 게시글 목록". 앞 단계에 없던 주소는 "새로 열림", 설명이 바뀐 주소는 "바뀜"이 붙는다.
+//   urls: "주소  설명" 꼴의 문자열. 공백 두 칸 앞이 주소, 뒤가 그 주소에서 보이는 것이다(두 칸이 없으면 첫 공백).
+//         예: "/posts  게시글 목록". 설명과 caption의 `백틱`은 인라인 코드로 보인다. 앞 단계에 없던 주소는 "새로 열림", 설명이 바뀐 주소는 "바뀜"이 붙는다.
 //         데이터 회차에서는 주소 대신 "변수 설명"으로 같은 칸을 쓴다(urlsLabel로 머리 글을 바꾼다).
 //   start: 단계 0(시작 상태). 없으면 첫 단계부터 시작한다.
 
@@ -54,9 +54,13 @@ function flatten(paths: string[]): Row[] {
   return rows;
 }
 
+// "주소  설명": 공백 두 칸 이상 앞이 주소, 뒤가 설명이다. 두 칸이 없으면 첫 공백에서 나눈다.
+// 주소를 백틱으로 감싸 써도 된다(글자는 늘 코드 모양으로 보인다).
 function splitUrl(line: string) {
-  const m = line.trim().match(/^(\S+)\s*(.*)$/);
-  return m ? { url: m[1], what: m[2] } : { url: line, what: "" };
+  const t = line.trim();
+  const m = t.match(/^(.+?)\s{2,}(.*)$/) ?? t.match(/^(\S+)\s*(.*)$/);
+  const url = (m ? m[1] : t).trim().replace(/^`(.*)`$/, "$1");
+  return { url, what: m ? m[2].trim() : "" };
 }
 
 export function BuildSteps({
@@ -130,7 +134,7 @@ export function BuildSteps({
 
       <p
         aria-live="polite"
-        className="min-h-[3.6em] border-l-4 border-warn bg-surface-2/60 px-3 py-2.5 text-body leading-relaxed dark:border-warn-dark dark:bg-surface-2-dark/60"
+        className="min-h-[3.6em] border-l-4 border-warn bg-surface-2/60 px-3 py-2.5 text-body leading-relaxed dark:border-warn-dark dark:bg-surface-2-dark/60 [&_code]:bg-surface dark:[&_code]:bg-surface-dark"
       >
         {rich(caption)}
       </p>

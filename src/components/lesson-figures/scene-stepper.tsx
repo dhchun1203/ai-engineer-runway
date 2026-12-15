@@ -249,7 +249,7 @@ export function SceneStepper({ scenes, label = "장면 고르기" }: { scenes: S
 
       <p
         aria-live="polite"
-        className="min-h-[5.4em] border-l-4 border-warn bg-surface-2/60 px-3 py-2.5 text-body leading-relaxed dark:border-warn-dark dark:bg-surface-2-dark/60"
+        className="min-h-[5.4em] border-l-4 border-warn bg-surface-2/60 px-3 py-2.5 text-body leading-relaxed dark:border-warn-dark dark:bg-surface-2-dark/60 [&_code]:bg-surface dark:[&_code]:bg-surface-dark"
       >
         {rich(scene.captions[st])}
       </p>
