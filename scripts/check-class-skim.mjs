@@ -82,6 +82,11 @@ let totalBefore = 0;
 let totalVisible = 0;
 for (const slug of targets) {
   const rel = path.join(ROOT, slug, "index.mdx");
+  // 뜯어보기 방식 회차(2026-12-15 설계)는 훑기 형태가 아니라서 check-class-walkthrough.mjs가 본다.
+  if (/^format:\s*"walkthrough"/m.test(readFileSync(rel, "utf8"))) {
+    console.log(`${slug}: 뜯어보기 방식(건너뜀)`);
+    continue;
+  }
   let orig;
   try {
     orig = execFileSync("git", ["show", `${base}:${rel}`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
