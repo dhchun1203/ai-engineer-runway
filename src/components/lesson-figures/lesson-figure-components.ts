@@ -56,6 +56,8 @@ import { HookExtract } from "@/components/lesson-figures/hook-extract";
 import { KeyIndexBug } from "@/components/lesson-figures/key-index-bug";
 import { ClassAnatomy } from "@/components/lesson-figures/class-anatomy";
 import { BreakpointSlider } from "@/components/lesson-figures/breakpoint-slider";
+import { RouteMap } from "@/components/lesson-figures/route-map";
+import { ServerClientSplit } from "@/components/lesson-figures/server-client-split";
 
 // 레슨 본문 그림 부품 맵. 리더 페이지가 <MDXContent components={lessonFigureComponents} />로
 // 넘긴다. MDX에서 부르는 이름과 키가 정확히 같아야 한다. 레슨 전용 시뮬레이터(CartSimulator
@@ -117,4 +119,6 @@ export const lessonFigureComponents: Record<string, ComponentType> = {
   KeyIndexBug: KeyIndexBug as ComponentType,
   ClassAnatomy: ClassAnatomy as ComponentType,
   BreakpointSlider: BreakpointSlider as ComponentType,
+  RouteMap: RouteMap as ComponentType,
+  ServerClientSplit: ServerClientSplit as ComponentType,
 };

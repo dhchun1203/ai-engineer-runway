@@ -1,0 +1,615 @@
+---
+title: "폴더가 곧 주소: Next.js App Router로 만드는 작은 블로그"
+session: 36
+date: "2026-12-14"
+summary: "Next.js로 작은 블로그 my-blog를 만들며 App Router를 배웠어요. 폴더와 page.tsx가 주소가 되고, layout.tsx가 모든 화면을 감싸요. 서버 컴포넌트에서 await로 글 목록을 받고, loading.tsx와 not-found.tsx, 동적 경로 [id], 좋아요 버튼 하나만 \"use client\"로 브라우저에 보내는 모양, Tailwind 연결까지 짚었어요."
+slug: "36-nextjs-app-router-blog"
+module: "2-3"
+topic: "Next.js"
+preStudy: ["2-3-react-components"]
+---
+
+오늘부터 카페 앱(Vite)과 별개인 새 프로젝트 **my-blog**를 Next.js로 만들어요. 홈, 소개, 글 목록, 글 상세 네 화면과 좋아요 버튼 하나짜리 작은 블로그예요.
+
+값은 모두 맥에서 Next 16.5.1(React 19.3.1, Tailwind 4.3.3)로 직접 띄워 크롬에서 확인한 것이고, 설명은 설치된 Next 안의 공식 문서(`node_modules/next/dist/docs`)를 근거로 했어요. 각 절의 "자세히 보기"를 펼치면 전체 코드와 실제 결과가 있어요. 끝에 복습 퀴즈 5문항이 있어요.
+
+## 1. 준비: 수업 코드를 받아 개발 서버를 띄운다
+
+실습 파일에는 수업 코드 `my-blog/`와 혼자 치기 정답 `my-blog-answers/`가 들어 있어요. 풀고, 설치하고, 개발 서버를 켜요.
+
+```bash
+unzip -o ~/Downloads/class-36-nextjs-blog.zip -d ~/dev
+cd ~/dev/my-blog
+npm install
+npm run dev
+```
+
+터미널에 `Local: http://localhost:3000`이 나오고, 브라우저에서 열어 "My Blog"와 메뉴 "홈 | 글 목록 | 소개"가 보이면 준비 끝이에요.
+
+> **실습 파일:** <a href="/downloads/class-36-nextjs-blog.zip" download>class-36-nextjs-blog.zip 내려받기</a> (약 64KB). `node_modules`는 빠져 있어서 `npm install`이 필요해요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### 프로젝트가 없다면 처음부터
+
+```bash
+cd ~/dev
+npx create-next-app@16.5.1 my-blog --yes
+cd my-blog
+npm run dev
+```
+
+`--yes`는 질문 없이 기본값(TypeScript, Tailwind, App Router, ESLint)으로 만들어요. 맥에서 돌려 보니 `app/layout.tsx`, `app/page.tsx`, `app/globals.css`, `next.config.ts`가 생기고, Tailwind 연결(`@tailwindcss/turbopack`)까지 이미 들어 있었어요. 폴더는 git 저장소로 시작해요("Initial commit from Create Next App").
+
+### 수업 코드와 새로 만든 프로젝트의 차이
+
+- 새로 만들면 `next.config.ts`에 `cacheComponents: true`, `partialPrefetching: true`가 들어 있어요. 수업 코드는 둘을 `false`로 바꿔 두었어요. 오늘은 이 설정을 다루지 않아요(5절에 차이 한 줄).
+- `npm run dev`를 처음 돌리면 `AGENTS.md`가 저절로 생겨요. AI 코딩 도구에게 주는 안내 파일이라 수업과는 관계없어요.
+- 실습 파일의 이름과 제목은 `my-blog`, "My Blog"로, 좋아요 버튼의 그림 글자는 `♥`로 바꿨어요.
+
+### 막히면
+
+- `sh: next: command not found`: `npm install` 전에 `npm run dev`를 돌린 거예요. `my-blog` 폴더 안에서 `npm install`부터 해요(실제로 설치 전에 돌려 이 문구를 봤어요).
+- 화면이 밋밋하고 바탕이 흰색: 8절의 Tailwind 연결(`next.config.ts`)을 봐요.
+
+</details>
+
+## 2. 파일 규칙: 폴더가 주소가 되고, page.tsx가 있어야 열린다
+
+App Router에서는 `app` 폴더 안의 폴더 이름이 주소 조각이 돼요. 그 폴더에 `page.tsx`가 있어야 주소가 열려요.
+
+```text
+app/page.tsx              → /
+app/about/page.tsx        → /about
+app/posts/page.tsx        → /posts
+app/posts/[id]/page.tsx   → /posts/1, /posts/2, ...
+```
+
+<RouteMap />
+
+> **따라 하기:** 브라우저 주소창에 `/about`, `/posts`, `/posts/2`, `/nope`을 차례로 쳐 봐요. 마지막은 "없는 페이지 입니다."가 나오면 맞아요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### page.tsx가 없으면 주소도 없다
+
+`app/notes` 폴더를 만들고 `Note.tsx`만 넣어 빌드해 봤어요. `/notes`도 `/notes/Note`도 404(없는 페이지 입니다.)였어요. 폴더는 주소 조각을 만들 뿐이고, 화면은 `page.tsx`만 만들어요. 그래서 `components`, `lib` 같은 폴더는 `app` 밖에 둬요.
+
+### page.tsx는 기본 내보내기 하나
+
+```tsx
+// app/page.tsx 루트 (/) 화면을 렌더링
+export default function Home() {
+  return (
+    <div>
+      <h1>My Blog</h1>
+      <p>Next.js로 만드는 나의 블로그</p>
+    </div>
+  );
+}
+```
+
+```tsx
+// app/about/page.tsx
+export default function AboutPage() {
+  return <p>About</p>;
+}
+```
+
+- 함수 이름(`Home`, `AboutPage`)은 아무거나 돼요. Next는 파일 이름(`page.tsx`)과 `export default`만 봐요.
+- 33회차 카페 앱은 화면이 하나뿐이었어요. Next에서는 파일을 하나 더 만들면 주소가 하나 더 생겨요.
+
+### 빌드 결과의 경로 표
+
+`npm run build`를 돌리면 주소마다 어떻게 만들어지는지 표로 보여 줘요. 터미널에는 주소 앞에 기호가 붙는데, 뜻은 이래요.
+
+| 주소 | 터미널 표시 | 뜻 |
+| --- | --- | --- |
+| `/`, `/about`, `/posts`, `/_not-found` | 빈 동그라미, `(Static)` | 빌드할 때 미리 만들어 두는 정적 페이지 |
+| `/posts/[id]` | 기울어진 f, `(Dynamic)` | 요청이 올 때마다 서버에서 만드는 페이지 |
+
+`[id]`는 번호가 무엇이 올지 모르니 요청마다 만들어요. 터미널의 설명 줄은 `prerendered as static content`(정적), `server-rendered on demand`(요청마다)예요.
+
+</details>
+
+## 3. layout.tsx: 모든 화면을 감싸는 틀과 Link
+
+`app/layout.tsx`는 모든 페이지를 감싸는 **루트 레이아웃**이에요. 공통 메뉴를 한 번만 쓰고, 그 아래 `{children}` 자리에 주소에 맞는 `page.tsx`가 들어가요.
+
+```tsx
+export const metadata: Metadata = {
+  title: "My Blog",
+  description: "Next.js 블로그 실습",
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="ko">
+      <body>
+        <nav>
+          <Link href="/">홈</Link> |{" "}
+          <Link href="/posts">글 목록</Link> |{" "}
+          <Link href="/about">소개</Link>
+        </nav>
+
+        {children}
+      </body>
+    </html>
+  );
+}
+```
+
+> **따라 하기:** 메뉴로 홈, 글 목록, 소개를 오가며 브라우저 탭 제목이 늘 "My Blog"인지 봐요. 메뉴가 화면마다 그대로 남아 있으면 레이아웃이 감싸고 있는 거예요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### 루트 레이아웃의 규칙
+
+- 공식 문서: 루트 레이아웃은 **꼭 있어야 하고**, `<html>`과 `<body>` 태그를 가져야 해요. Vite의 `index.html`이 하던 일을 여기서 해요.
+- `import "./globals.css";`도 여기서 해요. 그래서 모든 화면에 같은 CSS가 깔려요(8절).
+- `{" "}`는 줄이 바뀌는 곳에 빈칸 하나를 넣는 JSX 문법이에요. 지우고 띄워 보니 메뉴가 "글 목록 |소개"로 붙었어요.
+
+### metadata
+
+`export const metadata`에 쓴 값이 HTML의 `<head>`에 들어가요. 크롬에서 재 보니 `document.title`은 "My Blog", `<meta name="description">`은 "Next.js 블로그 실습"이었어요. 레이아웃에 썼으니 모든 화면이 같은 제목이에요.
+
+### `LayoutProps<"/">`와 `PageProps`
+
+`LayoutProps<"/">`는 Next가 만들어 주는 **전역 타입**이라 `import` 없이 써요. 공식 문서에 따르면 `next dev`, `next build`, `next typegen`을 돌릴 때 경로 구조를 보고 만들어져요.
+
+### Link와 a의 차이
+
+`next/link`의 `<Link>`는 `<a>`를 넓힌 부품이에요. 화면 전체를 새로 받지 않고 바뀐 부분만 갈아 끼워요.
+
+크롬에서 홈 화면의 `window`에 표시를 하나 붙여 두고 이동해 봤어요.
+
+| 이동 방법 | 표시가 남았나 |
+| --- | --- |
+| 메뉴 `Link`로 글 목록, 다시 `Link`로 글 2번 | 남음(페이지를 새로 읽지 않음) |
+| 주소창에 `/posts/2`를 직접 입력 | 사라짐(페이지 전체를 새로 읽음) |
+
+메뉴(레이아웃)는 이동해도 다시 그려지지 않고 그대로 남아요.
+
+</details>
+
+## 4. 서버 컴포넌트: async 함수에서 await로 데이터를 받는다
+
+App Router의 페이지와 레이아웃은 기본이 **서버 컴포넌트**(Server Component)예요. 서버에서 실행되니 함수에 `async`를 붙이고 `await`로 데이터를 바로 받아요. `useEffect`도 `useState`도 필요 없어요.
+
+```tsx
+// app/posts/page.tsx
+import { getPosts } from "@/lib/posts";
+import Link from "next/link";
+
+export default async function PostsPage() {
+  await new Promise((resolve) => setTimeout(resolve, 500));
+
+  // 데이터 조회
+  const posts = await getPosts();
+
+  return (
+    <div>
+      <h1>게시글 목록</h1>
+      {posts.length === 0 && <p>게시글이 없습니다.</p>}
+      <ul>
+        {posts.map((post) => (
+          <li key={post.id}>
+            <Link href={`/posts/${post.id}`}>{post.title}</Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+```
+
+<ServerClientSplit />
+
+> **따라 하기:** `/posts`에서 `Cmd + Option + U`(페이지 소스 보기)를 눌러 봐요. HTML 안에 "React 기초 강의 - 10강" 같은 글 제목이 글자로 들어 있으면 서버가 미리 채워 보낸 거예요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### 33회차 useEffect + fetch와 비교
+
+33회차 카페 앱은 브라우저가 처음 받는 HTML에 `<div id="root"></div>`만 있었어요. 자바스크립트가 돌아야 화면이 생기고, 그 뒤 `useEffect`에서 `fetch`로 메뉴를 받아 다시 그렸어요.
+
+오늘 블로그의 `/posts`는 첫 HTML(배포 모드에서 6,090바이트)에 글 제목 3개가 이미 글자로 들어 있었어요. 데이터를 받는 일이 서버에서 끝난 뒤 보내기 때문이에요.
+
+| | 33회차 카페 앱 | 오늘 블로그 |
+| --- | --- | --- |
+| 데이터 받는 곳 | 브라우저(`useEffect` + `fetch`) | 서버(`await getPosts()`) |
+| 첫 HTML | 빈 `<div id="root">` | 글 제목이 든 HTML |
+| 필요한 훅 | `useState`, `useEffect` | 없음 |
+
+글 내용(`content`)은 목록에서 쓰지 않으니 목록 HTML에도 없었어요. 화면에 쓴 것만 브라우저로 가요.
+
+### console.log는 어디에 찍히나
+
+`PostsPage` 안에 `console.log("글 개수:", posts.length);`를 넣어 봤어요.
+
+- 터미널(`npm run dev`를 켠 창)에 `글 개수: 3`이 찍혀요. 이 함수는 서버에서 돌기 때문이에요.
+- 개발 모드에서는 브라우저 콘솔에도 서버 표시가 붙은 채 같은 줄이 다시 보여요. 배포 모드(`npm start`)에서는 브라우저 콘솔에 아무것도 없었어요.
+
+### lib/posts.ts와 @/ 경로 별칭
+
+```ts
+// 게시글 형태로 객체 타입선언
+export type Post = {
+  id: number;
+  title: string;
+  content: string;
+};
+
+// 샘플 데이터 (나중에 DB로 바꿀 자리)
+const posts: Post[] = [
+  { id: 1, title: "React 기초 강의 - 10강", content: "..." },
+  { id: 2, title: "Next.js 초보 강의", content: "..." },
+  { id: 3, title: "자바스크립트 초보 강의", content: "..." },
+];
+
+// 전체 데이터 반환
+export async function getPosts() {
+  return posts;
+}
+
+// 특정 id의 데이터 반환
+export async function getPost(id: number) {
+  return posts.find((post) => post.id === id);
+}
+```
+
+- `async`를 붙여 두면 나중에 DB에서 읽도록 바꿔도 부르는 쪽(`await getPosts()`)은 그대로예요.
+- `@/lib/posts`의 `@/`는 프로젝트 맨 위 폴더를 뜻하는 경로 별칭이에요. `tsconfig.json`의 `"paths": { "@/*": ["./*"] }`가 정해요. 파일이 얼마나 깊이 있든 `../../`를 세지 않아도 돼요.
+- 글 목록이 비면 `posts.length === 0 && ...`로 "게시글이 없습니다."를 보여 줘요. 33회차의 `&&` 조건부 렌더링과 같아요.
+
+</details>
+
+## 5. loading.tsx와 not-found.tsx: 기다리는 화면과 없는 화면
+
+`app/posts/loading.tsx`는 `/posts` 아래 화면이 준비되는 동안 먼저 보여 줄 화면이에요. `app/not-found.tsx`는 없는 주소에서 보여 줄 화면이에요. 둘 다 파일 이름만 맞추면 Next가 알아서 써요.
+
+```tsx
+// app/posts/loading.tsx
+export default function LoadingPage() {
+  return <p>게시글 불러오는중 ...</p>;
+}
+```
+
+```tsx
+// app/not-found.tsx
+export default function NotFoundPage() {
+  return <div>없는 페이지 입니다.</div>;
+}
+```
+
+> **따라 하기:** 홈에서 메뉴의 **글 목록**을 눌러요. "게시글 불러오는중 ..."이 잠깐 보였다가 목록으로 바뀌면 맞아요. 그다음 `/nope`을 열어 "없는 페이지 입니다."를 봐요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### 개발 모드에서 잰 순서
+
+`PostsPage`는 일부러 `setTimeout`으로 500ms를 기다려요. 홈에서 `Link`로 글 목록에 가며 화면 글자를 10ms마다 기록했어요.
+
+| 시각 | 화면 |
+| --- | --- |
+| 11ms | 홈 화면 |
+| 41ms | 게시글 불러오는중 ... |
+| 541ms | 게시글 목록 |
+
+공식 문서: `loading.tsx`는 같은 폴더의 `page.tsx`(그리고 그 아래 폴더들)를 React의 `<Suspense>`로 감싸요. 레이아웃은 감싸지 않아서 메뉴는 그대로 있어요.
+
+### 배포 모드에서는 안 보일 수 있다
+
+`npm run build` 뒤 `npm start`로 띄우면 같은 이동에서 40ms에 바로 목록이 나왔어요. 2절의 경로 표에서 `/posts`가 정적(`Static`)이었죠. 빌드할 때 500ms를 미리 기다려 페이지를 만들어 두었으니, 요청 때는 기다릴 게 없어요.
+
+새로 만든 프로젝트처럼 `cacheComponents: true`로 켜 두면 `/posts`가 `(Partial Prerender)`(부분 사전 렌더링)로 바뀌고, 배포 모드에서도 "불러오는중"이 먼저 흘러왔어요. 수업 코드는 이 설정을 끈 상태예요.
+
+### not-found.tsx와 상태 코드
+
+| 주소 | 상태 코드 | 화면 |
+| --- | --- | --- |
+| `/nope` | 404 | 없는 페이지 입니다. |
+| `/posts/1/x` | 404 | 없는 페이지 입니다. |
+
+두 경우 모두 HTML에 `<meta name="robots" content="noindex">`가 붙었어요. 검색 엔진에 이 주소를 올리지 말라는 표시예요. 메뉴는 그대로 보여요. `not-found.tsx`도 루트 레이아웃 안에서 그려지기 때문이에요.
+
+</details>
+
+## 6. 동적 경로 [id]: params는 Promise라 await로 꺼낸다
+
+폴더 이름을 `[id]`처럼 대괄호로 감싸면 그 자리에 무엇이 와도 받는 **동적 경로 조각**이 돼요. 주소의 그 부분은 `params`로 들어오는데, Next 16에서 `params`는 **Promise**라 `await`로 꺼내요.
+
+```tsx
+// app/posts/[id]/page.tsx
+import LikeButton from "@/components/LikeButton";
+
+export default async function PostPage({
+  params,
+}: PageProps<"/posts/[id]">) {
+  // URL의 id값
+  const { id } = await params;
+
+  return (
+    <div>
+      <h1>게시글 번호: {id}</h1>
+      <LikeButton />
+    </div>
+  );
+}
+```
+
+> **따라 하기:** 글 목록에서 "Next.js 초보 강의"를 눌러 "게시글 번호: 2"가 나오는지 봐요. 그다음 주소를 `/posts/999`로 바꿔 봐요. 없는 번호인데도 "게시글 번호: 999"가 나와요(아래 설명).
+
+<details>
+<summary>자세히 보기</summary>
+
+### `PageProps<"/posts/[id]">`
+
+`PageProps`도 `LayoutProps`처럼 전역 타입이에요. 경로 문자열을 넣으면 `params`의 모양을 알아서 정해요. 여기서는 `Promise<{ id: string }>`예요.
+
+### await를 빼면
+
+```tsx
+const { id } = params;
+```
+
+```text
+error TS2339: Property 'id' does not exist on type
+'Promise<{ id: string; }>'.
+```
+
+`npm run build`도 같은 오류로 "Failed to type check."를 내고 멈췄어요. Promise 상자에서 꺼내기 전에는 `id`가 없어요.
+
+### 수업 코드의 상태: 번호만 보여 준다
+
+상세 페이지는 아직 `getPost`를 부르지 않고 번호만 보여 줘요. 그래서 없는 번호도 404가 아니에요.
+
+| 주소 | 상태 코드 | 화면 |
+| --- | --- | --- |
+| `/posts/2` | 200 | 게시글 번호: 2, ♥ 0 |
+| `/posts/999` | 200 | 게시글 번호: 999, ♥ 0 |
+| `/posts/abc` | 200 | 게시글 번호: abc, ♥ 0 |
+
+### id는 문자열, getPost는 숫자
+
+`params`의 `id`는 주소에서 온 글자라 늘 문자열이에요. `getPost(id: number)`에 그대로 넣으면 이렇게 막혀요.
+
+```text
+error TS2345: Argument of type 'string' is not assignable to
+parameter of type 'number'.
+```
+
+`Number(id)`로 바꿔 넘기고, 못 찾으면 `notFound()`를 부르는 것이 9절 혼자 치기 2, 3번이에요.
+
+</details>
+
+## 7. "use client": 누르는 버튼만 브라우저로 보낸다
+
+`useState`와 `onClick`은 브라우저에서만 돌아요. 그런 컴포넌트는 파일 맨 위에 `"use client"`를 적어 **클라이언트 컴포넌트**(Client Component)로 만들고, 서버 페이지 안에 끼워 넣어요.
+
+```tsx
+// components/LikeButton.tsx
+/**
+ * Client Component로 정의
+ */
+"use client";
+
+import { useState } from "react";
+
+export default function LikeButton() {
+  // 좋아요 상태
+  const [likes, setLikes] = useState(0);
+
+  // 클릭할 때 마다 상태(likes)를 변경하고 화면 갱신
+  return (
+    <button onClick={() => setLikes(likes + 1)}>♥ {likes}</button>
+  );
+}
+```
+
+> **따라 하기:** `/posts/2`에서 ♥ 버튼을 두 번 눌러 "♥ 2"가 되는지 봐요. 그다음 글 목록에 갔다가 다시 2번 글로 와요. "♥ 0"으로 돌아가 있어요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### 위에 주석이 있어도 되나
+
+수업 코드처럼 `"use client";` 위에 `/** ... */` 주석이 있는 채로 빌드하고 버튼을 눌러 봤어요. 빌드도 되고 버튼도 "♥ 2"까지 잘 올라갔어요. 주석은 코드가 아니라서 괜찮아요.
+
+공식 문서는 "파일 맨 위, 모든 import보다 먼저"라고 해요. `import` 아래로 내리면 빌드가 이렇게 멈췄어요.
+
+```text
+Error: The "use client" directive must be placed before other
+expressions. Move it to the top of the file to resolve this issue.
+```
+
+### "use client"를 빼면
+
+```text
+Error: You're importing a module that depends on `useState` into a
+React Server Component module. This API is only available in Client
+Components. To fix, mark the file (or its parent) with the
+`"use client"` directive.
+```
+
+`useState`는 서버 컴포넌트에서 쓸 수 없어요. `app/about/page.tsx`에 `useState`를 넣었을 때도 같은 오류였어요.
+
+### 서버 페이지에 onClick을 바로 달면
+
+상세 페이지(서버 컴포넌트)에 `<button onClick={() => console.log(id)}>`를 넣어 봤어요. 빌드는 통과했지만, 페이지를 여는 순간 터미널에 이 오류가 나고 화면이 열리지 않았어요.
+
+```text
+Error: Event handlers cannot be passed to Client Component props.
+If you need interactivity, consider converting part of this to a
+Client Component.
+```
+
+함수는 서버에서 브라우저로 보낼 수 없어요. 누르는 일은 `"use client"` 파일 안에서 해요.
+
+### 경계는 파일 단위
+
+- `"use client"`는 파일 하나 전체에 걸려요. 그 파일이 내보내는 컴포넌트가 서버와 브라우저의 **경계**(boundary)가 돼요.
+- 모든 파일에 쓸 필요는 없어요. 서버 컴포넌트가 직접 가져다 쓰는 파일에만 쓰면 돼요.
+- 좋아요 수는 `useState`라 그 화면에만 살아 있어요. 다른 주소로 갔다 오면 컴포넌트가 새로 만들어져 0부터 다시 시작해요. 저장하려면 DB가 필요해요.
+
+</details>
+
+## 8. Tailwind 연결: globals.css와 next.config.ts
+
+35회차에는 Vite에 `@tailwindcss/vite` 플러그인을 붙였어요. Next에서는 `next.config.ts`의 `turbopack.rules`에 `@tailwindcss/turbopack` 로더를 붙이고, CSS 첫 줄에 `@import "tailwindcss";`를 써요.
+
+```ts
+// next.config.ts (Tailwind 부분)
+turbopack: {
+  rules: {
+    "*.css": {
+      loaders: ["@tailwindcss/turbopack"],
+      as: "*.css",
+    },
+  },
+},
+```
+
+```css
+/* app/globals.css */
+@import "tailwindcss";
+
+@layer base {
+  body {
+    @apply bg-amber-50 m-4 text-[1rem];
+  }
+}
+```
+
+> **따라 하기:** 크롬 개발자 도구로 `body`를 검사해 Computed 탭을 봐요. `margin 16px`, `font-size 16px`, 옅은 노란 바탕이면 맞아요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### @layer base와 @apply
+
+- `@apply`는 Tailwind 클래스를 CSS 규칙 안에 풀어 쓰는 문법이에요. `body`에 `className`을 달 수 없으니 여기서 꾸며요.
+- `@layer base`는 "기본 바탕 규칙" 층이라는 뜻이에요. 클래스(`className`)보다 약해요. `<body className="bg-white">`로 바꿔 보니 바탕은 흰색(`rgb(255, 255, 255)`)이 이겼고, 여백 `16px`은 그대로였어요.
+- `text-[1rem]`처럼 대괄호에 값을 직접 넣을 수도 있어요(임의 값). 계산값은 `16px`이었어요.
+- `m-4`는 `margin 16px`, `bg-amber-50`은 크롬에서 `lab(98.6252 -0.635922 8.42309)`로 계산됐어요.
+
+### 연결을 빼면
+
+`next.config.ts`에서 `turbopack` 부분을 지우고 빌드해 봤어요. 빌드는 통과했지만 경고가 났어요.
+
+```text
+Warning: Parsing CSS source code failed
+>  9 |     @apply bg-amber-50 m-4 text-[1rem];
+```
+
+화면에서는 `body` 바탕이 투명(`rgba(0, 0, 0, 0)`), 여백은 브라우저 기본값 `8px`로 돌아갔어요. 35회차처럼 꾸밈만 조용히 사라져요.
+
+공식 문서는 설치를 `npm install -D tailwindcss @tailwindcss/turbopack`으로 안내하고, `create-next-app`이 이 연결을 기본으로 만들어 준다고 해요. 1절에서 새로 만든 프로젝트에도 똑같이 들어 있었어요.
+
+</details>
+
+## 9. 혼자 치기: 블로그에 다섯 가지를 더한다
+
+수업 코드 `my-blog`에 이어 붙여요. 정답은 `my-blog-answers/`에 같은 경로로 있어요.
+
+<Figure label="혼자 치기 5문제">
+  <Seq
+    steps={[
+      { title: "새 주소", body: "`/contact` 페이지(\"연락처 페이지입니다.\")를 만들고 메뉴에 **연락처** 링크를 더한다" },
+      { title: "글 보여 주기", body: "상세 페이지에서 `getPost(Number(id))`로 글을 찾아 제목과 내용을 보여 준다" },
+      { title: "없는 글", body: "글이 없으면 `notFound()`를 불러 `not-found.tsx` 화면으로 보낸다" },
+      { title: "버튼 꾸미기", body: "좋아요 버튼을 둥근 분홍 버튼으로, 마우스를 올리면 조금 진하게" },
+      { title: "메뉴 꾸미기", body: "메뉴를 `flex`로 한 줄, 사이 12px, 아래 여백 16px, 굵게" },
+    ]}
+  />
+</Figure>
+
+> **따라 하기:** 막히면 정답을 복사해 비교해요. `cp -R ../my-blog-answers/app ../my-blog-answers/components .`를 `my-blog` 폴더에서 실행하면 덮어써요.
+
+<details>
+<summary>자세히 보기</summary>
+
+### 2번, 3번 정답
+
+```tsx
+import { notFound } from "next/navigation";
+import LikeButton from "@/components/LikeButton";
+import { getPost } from "@/lib/posts";
+
+export default async function PostPage({
+  params,
+}: PageProps<"/posts/[id]">) {
+  const { id } = await params;
+
+  // id는 문자열이라 Number로 바꿔서 넘긴다
+  const post = await getPost(Number(id));
+
+  // 없는 번호면 not-found.tsx 화면으로
+  if (!post) {
+    notFound();
+  }
+
+  return (
+    <div>
+      <h1>{post.title}</h1>
+      <p>{post.content}</p>
+      <LikeButton />
+    </div>
+  );
+}
+```
+
+`notFound()`는 함수를 그 자리에서 끝내요. 그래서 그 아래에서는 TypeScript가 `post`를 `undefined`가 아닌 `Post`로 알고, `post.title`에 빨간 줄이 없어요.
+
+### 4번, 5번 정답
+
+```tsx
+<nav className="mb-4 flex gap-3 font-semibold">
+```
+
+```tsx
+<button
+  className={
+    "mt-4 cursor-pointer rounded-full bg-rose-100 " +
+    "px-4 py-2 hover:bg-rose-200"
+  }
+  onClick={() => setLikes(likes + 1)}
+>
+  ♥ {likes}
+</button>
+```
+
+### 정답을 빌드해 크롬에서 확인한 것
+
+| 확인한 것 | 결과 |
+| --- | --- |
+| `/contact` | 200, "연락처 페이지입니다.", 빌드 표에 정적(`Static`) `/contact` |
+| 메뉴 | `display flex`, 사이 `12px`, 아래 여백 `16px`, 굵기 `600` |
+| `/posts/2` | "Next.js 초보 강의"와 내용 |
+| 좋아요 버튼 | 세 번 눌러 "♥ 3", 마우스를 올리면 바탕이 더 진해짐 |
+| `/posts/999`, `/posts/abc` | "없는 페이지 입니다." |
+
+### 없는 글인데 상태 코드는 200
+
+3번 정답에서 `/posts/999`의 화면은 "없는 페이지 입니다."인데, 상태 코드는 **200**이었어요(`noindex` 표시는 붙음). 같은 폴더의 `loading.tsx`가 "불러오는중" 화면을 먼저 흘려보내기 시작했기 때문이에요.
+
+공식 문서: 흘려보내기(streaming)를 시작하기 전에 `notFound()`가 불리면 404, 시작한 뒤라면 상태 코드는 200으로 남고 화면만 not-found로 바뀌어요. 실제로 `app/posts/loading.tsx`를 지우고 다시 빌드하니 `/posts/999`가 **404**가 됐어요.
+
+</details>
+
+## 오늘 꼭 기억할 주의점
+
+- 폴더가 주소 조각이 되고, 그 폴더에 `page.tsx`가 있어야 주소가 열려요. 컴포넌트 파일은 `app` 밖(`components`, `lib`)에 둬요.
+- 루트 레이아웃 `app/layout.tsx`는 꼭 있어야 하고 `<html>`, `<body>`를 가져요. 메뉴와 `metadata`를 여기 한 번만 써요.
+- 화면 사이 이동은 `<a>` 대신 `next/link`의 `Link`로 해요. 페이지를 새로 읽지 않아요.
+- 페이지는 기본이 서버 컴포넌트라 `async`/`await`로 데이터를 바로 받아요. `useEffect` + `fetch`가 필요 없어요.
+- Next 16의 `params`는 Promise예요. `const { id } = await params;`로 꺼내고, `id`는 늘 **문자열**이에요.
+- 수업 코드의 상세 페이지는 번호만 보여 줘서 `/posts/999`도 200이에요. `getPost(Number(id))`와 `notFound()`로 이어 붙여요.
+- `useState`, `onClick`은 `"use client"` 파일에서만 써요. `"use client"`는 import보다 위에(주석은 위에 있어도 돼요).
+- `loading.tsx`는 개발 모드에서는 보이지만, 정적(`Static`)으로 만든 페이지는 배포 모드에서 바로 떠서 안 보일 수 있어요.
+- Tailwind는 `next.config.ts`의 `@tailwindcss/turbopack` 로더와 `globals.css`의 `@import "tailwindcss";`가 짝이에요.
