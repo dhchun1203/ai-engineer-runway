@@ -1,0 +1,812 @@
+---
+title: "폼은 서버 함수로, DB는 서버 주소로: Server Action과 Route Handler"
+session: 37
+date: "2026-12-15"
+summary: "어제 만든 my-blog에 글 작성 폼, DB 확인 주소, 오류 화면, 프로필 사진을 더했어요. 폼은 \"use server\" 함수(Server Action)로 바로 서버에 보내고, DB는 pg Pool로 서버 안에서만 열어요. 이어 가기, 전체 장면, 파일 하나씩 순서로 뜯어봐요."
+slug: "37-nextjs-server-actions-db"
+module: "2-3"
+topic: "Next.js"
+preStudy: []
+format: "walkthrough"
+---
+
+어제 만든 블로그 **my-blog**에 네 가지를 더해요. 글 작성 폼(`/posts/new`), DB가 살아 있는지 보는 주소(`/api/db-check`), 오류가 났을 때 보이는 화면(`error.tsx`), 소개 페이지의 프로필 사진(`next/image`)이에요.
+
+이 레슨은 이 순서로 따라가요. 어제 코드에 패키지와 파일을 더하고(1절), 저장 버튼을 누른 순간부터 메시지가 돌아오기까지를 장면으로 보고(2절), 오늘 새로 생기거나 바뀐 파일을 줄마다 뜯어봐요(3절). 그다음 직접 돌려 봐야 아는 함정(4절)과 혼자 치기(5절)예요.
+
+값은 모두 맥에서 Next 16.5.1, pg 8.23.1로 직접 띄워 크롬에서 확인한 것이고, 설명은 설치된 Next 안의 공식 문서(`node_modules/next/dist/docs`)를 근거로 했어요. 끝에 복습 퀴즈 5문항이 있어요.
+
+## 1. 어제 코드에서 이어 가기
+
+어제 36회차가 끝난 `my-blog` 폴더에서 시작해요. 오늘 새로 생기는 파일에는 `새`, 고치는 파일에는 `바뀜`을 붙였어요.
+
+```text
+my-blog/
+  app/
+    layout.tsx           바뀜: 메뉴에 "글 작성", 제목을 BLOG_NAME에서
+    globals.css          바뀜: 폼 꾸미기(.post-form)
+    page.tsx
+    not-found.tsx
+    about/page.tsx       바뀜: 프로필 사진(next/image)
+    api/db-check/
+      route.ts           새: DB 확인 주소 /api/db-check
+    posts/
+      page.tsx
+      loading.tsx
+      error.tsx          새: 오류 화면
+      action.ts          새: 서버 함수 createPost
+      new/page.tsx       새: 글 작성 화면 /posts/new
+      [id]/page.tsx      바뀜: 오류 테스트 주석, form 주석
+  components/
+    LikeButton.tsx
+    PostForm.tsx         새: 글 작성 폼
+  lib/
+    posts.ts
+    db.ts                새: DB 연결(pg Pool)
+  certs/
+    supabase-ca.crt      새: DB 서버 인증서를 확인할 CA 인증서
+  public/images/
+    profile.png          새: 소개 페이지 사진
+  .env.local             새: DB 주소 같은 비밀 값(커밋하지 않음)
+```
+
+### 패키지 셋 더하기
+
+`my-blog` 폴더에서 실행해요.
+
+```bash
+npm install pg server-only
+npm install -D @types/pg
+```
+
+```text
+added 15 packages, and audited 365 packages in 425ms
+added 1 package, and audited 366 packages in 353ms
+```
+
+| 패키지 | 하는 일 |
+| --- | --- |
+| `pg` | Node.js에서 Postgres에 접속하는 드라이버(node-postgres). 8.23.1이 설치됐어요. |
+| `server-only` | 이 파일을 브라우저용 코드에서 가져다 쓰면 빌드를 멈추게 하는 표시 |
+| `@types/pg` | `pg`의 TypeScript 타입. 개발할 때만 쓰니 `-D`(devDependencies) |
+
+### .env.local에 접속 정보 넣기
+
+DB 주소와 비밀번호는 코드에 쓰지 않고 `.env.local` 파일에 둬요. `.gitignore`에 `.env*`가 들어 있어서 Git에 올라가지 않아요. 실습 파일의 `.env.example`을 복사해 값을 채워요.
+
+```bash
+cp .env.example .env.local
+```
+
+```text
+BLOG_NAME=
+DATABASE_URL=
+DATABASE_CA_PATH=
+```
+
+- `BLOG_NAME`: 브라우저 탭 제목. 비워 두면 "My Blog"예요.
+- `DATABASE_URL`: Postgres 접속 주소(`postgresql://사용자:비밀번호@호스트:포트/DB이름` 꼴). 수업에서는 Supabase 프로젝트의 주소를 넣었어요.
+- `DATABASE_CA_PATH`: CA 인증서 파일 경로. 수업은 `certs/supabase-ca.crt`예요.
+
+수업은 Supabase에 접속했고, 이 레슨의 값은 Colima에 띄운 `postgres:18`에 SSL을 켜고 직접 만든 CA 인증서로 같은 코드를 돌려 잰 거예요.
+
+### 켜기
+
+```bash
+npm run dev
+```
+
+```text
+▲ Next.js 16.5.1 (Turbopack)
+- Local:         http://localhost:3000
+- Environments: .env.local
+✓ Ready in 115ms
+```
+
+`- Environments: .env.local` 줄이 보이면 Next.js가 파일을 읽은 거예요. 메뉴가 "홈 | 글 목록 | 소개 | 글 작성"으로 늘었으면 준비 끝이에요.
+
+### 어제 끝난 곳에서 오늘 코드까지
+
+파일을 하나 더할 때마다 무엇이 열리는지 봐요. 다음을 눌러 한 단계씩 넘겨요.
+
+<BuildSteps
+  start={{
+    tree: ["app/layout.tsx", "app/page.tsx", "app/globals.css", "app/not-found.tsx", "app/about/page.tsx", "app/posts/page.tsx", "app/posts/loading.tsx", "app/posts/[id]/page.tsx", "components/LikeButton.tsx", "lib/posts.ts"],
+    urls: ["/  메뉴 + My Blog", "/posts  불러오는중, 그다음 목록", "/posts/2  게시글 번호: 2, ♥ 0", "/about  About"],
+    caption: "어제 36회차가 끝난 상태예요.",
+  }}
+  steps={[
+    {
+      file: ["lib/db.ts", "certs/supabase-ca.crt"],
+      tree: ["app/layout.tsx", "app/page.tsx", "app/globals.css", "app/not-found.tsx", "app/about/page.tsx", "app/posts/page.tsx", "app/posts/loading.tsx", "app/posts/[id]/page.tsx", "components/LikeButton.tsx", "lib/posts.ts", "lib/db.ts", "certs/supabase-ca.crt"],
+      urls: ["/  메뉴 + My Blog", "/posts  불러오는중, 그다음 목록", "/posts/2  게시글 번호: 2, ♥ 0", "/about  About"],
+      caption: "`lib/db.ts`에 DB 연결 묶음(`Pool`)을 만들고, CA 인증서를 `certs`에 둬요. 아직 아무도 쓰지 않아서 주소는 그대로예요.",
+    },
+    {
+      file: "app/api/db-check/route.ts",
+      tree: ["app/layout.tsx", "app/page.tsx", "app/globals.css", "app/not-found.tsx", "app/about/page.tsx", "app/api/db-check/route.ts", "app/posts/page.tsx", "app/posts/loading.tsx", "app/posts/[id]/page.tsx", "components/LikeButton.tsx", "lib/posts.ts", "lib/db.ts", "certs/supabase-ca.crt"],
+      urls: ["/  메뉴 + My Blog", "/posts  불러오는중, 그다음 목록", "/posts/2  게시글 번호: 2, ♥ 0", "/about  About", "/api/db-check  {\"now\":\"2026-12-15T05:32:37.765Z\"}"],
+      caption: "`route.ts`는 화면이 아니라 데이터를 돌려주는 주소예요. `/api/db-check`가 DB의 지금 시각을 JSON으로 줘요.",
+    },
+    {
+      file: ["app/posts/action.ts", "components/PostForm.tsx", "app/posts/new/page.tsx"],
+      tree: ["app/layout.tsx", "app/page.tsx", "app/globals.css", "app/not-found.tsx", "app/about/page.tsx", "app/api/db-check/route.ts", "app/posts/page.tsx", "app/posts/loading.tsx", "app/posts/action.ts", "app/posts/new/page.tsx", "app/posts/[id]/page.tsx", "components/LikeButton.tsx", "components/PostForm.tsx", "lib/posts.ts", "lib/db.ts", "certs/supabase-ca.crt"],
+      urls: ["/  메뉴 + My Blog", "/posts  불러오는중, 그다음 목록", "/posts/new  글 작성 폼", "/posts/2  게시글 번호: 2, ♥ 0", "/about  About", "/api/db-check  {\"now\":\"2026-12-15T05:32:37.765Z\"}"],
+      caption: "서버 함수 `createPost`, 폼 `PostForm`, 화면 `new/page.tsx` 셋이 한 짝이에요. `/posts/new`가 열려요.",
+    },
+    {
+      file: ["app/layout.tsx", "app/globals.css"],
+      tree: ["app/layout.tsx", "app/page.tsx", "app/globals.css", "app/not-found.tsx", "app/about/page.tsx", "app/api/db-check/route.ts", "app/posts/page.tsx", "app/posts/loading.tsx", "app/posts/action.ts", "app/posts/new/page.tsx", "app/posts/[id]/page.tsx", "components/LikeButton.tsx", "components/PostForm.tsx", "lib/posts.ts", "lib/db.ts", "certs/supabase-ca.crt"],
+      urls: ["/  메뉴(글 작성 추가) + My Blog", "/posts  불러오는중, 그다음 목록", "/posts/new  테두리 있는 세로 폼", "/posts/2  게시글 번호: 2, ♥ 0", "/about  About", "/api/db-check  {\"now\":\"2026-12-15T05:32:37.765Z\"}"],
+      caption: "메뉴에 **글 작성** 링크를 더하고, `globals.css`에 폼 꾸미기를 넣어요.",
+    },
+    {
+      file: ["app/posts/error.tsx", "app/posts/[id]/page.tsx"],
+      tree: ["app/layout.tsx", "app/page.tsx", "app/globals.css", "app/not-found.tsx", "app/about/page.tsx", "app/api/db-check/route.ts", "app/posts/page.tsx", "app/posts/loading.tsx", "app/posts/error.tsx", "app/posts/action.ts", "app/posts/new/page.tsx", "app/posts/[id]/page.tsx", "components/LikeButton.tsx", "components/PostForm.tsx", "lib/posts.ts", "lib/db.ts", "certs/supabase-ca.crt"],
+      urls: ["/  메뉴(글 작성 추가) + My Blog", "/posts  불러오는중, 그다음 목록", "/posts/new  테두리 있는 세로 폼", "/posts/2  게시글 번호: 2, ♥ 0", "/posts/500  오류가 발생했습니다. (주석을 풀면)", "/about  About", "/api/db-check  {\"now\":\"2026-12-15T05:32:37.765Z\"}"],
+      caption: "`error.tsx`를 넣고, 상세 페이지의 오류 테스트 줄 주석을 풀면 `/posts/500`에서 오류 화면이 보여요.",
+    },
+    {
+      file: ["public/images/profile.png", "app/about/page.tsx"],
+      tree: ["app/layout.tsx", "app/page.tsx", "app/globals.css", "app/not-found.tsx", "app/about/page.tsx", "app/api/db-check/route.ts", "app/posts/page.tsx", "app/posts/loading.tsx", "app/posts/error.tsx", "app/posts/action.ts", "app/posts/new/page.tsx", "app/posts/[id]/page.tsx", "components/LikeButton.tsx", "components/PostForm.tsx", "lib/posts.ts", "lib/db.ts", "certs/supabase-ca.crt", "public/images/profile.png"],
+      urls: ["/  메뉴(글 작성 추가) + My Blog", "/posts  불러오는중, 그다음 목록", "/posts/new  테두리 있는 세로 폼", "/posts/2  게시글 번호: 2, ♥ 0", "/posts/500  오류가 발생했습니다. (주석을 풀면)", "/about  블로그 소개 + 사진", "/api/db-check  {\"now\":\"2026-12-15T05:32:37.765Z\"}"],
+      caption: "사진을 `public/images`에 넣고 소개 페이지에서 `next/image`로 보여 줘요.",
+    },
+  ]}
+/>
+
+<details>
+<summary>프로젝트가 없다면: 실습 파일로 바로 시작하기</summary>
+
+어제 프로젝트가 없거나 수업 코드로 바로 따라가려면 실습 파일을 받아요. 수업 코드 `my-blog/`와 혼자 치기 정답 `my-blog-answers/`가 들어 있어요.
+
+```bash
+unzip -o ~/Downloads/class-37-nextjs-form-db.zip -d ~/dev
+cd ~/dev/my-blog
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+`npm install`은 `added 365 packages`로 끝났어요. `.env.local`에 DB 값을 채우기 전에도 `/`, `/posts/new`는 열려요. `/api/db-check`만 500이에요(아래 막히면 목록).
+
+</details>
+
+> **실습 파일:** <a href="/downloads/class-37-nextjs-form-db.zip" download>class-37-nextjs-form-db.zip 내려받기</a> (약 73KB). `node_modules`와 `.env.local`은 빠져 있어요. `.env.example`은 값이 비어 있으니 자기 DB 값을 채워요. 이름과 제목은 `my-blog`, "My Blog"로, 프로필 사진은 같은 크기(576x576)의 그림으로 바꿔 두었어요.
+
+<details>
+<summary>막히면</summary>
+
+모두 `/api/db-check`를 열었을 때 터미널에 나온 그대로예요. 화면은 상태 코드 500에 빈 본문이었어요.
+
+- `TypeError: The "path" argument must be of type string or an instance of Buffer or URL. Received undefined`: `.env.local`이 없어서 `DATABASE_CA_PATH`가 `undefined`예요. 파일을 만들어요.
+- `Error: ENOENT: no such file or directory, open ''`: `DATABASE_CA_PATH=`가 비어 있어요. 인증서 경로를 채워요.
+- `Error: Failed to collect page data for /api/db-check`: `.env.local` 없이 `npm run build`를 돌렸어요. 빌드도 `lib/db.ts`를 읽기 때문에 멈춰요.
+- `AggregateError [ECONNREFUSED]`: DB에 닿지 못했어요. DB가 꺼졌거나 `DATABASE_URL`의 호스트, 포트가 틀려요.
+- `Error: unable to verify the first certificate`: CA 인증서가 접속한 DB의 것이 아니에요. 다른 DB에 Supabase 인증서를 쓰면 이렇게 나와요.
+
+</details>
+
+## 2. 전체 구조를 여섯 장면으로
+
+저장 버튼을 누른 순간부터 메시지가 돌아오기까지, 그리고 DB 확인 주소, 오류 화면, 사진 줄이기를 여섯 장면으로 나눴어요. 재생을 누르면 이어서 보여 주고, 천천히 보려면 다음을 눌러 한 단계씩 넘겨요.
+
+<NextjsFormDbScenes />
+
+한 문장으로 줄이면 이래요. 폼은 `"use server"` 함수를 `POST`로 불러 서버에서 처리하고, DB는 `server-only` 파일의 `Pool`로 서버 안에서만 열고, 화면에서 난 오류는 같은 폴더의 `error.tsx`가 받아요.
+
+## 3. 파일을 하나씩 열어 봐요
+
+오늘 새로 생기거나 바뀐 파일을 실습 zip에 든 그대로 열었어요. 줄 번호가 편집기와 같아요. 앞에 표시가 붙은 줄을 누르면 그 줄이 하는 일이 바로 아래에 나와요.
+
+### lib/db.ts: DB 연결 묶음
+
+서버만 쓰는 DB 연결을 한곳에 모아 둔 파일이에요.
+
+<CodeWalk
+  file="lib/db.ts"
+  notes={[
+    { from: 1, to: 1, text: "이 파일은 서버 전용이라는 표시예요. 브라우저로 가는 코드(`\"use client\"` 파일)가 이 파일을 가져다 쓰면 빌드가 멈춰요. DB 비밀번호가 든 코드가 브라우저로 새는 일을 막아요(4절)." },
+    { from: 2, to: 3, text: "`pg`의 `Pool`과 Node.js의 파일 읽기 함수를 가져와요. `readFile`은 가져만 오고 쓰지 않아서 `npm run lint`가 경고 하나를 내요: `'readFile' is defined but never used`." },
+    { from: 5, to: 6, text: "`process.env`는 환경 변수(Environment Variable)예요. `.env.local`의 값을 Next.js가 읽어 여기에 넣어 줘요. 코드에는 값이 아니라 이름만 있어요." },
+    { from: 8, to: 9, text: "**Connection Pool**이에요. 요청마다 DB에 새로 접속하지 않고, 만들어 둔 연결을 빌려 쓰고 돌려줘요. 파일 맨 위에서 한 번 만들어 `export`하니, 어느 파일에서 가져가도 같은 `pool`이에요." },
+    { from: 10, to: 10, text: "접속 주소예요. 이름과 값의 이름이 같아서 `connectionString: connectionString`을 줄여 썼어요." },
+    { from: 11, to: 14, text: "SSL(TLS)로 암호화해서 접속해요. `rejectUnauthorized: true`는 DB 서버의 인증서가 믿을 만한지 꼭 확인하라는 뜻이고, 그 기준이 `ca`에 넣은 CA 인증서예요. 다른 DB의 인증서를 넣으면 `unable to verify the first certificate`로 막혀요.\n\n`caPath!`의 `!`는 Non-null Assertion이에요. `caPath`는 `string | undefined`인데 \"여기서는 꼭 있다\"고 TypeScript에 알려요. 빼면 `error TS2769: No overload matches this call.`로 빌드가 멈췄어요. 실제로 값이 없으면 실행할 때 `TypeError`가 나요(1절 막히면)." },
+    { from: 15, to: 16, text: "연결은 최대 5개까지 만들어요. 10,000ms(10초) 안에 접속하지 못하면 포기해요." },
+    { from: 19, to: 19, text: "쉬고 있던 연결이 끊기는 등 Pool에서 오류가 나면 터미널에 \"DB pool 오류\"와 메시지를 찍어요." },
+  ]}
+>
+
+```ts
+import "server-only";
+import { Pool } from "pg";
+import { readFile, readFileSync } from "node:fs";
+
+const connectionString = process.env.DATABASE_URL;
+const caPath = process.env.DATABASE_CA_PATH;
+
+// Pool은 DB 연결을 재사용할 수 있는 객체
+export const pool = new Pool({
+    connectionString,
+    ssl: {
+        rejectUnauthorized: true,
+        ca: readFileSync(caPath!, "utf-8"),
+    },
+    max: 5,
+    connectionTimeoutMillis: 10000,
+});
+
+pool.on("error", (error) => console.error("DB pool 오류", error.message));
+```
+
+</CodeWalk>
+
+### app/api/db-check/route.ts: 화면 대신 데이터를 돌려주는 주소
+
+폴더 안에 `page.tsx` 대신 `route.ts`를 두면 **Route Handler**가 돼요. HTML 화면이 아니라 JSON 같은 데이터를 돌려주는 주소예요. 카페 API 실습(FastAPI)의 `@app.get`과 같은 일을 Next.js 안에서 해요.
+
+<CodeWalk
+  file="app/api/db-check/route.ts"
+  notes={[
+    { from: 1, to: 2, text: "`connection`은 Next.js의 함수, `pool`은 방금 본 DB 연결 묶음이에요. `@/lib/db`는 어제 배운 경로 별칭이에요." },
+    { from: 4, to: 4, text: "함수 이름이 곧 HTTP 메서드예요. `GET`이라는 이름으로 내보내면 `GET /api/db-check` 요청이 이 함수로 와요. `POST`, `DELETE`도 같은 방식이에요. 주소는 폴더 경로 `app/api/db-check`가 정해요." },
+    { from: 5, to: 6, text: "`connection()`은 \"실제 요청이 올 때까지 기다린 뒤 실행하라\"는 표시예요. 빌드할 때 미리 만들어 두지 말라는 뜻이에요. 다만 16.5.1에서 `GET` Route Handler는 지우고 빌드해도 요청마다 실행됐어요(4절)." },
+    { from: 7, to: 7, text: "DB에 SQL을 보내요. `SELECT NOW() AS now`는 DB 서버의 지금 시각을 `now`라는 열 이름으로 돌려줘요. `await`로 답을 기다려요." },
+    { from: 8, to: 8, text: "`result.rows`는 행 목록이고, 첫 행 `{ now: ... }`를 JSON으로 돌려줘요. 브라우저로 열면 `{\"now\":\"2026-12-15T05:32:37.765Z\"}`, 응답 헤더는 `application/json`이었어요. 새로 고칠 때마다 시각이 바뀌어요." },
+  ]}
+>
+
+```ts
+import { connection } from "next/server";
+import { pool } from "@/lib/db";
+
+export async function GET() {
+    // 빌드 시점이 아닌 실제 요청에서 DB를 조회합니다.
+    await connection();
+    const result = await pool.query("SELECT NOW() AS now");
+    return Response.json(result.rows[0]);
+}
+```
+
+</CodeWalk>
+
+> **따라 하기:** 브라우저에서 `/api/db-check`를 열어요. `{"now":"..."}`에 지금 시각(세계 표준시)이 나오면 DB까지 연결된 거예요.
+
+### app/posts/action.ts: 서버에서 도는 함수
+
+**Server Action**이에요. 브라우저의 폼이 이 함수를 부르지만, 함수는 서버에서만 실행돼요.
+
+<CodeWalk
+  file="app/posts/action.ts"
+  notes={[
+    { from: 1, to: 1, text: "`\"use server\"`는 이 파일에서 내보내는 함수가 모두 서버 함수(Server Function)라는 지시어예요. 어제 `\"use client\"`처럼 파일 맨 위에 둬요. 이 파일에서는 `async` 함수만 내보낼 수 있어요. `export const MAX = 10;`을 더하니 `Only async functions are allowed to be exported in a \"use server\" file.`로 빌드가 멈췄어요." },
+    { from: 3, to: 7, text: "인자 설명이에요. `useActionState`에 연결하는 함수는 첫 인자로 이전 결과, 둘째 인자로 폼 데이터를 받아요." },
+    { from: 9, to: 12, text: "`_prev`는 이전 결과 메시지예요. 쓰지 않는 인자라 이름 앞에 `_`를 붙이는 관례를 따랐어요. `formData`는 폼의 칸 값을 담은 `FormData` 객체예요. 돌려주는 값은 `Promise<string>`, 화면에 보일 메시지 글자예요." },
+    { from: 13, to: 14, text: "연습용으로 2초를 기다려요. 이 사이에 버튼이 \"저장 중...\"으로 바뀌는지 보려고 넣었어요. 실제로 버튼은 37ms 뒤 \"저장 중...\", 2,089ms 뒤 다시 \"저장\"이었어요." },
+    { from: 15, to: 17, text: "`formData.get(\"title\")`은 `name=\"title\"`인 칸의 값이에요. `String()`으로 글자로 바꾸고 `trim()`으로 앞뒤 빈칸을 지워요. 내용 칸은 `|| \"\"`로 값이 없을 때 빈 글자를 써요." },
+    { from: 19, to: 22, text: "검증이에요. 공백만 넣고 저장하면 `trim()` 뒤 빈 글자가 되어 \"제목과 내용을 입력하세요.\"가 돌아왔어요. 이 글자가 폼의 `state`가 돼요." },
+    { from: 24, to: 25, text: "`console.log`는 서버에서 돌기 때문에 브라우저 콘솔이 아니라 `npm run dev`를 켠 터미널에 `첫 글 서버 액션으로 보냈어요`처럼 찍혀요. 아직 DB에 저장하지는 않고 \"서버전송 완료\"만 돌려줘요." },
+  ]}
+>
+
+```ts
+"use server";
+
+/**
+ * useActionState에 연결하는 서버 전용 함수
+ * _prev : 이전 결과 메시지, _ 데이터가 없음을 표시하는 관례
+ * formData : 넘어온 폼 데이터
+ */
+
+export async function createPost(
+    _prev: string,
+    formData: FormData,
+): Promise<string> {
+    // 테스트용
+    await new Promise<void>((resolve) => setTimeout(resolve, 2000));
+    // 클라이언트로 부터 전송 받은 데이터
+    const title = String(formData.get("title")).trim();
+    const content = String(formData.get("content") || "").trim();
+
+    // 제목, 내용 확인
+    if (!title || !content) {
+        return "제목과 내용을 입력하세요.";
+    }
+
+    console.log(title, content);
+    return "서버전송 완료";
+}
+```
+
+</CodeWalk>
+
+공식 문서는 서버 함수가 화면을 거치지 않고 직접 보낸 `POST` 요청으로도 불릴 수 있다고 해요. 그래서 로그인이나 권한 확인은 함수 안에서 따로 해야 해요.
+
+### components/PostForm.tsx: 버튼 상태를 쥔 폼
+
+<CodeWalk
+  file="components/PostForm.tsx"
+  notes={[
+    { from: 1, to: 3, text: "`useActionState`는 React 훅이라 `\"use client\"` 파일에서만 써요. 어제 `useState`와 같은 이유예요." },
+    { from: 5, to: 7, text: "props 타입이에요. `action`은 (이전 결과, 폼 데이터)를 받아 `Promise<string>`을 돌려주는 함수예요. `createPost`의 모양과 같아요." },
+    { from: 9, to: 11, text: "`useActionState(action, \"\")`는 세 가지를 돌려줘요. `state`는 서버가 돌려준 마지막 메시지(처음은 `\"\"`), `formAction`은 폼에 달 제출 함수, `pending`은 서버 함수가 도는 중이면 `true`예요. 이 훅이 `_prev` 자리에 이전 `state`를 넣어 줘요." },
+    { from: 14, to: 14, text: "`<form action={formAction}>`처럼 `action`에 주소가 아니라 함수를 넣어요. 저장을 누르면 브라우저가 `POST /posts/new`(주소는 지금 화면 그대로)를 보내요. 요청 헤더에 `Next-Action`, 본문은 `multipart/form-data`였어요. 페이지는 새로 읽지 않아요. `className=\"post-form\"`은 `globals.css`의 꾸미기를 불러요." },
+    { from: 15, to: 20, text: "`name`이 `formData.get(\"title\")`의 열쇠예요. `required`가 붙어 있어 빈 칸으로 저장을 누르면 요청을 보내지 않고 \"이 입력란을 작성하세요.\" 말풍선이 떴어요(요청 0개)." },
+    { from: 21, to: 24, text: "`pending`이 `true`인 동안 버튼을 막고(`disabled`) 글자를 \"저장 중...\"으로 바꿔요. 두 번 눌러 두 번 저장되는 일을 막아요. 어제 배운 삼항 연산자 조건부 렌더링이에요." },
+    { from: 26, to: 27, text: "서버가 돌려준 메시지가 여기 나와요. \"서버전송 완료\" 또는 \"제목과 내용을 입력하세요.\"예요. 다시 저장을 누르면 새 답이 올 때까지 이전 메시지가 그대로 남아 있었어요." },
+  ]}
+>
+
+```tsx
+"use client";
+
+import { useActionState } from "react";
+
+type PostFormProps = {
+    action: (prev: string, formData: FormData) => Promise<string>;
+};
+
+export default function PostForm({ action }: PostFormProps) {
+    // state : 서버 응답 메시지, formAction : 폼 제출 함수
+    const [state, formAction, pending] = useActionState(action, "");
+
+    return (
+        <form action={formAction} className="post-form">
+            <label>
+                제목 <input name="title" required></input>
+            </label>
+            <label>
+                내용 <textarea name="content" required></textarea>
+            </label>
+            {/* 처리 중에 중복 제출을 방지하기 위해 버튼을 비활성화 */}
+            <button type="submit" disabled={pending}>
+                {pending ? "저장 중..." : "저장"}
+            </button>
+
+            {/* 서버가 반환한 메시지 출력 */}
+            <p>{state}</p>
+        </form>
+    );
+}
+```
+
+</CodeWalk>
+
+### app/posts/new/page.tsx: 서버 함수를 폼에 건네는 화면
+
+<CodeWalk
+  file="app/posts/new/page.tsx"
+  notes={[
+    { from: 1, to: 2, text: "폼(브라우저 쪽)과 서버 함수(서버 쪽)를 둘 다 가져와요. 이 파일은 표시가 없으니 서버 컴포넌트예요. `posts/new` 폴더라 주소는 `/posts/new`예요." },
+    { from: 4, to: 10, text: "`<PostForm action={createPost} />`가 핵심이에요. 보통 함수는 서버에서 브라우저로 넘길 수 없는데(어제 `onClick` 오류), `\"use server\"` 함수는 넘길 수 있어요. 함수 코드가 가는 게 아니라 \"서버의 이 함수를 불러 달라\"는 표가 가요. `action.ts`에서 `\"use server\"`를 지우면 `Functions cannot be passed directly to Client Components unless you explicitly expose it by marking it with \"use server\".`로 빌드가 멈췄어요.\n\n`<>`와 `</>`는 Fragment예요. `<div>` 없이 두 요소를 묶어요." },
+  ]}
+>
+
+```tsx
+import PostForm from "@/components/PostForm";
+import { createPost } from "@/app/posts/action";
+
+export default function NewPostPage() {
+  return (
+    <>
+      <h1>글 작성</h1>
+      <PostForm action={createPost} />
+    </>
+  );
+}
+```
+
+</CodeWalk>
+
+> **따라 하기:** 메뉴의 **글 작성**을 눌러 제목과 내용을 쓰고 저장해요. 버튼이 2초 동안 "저장 중..."이었다가 "서버전송 완료"가 나오고, `npm run dev` 터미널에 쓴 제목과 내용이 찍히면 맞아요. 저장이 끝나면 두 칸이 비워져요.
+
+<details>
+<summary>저장할 때 터미널과 화면에서 잰 것</summary>
+
+개발 모드 터미널에는 서버 함수 호출이 이렇게 찍혔어요.
+
+```text
+첫 글 서버 액션으로 보냈어요
+ POST /posts/new 200 in 2.0s (next.js: 1.0ms, application-code: 2.0s)
+```
+
+| 해 본 것 | 결과 |
+| --- | --- |
+| 두 칸 비우고 저장 | 요청 없음, "이 입력란을 작성하세요." 말풍선 |
+| 두 칸에 공백만 넣고 저장 | 2초 뒤 "제목과 내용을 입력하세요.", 두 칸이 비워짐 |
+| 제목 "첫 글", 내용을 넣고 저장 | 2초 뒤 "서버전송 완료", 두 칸이 비워짐 |
+
+</details>
+
+### app/layout.tsx: 메뉴 하나 더, 제목은 환경 변수에서
+
+어제 파일에서 세 곳이 바뀌었어요. 들여쓰기도 네 칸으로 바뀌었어요.
+
+<CodeWalk
+  file="app/layout.tsx"
+  notes={[
+    { from: 2, to: 2, text: "어제 `./globals.css`가 `@/app/globals.css`로 바뀌었어요. 같은 파일을 경로 별칭으로 부른 것이라 결과는 같아요." },
+    { from: 5, to: 8, text: "제목을 `BLOG_NAME` 환경 변수에서 읽어요. `||`는 앞이 비었으면(`undefined`나 빈 글자) 뒤를 써요. 그래서 `BLOG_NAME=`처럼 비워 두면 \"My Blog\"였어요. 이 값은 정적 페이지에서 빌드할 때 굳어요(4절)." },
+    { from: 15, to: 23, text: "어제는 `|`를 글자로 쓰고 줄 끝에 `{\" \"}`를 붙였어요. 오늘은 `{\" | \"}`로 빈칸과 막대를 한 번에 넣어요. 화면에는 \"홈 | 글 목록 | 소개 | 글 작성\"으로 나와요. 마지막 줄이 새 메뉴 **글 작성**이에요." },
+    { from: 25, to: 25, text: "어제와 같은 틀의 빈자리예요. `/posts/new`에서는 글 작성 화면이 여기 들어와요." },
+  ]}
+>
+
+```tsx
+import type { Metadata } from "next";
+import "@/app/globals.css";
+import Link from "next/link";
+
+export const metadata: Metadata = {
+    title: process.env.BLOG_NAME || "My Blog",
+    description: "Next.js 블로그 실습",
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+    return (
+        <html lang="ko">
+            <body>
+                {/* 모든 메뉴에서 공통적으로 표현하는 UI */}
+                <nav>
+                    <Link href="/">홈</Link>
+                    {" | "}
+                    <Link href="/posts">글 목록</Link>
+                    {" | "}
+                    <Link href="/about">소개</Link>
+                    {" | "}
+                    <Link href="/posts/new">글 작성</Link>
+                </nav>
+
+                {children}
+            </body>
+        </html>
+    );
+}
+```
+
+</CodeWalk>
+
+### app/globals.css: 폼 꾸미기를 이름 하나로
+
+<CodeWalk
+  file="app/globals.css"
+  notes={[
+    { from: 1, to: 11, text: "어제와 같아요. 들여쓰기만 네 칸이 됐어요." },
+    { from: 13, to: 16, text: "`@layer components`는 Tailwind의 부품 층이에요. 여러 Tailwind 클래스를 `.post-form` 이름 하나로 묶어 둬요. `flex flex-col`은 세로로 쌓기, `gap-3`은 사이 `12px`, `max-w-md`는 최대 폭 `448px`였어요." },
+    { from: 17, to: 19, text: "`.post-form label`은 폼 안의 `label`이에요. 글자 \"제목\"과 입력 칸을 세로로, 사이 `4px`로 놓아요." },
+    { from: 20, to: 24, text: "입력 칸, 글 칸, 버튼 셋에 같은 테두리를 줘요. 크롬에서 테두리 `1px solid`, 모서리 둥글기 `4px`, 안쪽 여백 `4px 8px`이었어요." },
+    { from: 25, to: 28, text: "입력 칸과 글 칸은 폼 폭을 꽉 채워요(`w-full`, 448px)." },
+    { from: 29, to: 31, text: "버튼만 `self-start`로 왼쪽에 붙여서, 폼 폭만큼 늘어나지 않고 글자 크기만큼만 차지해요." },
+  ]}
+>
+
+```css
+/* @import CSS 표준 문법
+  다른 스타일시트를 임포트
+*/
+@import "tailwindcss";
+
+/* Tailwindcss의 기본 레이어 */
+@layer base {
+    body {
+        @apply bg-amber-50 m-4 text-[1rem];
+    }
+}
+
+@layer components {
+    .post-form {
+        @apply flex flex-col gap-3 max-w-md;
+    }
+    .post-form label {
+        @apply flex flex-col gap-1;
+    }
+    .post-form input,
+    .post-form textarea,
+    .post-form button {
+        @apply border border-gray-400 rounded px-2 py-1;
+    }
+    .post-form input,
+    .post-form textarea {
+        @apply w-full;
+    }
+    .post-form button {
+        @apply self-start;
+    }
+}
+```
+
+</CodeWalk>
+
+### app/posts/error.tsx: 오류가 나면 대신 보이는 화면
+
+어제 `loading.tsx`, `not-found.tsx`처럼 파일 이름 규칙이에요. 같은 폴더(`app/posts`)와 그 아래 화면에서 오류가 나면 이 화면으로 바꿔 끼워요.
+
+<CodeWalk
+  file="app/posts/error.tsx"
+  notes={[
+    { from: 1, to: 1, text: "`error.tsx`는 꼭 클라이언트 컴포넌트여야 해요. React의 오류 경계(Error Boundary)가 브라우저에서 동작하기 때문이에요. 지우고 빌드하니 `app/posts/error.tsx must be a Client Component. Add the \"use client\" directive the top of the file to resolve this issue.`로 멈췄어요." },
+    { from: 3, to: 3, text: "홈으로 가는 링크에 쓸 `Link`예요." },
+    { from: 5, to: 13, text: "오류 대신 보일 화면이에요. 메뉴는 레이아웃에 있어서 오류 화면 위에도 그대로 남아요.\n\n공식 문서의 `error.tsx`는 props로 `error`(던져진 오류)와 `retry`(다시 시도하는 함수, 16.3에서 정식)를 받아요. 수업 코드는 둘 다 쓰지 않아요. 배포 모드에서는 서버 오류의 원래 메시지가 브라우저로 가지 않아요(비밀이 샐 수 있어서). 실제로 브라우저 콘솔에는 \"오류 테스트\" 대신 `Minified React error #441`만 찍혔어요.\n\n`<>`는 Fragment예요. 주석처럼 화면 HTML에 따로 태그를 만들지 않아요." },
+  ]}
+>
+
+```tsx
+"use client";
+
+import Link from "next/link";
+
+export default function ErrorPage() {
+  return (
+    // 프레그먼트 태그 : DOM 에 포함되지 않는다.
+    // JSX 전용 문법
+    <>
+      <h1>오류가 발생했습니다.</h1>
+      <Link href="/">홈으로 돌아가기</Link>
+    </>
+  );
+}
+```
+
+</CodeWalk>
+
+### app/posts/[id]/page.tsx: 오류 테스트 줄과 form 주석
+
+어제 파일에 오류를 일부러 내는 줄과 `<form>` 설명 주석이 더해졌어요.
+
+<CodeWalk
+  file="app/posts/[id]/page.tsx"
+  notes={[
+    { from: 1, to: 7, text: "어제와 같아요. `params`를 `await`로 열어 `id`를 꺼내요." },
+    { from: 9, to: 10, text: "`error.tsx`를 시험하는 줄이에요. 주석(`//`)을 지우면 `/posts/500`에서 `throw`로 오류를 던져요. 화면은 \"오류가 발생했습니다. 홈으로 돌아가기\", 터미널에는 `Error: 오류 테스트`가 찍혔어요. `id`는 문자열이라 `\"500\"`과 비교해요." },
+    { from: 12, to: 19, text: "어제와 같아요." },
+    { from: 21, to: 28, text: "HTML `<form>`의 모양이에요. 칸마다 `name`이 있고, 제출 버튼을 누르면 칸 값을 `name=값` 꼴로 모아 보내요." },
+    { from: 29, to: 31, text: "보내는 방법(method) 두 가지예요. `GET`은 값을 주소 뒤 `?` 다음에 붙여요. 실제로 `method=\"get\"` 폼을 제출하니 주소가 `?userId=zack&email=zack%40example.com&userName=Zack`이 됐어요(`@`는 `%40`으로 바뀌어요). `POST`는 주소는 그대로 두고 값을 요청 본문에 담아요. 오늘 Server Action이 이 `POST`를 써요." },
+  ]}
+>
+
+```tsx
+/**
+ * /posts/2 => params id = 2
+ */
+import LikeButton from "@/components/LikeButton";
+
+export default async function PostPage({ params }: PageProps<"/posts/[id]">) {
+  const { id } = await params; // URL의 id값
+
+  // 임시로 오류 발생 id=500
+  // if (id === "500") throw new Error("오류 테스트");
+
+  // DB에서 세부 데이터 Fetch 로직 실행
+  return (
+    <div>
+      <h1>게시글 번호: {id}</h1>
+      <LikeButton />
+    </div>
+  );
+}
+
+// Form 태그
+/**
+ * <form>
+ * <input name="userId" value="" />
+ * <input name="email" value="" />
+ * <input name="userName" value="" />
+ * <button type="submit" onClick="자바스크립트">저장</button>
+ * </form>
+ * GET / POST
+ * GET http://example.com/?userId=zack&email=zack%40example.com&userName=Zack
+ * POST http://example.com
+ */
+```
+
+</CodeWalk>
+
+> **따라 하기:** 10줄의 `//`를 지우고 `/posts/500`을 열어요. 메뉴 아래 "오류가 발생했습니다."가 나오면 맞아요. `/posts/2`는 그대로 열려요. 확인했으면 `//`를 다시 붙여요.
+
+수업 주석의 주소 예시는 `example.com`으로 바꿨고, 빠져 있던 `?`를 채웠어요.
+
+### app/about/page.tsx: next/image로 사진 보여 주기
+
+<CodeWalk
+  file="app/about/page.tsx"
+  notes={[
+    { from: 1, to: 1, text: "`next/image`의 `Image`는 `<img>`를 넓힌 부품이에요. 사진을 화면 크기에 맞게 줄이고 가벼운 형식(webp)으로 바꿔서 보내요." },
+    { from: 4, to: 4, text: "`public` 폴더의 파일은 주소 `/` 아래에 그대로 열려요. `public/images/profile.png`는 `/images/profile.png`예요. 실제로 `/images/profile.png`는 200, `/public/images/profile.png`는 404였어요. `src=\"/public/images/profile.png\"`로 쓰면 화면은 열리지만 사진이 깨졌어요." },
+    { from: 6, to: 7, text: "`loading` 속성이에요. 기본값은 `lazy`(화면에 가까워질 때 받기)이고, `eager`는 바로 받아요. 첫 화면에 보이는 사진에 `eager`를 써요. Next 16에서는 예전의 `priority` 속성이 폐지 예정이 되고 `preload`와 `loading=\"eager\"`로 나뉘었어요." },
+    { from: 11, to: 12, text: "`src`는 `/`로 시작해야 해요. `images/profile.png`처럼 빼니 개발 모드에서 500과 함께 `Error: Failed to parse src \"images/profile.png\" on `next/image`, if using relative image it must start with a leading slash \"/\" or be an absolute URL (http:// or https://)`가 났어요." },
+    { from: 13, to: 13, text: "`alt`는 사진을 못 볼 때 읽어 주는 설명이에요. `Image`에서는 꼭 써야 해요." },
+    { from: 14, to: 15, text: "`width`, `height`는 사진의 원래 크기(비율)를 알려 주는 값이에요. 사진이 뜨기 전에 자리를 맡아 화면이 덜컹이지 않게 해요. 수업 사진은 576x576(1:1)인데 200x160을 넣어서, 크롬에서 실제로 그려진 크기는 200x200이었어요. Tailwind 기본 CSS가 `img`에 `height: auto`를 주기 때문이에요." },
+    { from: 16, to: 16, text: "`eager`라서 HTML `<head>`에 `<link rel=\"preload\" as=\"image\">`가 붙었어요. 브라우저가 화면을 다 읽기 전에 사진부터 받기 시작해요." },
+  ]}
+>
+
+```tsx
+import Image from "next/image";
+
+export default function AboutPage() {
+    // public/images/profile.png =? images/profile.png (public 폴더명은 생략가능)
+
+    // eager : 바로 로딩
+    // lazy : 스크롤 다운했을 때 이미지 근처를 랜더링할 때 로딩
+    return (
+        <>
+            <p>블로그 소개</p>
+            <Image
+                src="/images/profile.png"
+                alt="개발자 프로필 사진"
+                width={200}
+                height={160}
+                loading="eager"
+            ></Image>
+        </>
+    );
+}
+```
+
+</CodeWalk>
+
+> **따라 하기:** `/about`에서 사진을 오른쪽 클릭해 **새 탭에서 이미지 열기**를 눌러요. 주소가 `/_next/image?url=%2Fimages%2Fprofile.png&w=256&q=75`처럼 바뀌어 있으면 Next.js가 줄여서 보낸 거예요(화면 배율에 따라 `w=640`).
+
+<details>
+<summary>사진 크기를 잰 것</summary>
+
+수업 사진(PNG 576x576)으로 배포 모드에서 잰 값이에요. 실습 zip의 사진은 대신 넣은 그림이라 바이트 수가 달라요.
+
+| 주소 | 형식 | 크기 |
+| --- | --- | --- |
+| `/images/profile.png` (원본) | PNG | 284,915바이트 |
+| `/_next/image?...&w=256&q=75` (1배 화면) | webp | 5,628바이트 |
+| `/_next/image?...&w=640&q=75` (2배 화면, 아이패드 같은 기기) | webp | 30,866바이트 |
+
+`<img>`에는 `srcSet`으로 두 주소가 함께 들어가고, 브라우저가 화면 배율에 맞는 쪽을 골라요.
+
+</details>
+
+## 4. 헷갈리는 점 5가지
+
+오류 문구와 숫자는 맥에서 직접 실행해 확인한 값이에요.
+
+### 정적 페이지의 제목은 빌드할 때 굳는다
+
+`BLOG_NAME=Dev Log`로 `npm run build`를 하고, 빌드를 다시 하지 않은 채 `.env.local`을 `BLOG_NAME=Study Notes`로 바꿔 `npm start`로 띄웠어요.
+
+| 주소 | 빌드 표 | 탭 제목 |
+| --- | --- | --- |
+| `/` | 정적(`Static`) | Dev Log |
+| `/posts/2` | 요청마다(`Dynamic`) | Study Notes |
+
+정적 페이지는 빌드할 때 HTML을 만들어 두니, 그때의 환경 변수가 들어가요. 요청마다 만드는 페이지는 그때그때 읽어요. 개발 모드(`npm run dev`)에서는 `/`도 "Study Notes"였어요. 배포 전에 값을 바꿨다면 빌드부터 다시 해요.
+
+### 저장이 끝나면 칸이 비워진다
+
+`<form action={함수}>`로 보낸 폼은 서버 함수가 끝나면 입력 칸이 비워졌어요. 성공("서버전송 완료")일 때도, 검증 실패("제목과 내용을 입력하세요.")일 때도 똑같았어요. 실패했을 때 쓴 글을 남기려면 따로 처리해야 해요.
+
+### "use server"는 넘길 수 있는 함수를 만든다
+
+서버 화면(`new/page.tsx`)에서 브라우저 쪽 부품(`PostForm`)으로 함수를 넘기는 일은 `"use server"` 함수만 돼요. `action.ts` 첫 줄을 지우면 빌드가 이렇게 멈췄어요.
+
+```text
+Error: Functions cannot be passed directly to Client Components
+unless you explicitly expose it by marking it with "use server".
+Or maybe you meant to call this function rather than return it.
+  {action: function d}
+```
+
+반대로 `"use client"` 쪽에서 DB 파일을 가져오면 `server-only`가 막아요. `LikeButton.tsx`에 `import { pool } from "@/lib/db";`를 넣으니 이렇게 멈췄어요.
+
+```text
+Error: You're importing a module that depends on "server-only"
+into a React Client Component module.
+```
+
+`lib/db.ts`의 첫 줄 `import "server-only";`까지 지우면 오류가 8개로 늘었어요. `Can't resolve 'fs'`, `'net'`, `'tls'`, `'dns'`처럼 브라우저에 없는 Node.js 기능을 찾지 못한다는 오류라 원인을 알기 어려웠어요. `server-only` 한 줄이 원인을 바로 알려 줘요.
+
+### 오류 화면인데 상태 코드는 200일 수 있다
+
+`/posts/500`에서 오류를 던지면 화면은 "오류가 발생했습니다."인데, 상태 코드는 **200**이었어요. 어제 `notFound()`와 같은 이유예요. 같은 폴더의 `loading.tsx`가 "불러오는중" 화면을 먼저 흘려보내기 시작해서, 상태 코드를 바꿀 수 없었어요.
+
+`app/posts/loading.tsx`를 잠시 빼고 다시 빌드하니 같은 주소가 **500**이 됐어요. 화면은 똑같이 `error.tsx`였어요.
+
+### connection()을 지워도 이 주소는 그대로였다
+
+`route.ts`에서 `await connection();`을 지우고 빌드해도 `/api/db-check`는 요청마다(`Dynamic`) 만들어졌고, 1초 간격으로 두 번 열면 시각이 1초씩 달랐어요. 공식 문서에 따르면 `GET` Route Handler는 15.0부터 기본이 요청마다 실행이에요. `cacheComponents: true`로 켜도 결과가 같았어요.
+
+`connection()`이 차이를 만든 곳은 페이지였어요. `new Date()`를 그리는 페이지 `app/now/page.tsx`는 그냥 두면 정적(`Static`, 빌드할 때 시각으로 굳음)이었고, `await connection();`을 넣으니 요청마다(`Dynamic`)가 됐어요. 수업 코드의 `connection()`은 "빌드 때 DB를 부르지 말라"는 뜻을 분명히 적어 둔 거예요.
+
+## 5. 혼자 치기: 폼과 DB 주소에 다섯 가지를 더한다
+
+수업 코드 `my-blog`에 이어 붙여요. 정답은 `my-blog-answers/`에 같은 경로로 있어요.
+
+<Figure label="혼자 치기 5문제">
+  <Seq
+    steps={[
+      { title: "글 목록 API", body: "`app/api/posts/route.ts`를 만들어 `GET /api/posts`가 `getPosts()`의 글 3개를 JSON으로 돌려주게 한다" },
+      { title: "제목 길이", body: "`createPost`에서 제목이 한 글자면 \"제목은 두 글자 이상 입력하세요.\"를 돌려준다" },
+      { title: "저장 메시지", body: "저장에 성공하면 \"서버전송 완료\" 대신 `(제목) 저장 완료`를 돌려준다" },
+      { title: "둥근 사진", body: "소개 사진을 원본 비율에 맞게 160x160으로, `rounded-full`로 둥글게, 흰 테두리 4px" },
+      { title: "DB 이름", body: "`/api/db-check`가 시각과 함께 DB 이름(`current_database()`)을 `db`로 돌려준다" },
+    ]}
+  />
+</Figure>
+
+> **따라 하기:** 막히면 정답을 복사해 비교해요. `cp -R ../my-blog-answers/app .`를 `my-blog` 폴더에서 실행하면 덮어써요.
+
+<details>
+<summary>정답 코드와 확인한 결과</summary>
+
+### 1번 정답: app/api/posts/route.ts
+
+```ts
+import { getPosts } from "@/lib/posts";
+
+// GET /api/posts: 글 목록을 JSON으로 돌려준다
+export async function GET() {
+    const posts = await getPosts();
+    return Response.json(posts);
+}
+```
+
+### 2번, 3번 정답: app/posts/action.ts의 뒷부분
+
+```ts
+// 제목, 내용 확인
+if (!title || !content) {
+    return "제목과 내용을 입력하세요.";
+}
+
+// 2번: 제목 길이 확인
+if (title.length < 2) {
+    return "제목은 두 글자 이상 입력하세요.";
+}
+
+console.log(title, content);
+
+// 3번: 저장한 제목을 메시지에 넣기
+return `${title} 저장 완료`;
+```
+
+### 4번 정답: app/about/page.tsx의 Image
+
+```tsx
+<Image
+    src="/images/profile.png"
+    alt="개발자 프로필 사진"
+    width={160}
+    height={160}
+    loading="eager"
+    className="rounded-full border-4 border-white"
+></Image>
+```
+
+### 5번 정답: app/api/db-check/route.ts의 쿼리
+
+```ts
+const result = await pool.query(
+    "SELECT NOW() AS now, current_database() AS db",
+);
+```
+
+### 정답을 빌드해 크롬에서 확인한 것
+
+| 확인한 것 | 결과 |
+| --- | --- |
+| `/api/posts` | 200, `application/json`, 글 3개 배열, 빌드 표에 요청마다(`Dynamic`) |
+| 제목 "가"로 저장 | "제목은 두 글자 이상 입력하세요." |
+| 제목 "두 글자"로 저장 | "두 글자 저장 완료", 터미널에 `두 글자 내용` |
+| `/about` 사진 | 160x160, 테두리 `4px` 흰색, 둥글기 최대(원) |
+| `/api/db-check` | `{"now":"2026-12-15T05:39:13.064Z","db":"postgres"}` |
+
+`db`가 `postgres`인 것은 접속 주소의 DB 이름이 `postgres`라서예요. 주소의 마지막 `/` 뒤가 DB 이름이에요.
+
+</details>
+
+## 오늘 꼭 기억할 주의점
+
+- 폴더에 `route.ts`를 두면 데이터를 돌려주는 주소(Route Handler)가 돼요. 함수 이름 `GET`, `POST`가 곧 HTTP 메서드예요.
+- DB 연결은 `server-only`를 붙인 `lib/db.ts`에 한 번만 만들어(`Pool`) 가져다 써요. 브라우저 쪽 파일에서 가져오면 빌드가 멈춰요.
+- 주소, 비밀번호, 인증서 경로는 `.env.local`에 두고 커밋하지 않아요. 없거나 비어 있으면 `/api/db-check`가 500이고 `npm run build`도 멈춰요.
+- `"use server"` 파일의 함수만 서버 화면에서 폼(클라이언트)으로 넘길 수 있어요. 그 파일은 `async` 함수만 내보내요.
+- `useActionState`는 `[state, formAction, pending]`을 줘요. `pending` 동안 버튼을 막아 두 번 저장을 막아요. 저장이 끝나면 칸은 비워져요.
+- `error.tsx`는 `"use client"`가 꼭 있어야 하고, 같은 폴더에 `loading.tsx`가 있으면 오류 화면이어도 상태 코드는 200일 수 있어요.
+- `next/image`의 `src`는 `/`로 시작하고 `public`은 빼요. `width`, `height`는 원본 비율에 맞춰요.
+- 정적 페이지에 쓴 환경 변수는 빌드할 때 굳어요. 값을 바꾸면 빌드를 다시 해요.

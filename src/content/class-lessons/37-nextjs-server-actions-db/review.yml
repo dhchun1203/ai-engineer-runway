@@ -1,0 +1,171 @@
+# 37-nextjs-server-actions-db 복습 데이터. 퀴즈 id는 오답 기록 키(cl:<slug>:<id>)라 한 번 정하면 바꾸지 않는다.
+# 문항의 결과는 맥에서 Next 16.5.1 + pg 8.23.1 프로젝트를 빌드하고 크롬으로 열어 확인했다(DB는 SSL을 켠 Colima postgres:18).
+slug: 37-nextjs-server-actions-db
+quiz:
+  - id: route-ts-get-returns-json
+    q: "app/api/db-check/route.ts가 이렇게 생겼어요. 브라우저로 /api/db-check를 열면?"
+    code: |-
+      export async function GET() {
+          await connection();
+          const result = await pool.query("SELECT NOW() AS now");
+          return Response.json(result.rows[0]);
+      }
+    options:
+      - "{\"now\":\"2026-12-15T05:32:37.765Z\"}처럼 DB 시각이 JSON으로 나온다"
+      - "GET이라는 이름의 화면 컴포넌트가 그려진다"
+      - "page.tsx가 없어서 404가 나온다"
+      - "빌드할 때 한 번 정한 시각이 계속 나온다"
+    answer: 0
+    explain: "폴더에 route.ts를 두면 Route Handler예요. 함수 이름 GET이 HTTP 메서드이고, Response.json이 application/json으로 돌려줘요. 새로 고칠 때마다 시각이 바뀌었어요."
+  - id: function-prop-needs-use-server
+    q: "action.ts 맨 위의 \"use server\"를 지우고 빌드하면?"
+    code: |-
+      // app/posts/new/page.tsx (서버 컴포넌트)
+      import PostForm from "@/components/PostForm";
+      import { createPost } from "@/app/posts/action";
+
+      export default function NewPostPage() {
+        return <PostForm action={createPost} />;
+      }
+    options:
+      - "Functions cannot be passed directly to Client Components... 오류로 빌드가 멈춘다"
+      - "폼이 잘 동작하고 브라우저에서 createPost가 실행된다"
+      - "createPost가 아무 일도 하지 않는다"
+      - "PostForm이 서버 컴포넌트로 바뀐다"
+    answer: 0
+    explain: "서버 화면에서 클라이언트 컴포넌트로 함수를 넘기는 일은 \"use server\" 함수만 돼요. 함수 코드가 아니라 서버 함수를 부를 표가 넘어가기 때문이에요. 지우면 /posts/new를 미리 만들다가 빌드가 멈췄어요."
+  - id: pending-disables-button
+    q: "createPost가 2초를 기다리는 동안 버튼은 어떻게 보일까요?"
+    code: |-
+      const [state, formAction, pending] = useActionState(action, "");
+
+      <button type="submit" disabled={pending}>
+          {pending ? "저장 중..." : "저장"}
+      </button>
+    options:
+      - "\"저장 중...\"으로 바뀌고 눌리지 않는다"
+      - "\"저장\" 그대로이고 여러 번 눌린다"
+      - "버튼이 사라진다"
+      - "페이지 전체가 새로 고쳐진다"
+    answer: 0
+    explain: "서버 함수가 도는 동안 pending이 true예요. 실제로 37ms 뒤 \"저장 중...\"(disabled), 2,089ms 뒤 \"저장\"과 \"서버전송 완료\"가 나왔어요. 두 번 저장을 막는 장치예요."
+  - id: server-only-blocks-client-import
+    q: "\"use client\"인 LikeButton.tsx에서 이 파일을 가져오면?"
+    code: |-
+      // lib/db.ts
+      import "server-only";
+      import { Pool } from "pg";
+
+      export const pool = new Pool({ /* ... */ });
+    options:
+      - "You're importing a module that depends on \"server-only\"... 오류로 빌드가 멈춘다"
+      - "브라우저에서도 DB에 접속된다"
+      - "경고만 나오고 빌드는 된다"
+      - "pool이 undefined가 된다"
+    answer: 0
+    explain: "server-only는 서버 전용 파일이 브라우저 코드로 새지 않게 막는 표시예요. 이 줄이 없으면 Can't resolve 'fs', 'net', 'tls' 같은 오류 8개가 나와 원인을 알기 어려웠어요."
+  - id: static-title-baked-at-build
+    q: "BLOG_NAME=Dev Log로 빌드한 뒤, 빌드 없이 .env.local만 Study Notes로 바꾸고 npm start 했어요. 정적 페이지 /의 탭 제목은?"
+    code: |-
+      export const metadata: Metadata = {
+          title: process.env.BLOG_NAME || "My Blog",
+      };
+    options:
+      - "Dev Log"
+      - "Study Notes"
+      - "My Blog"
+      - "빈 제목"
+    answer: 0
+    explain: "정적 페이지는 빌드할 때 HTML을 만들어 두니 그때의 값이 굳어요. 요청마다 만드는 /posts/2는 Study Notes였어요. 값을 바꾸면 빌드를 다시 해요."
+commands:
+  - cmd: "npm install pg server-only"
+    desc: "Postgres 드라이버 pg와 서버 전용 표시 server-only 설치"
+    group: 터미널
+  - cmd: "npm install -D @types/pg"
+    desc: "pg의 TypeScript 타입을 개발용(devDependencies)으로 설치"
+    group: 터미널
+  - cmd: "cp .env.example .env.local"
+    desc: "환경 변수 견본을 복사해 내 값을 채울 .env.local 만들기"
+    group: 터미널
+  - cmd: "unzip -o ~/Downloads/class-37-nextjs-form-db.zip -d ~/dev"
+    desc: "수업 코드 my-blog와 정답 my-blog-answers 풀기"
+    group: 터미널
+  - cmd: "npm run dev"
+    desc: "개발 서버 켜기, .env.local을 읽으면 Environments 줄이 나옴"
+    group: 터미널
+  - cmd: "npm run build"
+    desc: "배포용 빌드, .env.local이 없으면 /api/db-check에서 멈춤"
+    group: 터미널
+  - cmd: "npm start"
+    desc: "빌드한 결과를 배포 모드로 띄우기"
+    group: 터미널
+  - cmd: "npm run lint"
+    desc: "ESLint로 코드 검사, 쓰지 않는 readFile 경고 하나"
+    group: 터미널
+  - cmd: "cp -R ../my-blog-answers/app ."
+    desc: "혼자 치기 정답을 my-blog에 덮어쓰기"
+    group: 터미널
+  - cmd: "app/api/db-check/route.ts"
+    desc: "Route Handler, 화면 대신 데이터를 돌려주는 주소(/api/db-check)"
+    group: Next.js
+  - cmd: "export async function GET() { return Response.json(data); }"
+    desc: "GET 요청에 JSON으로 답하기"
+    group: Next.js
+  - cmd: "await connection();"
+    desc: "실제 요청이 올 때까지 기다린 뒤 실행(빌드 때 미리 만들지 않기)"
+    group: Next.js
+  - cmd: "\"use server\""
+    desc: "파일의 함수를 서버 함수(Server Action)로, async 함수만 내보냄"
+    group: Next.js
+  - cmd: "const [state, formAction, pending] = useActionState(action, \"\")"
+    desc: "서버 함수의 결과 메시지, 폼 제출 함수, 처리 중 여부"
+    group: Next.js
+  - cmd: "<form action={formAction}>"
+    desc: "폼을 서버 함수로 제출(POST, 페이지 새로 읽지 않음)"
+    group: Next.js
+  - cmd: "formData.get(\"title\")"
+    desc: "name이 title인 칸의 값 꺼내기"
+    group: Next.js
+  - cmd: "app/posts/error.tsx"
+    desc: "같은 폴더에서 오류가 나면 대신 보이는 화면, \"use client\" 필수"
+    group: Next.js
+  - cmd: "import \"server-only\";"
+    desc: "브라우저 코드에서 가져오면 빌드를 멈추게 하는 표시"
+    group: Next.js
+  - cmd: "<Image src=\"/images/profile.png\" alt width height />"
+    desc: "next/image로 사진을 줄여 webp로 보내기, public은 주소에서 뺌"
+    group: Next.js
+  - cmd: "loading=\"eager\""
+    desc: "사진을 바로 받기(기본값 lazy는 화면에 가까워질 때)"
+    group: Next.js
+  - cmd: "process.env.BLOG_NAME"
+    desc: ".env.local의 값을 서버 코드에서 읽기"
+    group: Next.js
+  - cmd: "new Pool({ connectionString, ssl: { ca } })"
+    desc: "pg 연결 묶음 만들기, CA 인증서로 DB 서버 확인"
+    group: DB
+  - cmd: "pool.query(\"SELECT NOW() AS now\")"
+    desc: "SQL 보내고 result.rows로 행 받기"
+    group: DB
+  - cmd: "@layer components { .post-form { @apply ...; } }"
+    desc: "Tailwind 클래스를 이름 하나로 묶기"
+    group: CSS
+terms:
+  - word: "라우트 핸들러 (Route Handler)"
+    definition: "폴더에 route.ts를 두어 만드는, 화면 대신 JSON 같은 데이터를 돌려주는 주소예요. 함수 이름 GET, POST가 HTTP 메서드예요."
+  - word: "서버 액션 (Server Action)"
+    definition: "\"use server\"로 표시한 서버 함수를 폼 제출에 쓰는 것이에요. 브라우저가 POST로 부르고 함수는 서버에서만 돌아요."
+  - word: "useActionState"
+    definition: "서버 함수를 폼에 연결하는 React 훅이에요. [결과, 제출 함수, 처리 중 여부]를 돌려줘요."
+  - word: "환경 변수 (Environment Variable)"
+    definition: ".env.local 같은 파일이나 실행 환경에 둔 값이에요. 코드에서는 process.env.이름으로 읽고, 비밀 값은 커밋하지 않아요."
+  - word: "커넥션 풀 (Connection Pool)"
+    definition: "DB 연결을 미리 만들어 두고 빌려 쓰고 돌려주는 묶음이에요. pg의 Pool, max로 개수를 정해요."
+  - word: "CA 인증서 (Certificate Authority)"
+    definition: "DB 서버가 보여 주는 인증서가 진짜인지 확인하는 기준 인증서예요. rejectUnauthorized: true면 맞지 않을 때 접속을 거부해요."
+  - word: "server-only"
+    definition: "서버 전용 파일에 import해 두는 패키지예요. 클라이언트 컴포넌트가 가져가면 빌드가 멈춰요."
+  - word: "오류 경계 (Error Boundary)"
+    definition: "안쪽에서 난 오류를 받아 대신 화면을 보여 주는 React 장치예요. Next.js에서는 error.tsx가 그 폴더의 오류 경계가 돼요."
+  - word: "next/image"
+    definition: "사진을 화면 크기에 맞게 줄이고 webp 같은 가벼운 형식으로 바꿔 보내는 Next.js 부품이에요. src, alt, width, height가 필요해요."
