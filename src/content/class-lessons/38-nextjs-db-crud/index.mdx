@@ -1,0 +1,894 @@
+---
+title: "글을 DB에 쓰고, 고치고, 지운다: Next.js로 만드는 CRUD"
+session: 38
+date: "2026-12-16"
+summary: "어제 만든 my-blog의 샘플 배열을 지우고 진짜 DB 테이블로 바꿨어요. 목록과 상세는 SELECT로 읽고, 쓰기, 수정, 삭제는 Server Action에서 INSERT, UPDATE, DELETE를 보낸 뒤 redirect로 화면을 옮겨요. 이어 가기, 전체 장면, 파일 하나씩 순서로 뜯어봐요."
+slug: "38-nextjs-db-crud"
+module: "2-3"
+topic: "Next.js"
+preStudy: []
+format: "walkthrough"
+---
+
+어제 만든 블로그 **my-blog**가 오늘 진짜 DB를 써요. `lib/posts.ts`의 샘플 배열 세 개를 지우고 `posts` 테이블에서 읽어요. 글 작성 폼은 DB에 저장하고, 상세 페이지에는 **수정**과 **삭제**가 붙어요. 만들기(Create), 읽기(Read), 고치기(Update), 지우기(Delete) 네 가지를 줄여 **CRUD**라고 불러요.
+
+이 레슨은 이 순서로 따라가요. 어제 코드에 테이블과 파일을 더하고(1절), 목록부터 삭제까지 요청 하나하나를 장면으로 보고(2절), 새로 생기거나 바뀐 파일을 줄마다 뜯어봐요(3절). 그다음 코드를 바꿔 돌려 봐야 아는 함정(4절)과 혼자 치기(5절)예요.
+
+값은 모두 맥에서 Next 16.5.1, pg 8.23.1로 직접 띄워 크롬에서 확인한 것이고, 설명은 설치된 Next 안의 공식 문서(`node_modules/next/dist/docs`)를 근거로 했어요. 끝에 복습 퀴즈 5문항이 있어요.
+
+## 1. 어제 코드에서 이어 가기
+
+어제 37회차가 끝난 `my-blog` 폴더에서 시작해요. 오늘 새로 생기는 파일에는 `새`, 고치는 파일에는 `바뀜`을 붙였어요.
+
+```text
+my-blog/
+  app/
+    layout.tsx           바뀜: 들여쓰기만
+    globals.css          바뀜: 들여쓰기만
+    about/page.tsx       바뀜: 주석 정리
+    api/db-check/
+      route.ts           바뀜: 들여쓰기만
+    posts/
+      page.tsx           바뀜: 0.5초 지연을 주석으로
+      action.ts          바뀜: createPost 저장, 수정, 삭제
+      [id]/page.tsx      바뀜: DB의 글, 수정 링크, 삭제
+      [id]/edit/
+        page.tsx         새: 글 수정 화면 /posts/1/edit
+  components/
+    PostForm.tsx         바뀜: 수정할 글(post)을 받음
+    DeletePostForm.tsx   새: 삭제 버튼 폼
+  lib/
+    types.ts             새: Post 타입을 여기로
+    posts.ts             바뀜: 샘플 배열 대신 SELECT
+    db.ts                바뀜: ssl 한 줄로, readFile 지움
+  db/
+    init.sql             새: posts 테이블 SQL(실습 파일)
+```
+
+오늘은 새로 설치할 패키지가 없어요. 어제 넣은 `pg`로 SQL을 보내요.
+
+### posts 테이블 만들기
+
+수업에서는 Supabase에 `posts` 테이블을 만들어 두고 시작했어요. 그 SQL은 수업 저장소에 없어서, 실습 파일에 `db/init.sql`을 따로 넣었어요. **수업 원본에는 없는 파일**이고, 칼럼은 수업 코드의 `SELECT id, title, content`와 `INSERT (title, content)`에 맞췄어요.
+
+```sql
+-- posts 테이블과 처음 글 세 개(수업 원본 저장소에는 없는 파일)
+-- 수업에서 이미 posts 테이블을 만들었다면 실행하지 않아도 돼요.
+CREATE TABLE IF NOT EXISTS public.posts (
+    id SERIAL PRIMARY KEY,
+    title TEXT NOT NULL,
+    content TEXT NOT NULL
+);
+
+INSERT INTO public.posts (title, content) VALUES
+    ('React 기초 강의 - 10강', 'React.js Typescript로 학습시작'),
+    ('Next.js 초보 강의',
+     'Nextjs 학습시작, 프론트엔드 + 백앤드 프레임워크'),
+    ('자바스크립트 초보 강의',
+     'Nextjs 학습시작, 프론트엔드 + 백앤드 프레임워크');
+
+SELECT id, title FROM public.posts ORDER BY id;
+```
+
+- `id SERIAL PRIMARY KEY`: 글을 넣을 때마다 DB가 1, 2, 3, 4처럼 번호를 붙여 줘요. 그래서 `INSERT`에는 `id`를 쓰지 않아요.
+- 글 세 개는 어제까지 `lib/posts.ts`에 있던 샘플 배열과 같은 글이에요.
+- Supabase라면 대시보드의 SQL Editor에 붙여 넣고 실행해요.
+
+이 레슨의 값은 Colima에 띄운 `postgres:18`(SSL을 켜고 직접 만든 CA 인증서)로 같은 코드를 돌려 잰 거예요. 컨테이너에 넣을 때는 이렇게 했어요(`my-pg` 자리에 자기 컨테이너 이름).
+
+```bash
+docker exec -i my-pg psql -U postgres -d postgres < db/init.sql
+```
+
+```text
+CREATE TABLE
+INSERT 0 3
+ id |         title
+----+------------------------
+  1 | React 기초 강의 - 10강
+  2 | Next.js 초보 강의
+  3 | 자바스크립트 초보 강의
+(3 rows)
+```
+
+한 번 더 실행하면 `NOTICE:  relation "posts" already exists, skipping`이 나오고 테이블은 그대로지만, `INSERT 0 3`으로 같은 글이 세 개 더 들어가요.
+
+### 켜기
+
+```bash
+npm run dev
+```
+
+`/posts`를 열어 "자바스크립트 초보 강의, Next.js 초보 강의, React 기초 강의 - 10강" 순서로 보이면 준비 끝이에요. 번호가 큰 글이 위예요.
+
+### 어제 끝난 곳에서 오늘 코드까지
+
+파일을 하나 더할 때마다 무엇이 열리는지 봐요. 다음을 눌러 한 단계씩 넘겨요.
+
+<BuildSteps
+  start={{
+    tree: ["app/layout.tsx", "app/page.tsx", "app/globals.css", "app/not-found.tsx", "app/about/page.tsx", "app/api/db-check/route.ts", "app/posts/page.tsx", "app/posts/loading.tsx", "app/posts/error.tsx", "app/posts/action.ts", "app/posts/new/page.tsx", "app/posts/[id]/page.tsx", "components/LikeButton.tsx", "components/PostForm.tsx", "lib/posts.ts", "lib/db.ts", "certs/supabase-ca.crt", "public/images/profile.png"],
+    urls: ["/posts  샘플 배열의 글 3개", "/posts/new  저장하면 \"서버전송 완료\"", "/posts/2  게시글 번호: 2, ♥ 0", "/about  블로그 소개 + 사진", "/api/db-check  {\"now\":\"...\"}"],
+    caption: "어제 37회차가 끝난 상태예요. 글은 아직 코드 속 배열에 있어요.",
+  }}
+  steps={[
+    {
+      file: ["db/init.sql", "lib/types.ts", "lib/posts.ts"],
+      tree: ["app/layout.tsx", "app/page.tsx", "app/globals.css", "app/not-found.tsx", "app/about/page.tsx", "app/api/db-check/route.ts", "app/posts/page.tsx", "app/posts/loading.tsx", "app/posts/error.tsx", "app/posts/action.ts", "app/posts/new/page.tsx", "app/posts/[id]/page.tsx", "components/LikeButton.tsx", "components/PostForm.tsx", "lib/types.ts", "lib/posts.ts", "lib/db.ts", "db/init.sql", "certs/supabase-ca.crt", "public/images/profile.png"],
+      urls: ["/posts  DB의 글 3개, 번호 큰 글이 위", "/posts/new  저장하면 \"서버전송 완료\"", "/posts/2  게시글 번호: 2, ♥ 0", "/about  블로그 소개 + 사진", "/api/db-check  {\"now\":\"...\"}"],
+      caption: "테이블을 만들고, `getPosts`가 배열 대신 `SELECT`로 읽어요. `Post` 타입은 `lib/types.ts`로 옮겨요.",
+    },
+    {
+      file: "app/posts/action.ts",
+      tree: ["app/layout.tsx", "app/page.tsx", "app/globals.css", "app/not-found.tsx", "app/about/page.tsx", "app/api/db-check/route.ts", "app/posts/page.tsx", "app/posts/loading.tsx", "app/posts/error.tsx", "app/posts/action.ts", "app/posts/new/page.tsx", "app/posts/[id]/page.tsx", "components/LikeButton.tsx", "components/PostForm.tsx", "lib/types.ts", "lib/posts.ts", "lib/db.ts", "db/init.sql", "certs/supabase-ca.crt", "public/images/profile.png"],
+      urls: ["/posts  DB의 글, 새 글이 맨 위", "/posts/new  저장하면 /posts로 이동", "/posts/2  게시글 번호: 2, ♥ 0", "/about  블로그 소개 + 사진", "/api/db-check  {\"now\":\"...\"}"],
+      caption: "`createPost`가 `INSERT`로 저장하고 `redirect(\"/posts\")`로 목록으로 보내요. 저장한 글이 목록 맨 위에 보여요.",
+    },
+    {
+      file: ["app/posts/[id]/page.tsx", "components/DeletePostForm.tsx"],
+      tree: ["app/layout.tsx", "app/page.tsx", "app/globals.css", "app/not-found.tsx", "app/about/page.tsx", "app/api/db-check/route.ts", "app/posts/page.tsx", "app/posts/loading.tsx", "app/posts/error.tsx", "app/posts/action.ts", "app/posts/new/page.tsx", "app/posts/[id]/page.tsx", "components/LikeButton.tsx", "components/PostForm.tsx", "components/DeletePostForm.tsx", "lib/types.ts", "lib/posts.ts", "lib/db.ts", "db/init.sql", "certs/supabase-ca.crt", "public/images/profile.png"],
+      urls: ["/posts  DB의 글, 새 글이 맨 위", "/posts/new  저장하면 /posts로 이동", "/posts/2  번호, 제목, 내용, 수정, 삭제", "/posts/999  없는 페이지 입니다.", "/about  블로그 소개 + 사진", "/api/db-check  {\"now\":\"...\"}"],
+      caption: "상세 페이지가 `getPost`로 글 하나를 읽어요. 없는 번호는 `notFound()`로 없는 페이지가 되고, **삭제**를 누르면 `deletePost`가 지우고 목록으로 보내요.",
+    },
+    {
+      file: ["components/PostForm.tsx", "app/posts/[id]/edit/page.tsx"],
+      tree: ["app/layout.tsx", "app/page.tsx", "app/globals.css", "app/not-found.tsx", "app/about/page.tsx", "app/api/db-check/route.ts", "app/posts/page.tsx", "app/posts/loading.tsx", "app/posts/error.tsx", "app/posts/action.ts", "app/posts/new/page.tsx", "app/posts/[id]/page.tsx", "app/posts/[id]/edit/page.tsx", "components/LikeButton.tsx", "components/PostForm.tsx", "components/DeletePostForm.tsx", "lib/types.ts", "lib/posts.ts", "lib/db.ts", "db/init.sql", "certs/supabase-ca.crt", "public/images/profile.png"],
+      urls: ["/posts  DB의 글, 새 글이 맨 위", "/posts/new  저장하면 /posts로 이동", "/posts/2  번호, 제목, 내용, 수정, 삭제", "/posts/2/edit  원래 글이 채워진 폼", "/posts/999  없는 페이지 입니다.", "/about  블로그 소개 + 사진", "/api/db-check  {\"now\":\"...\"}"],
+      caption: "같은 `PostForm`에 원래 글(`post`)을 넘기면 수정 폼이 돼요. 저장하면 `updatePost`가 고치고 상세 페이지로 돌아가요.",
+    },
+    {
+      file: ["lib/db.ts", "app/posts/page.tsx", "app/about/page.tsx"],
+      tree: ["app/layout.tsx", "app/page.tsx", "app/globals.css", "app/not-found.tsx", "app/about/page.tsx", "app/api/db-check/route.ts", "app/posts/page.tsx", "app/posts/loading.tsx", "app/posts/error.tsx", "app/posts/action.ts", "app/posts/new/page.tsx", "app/posts/[id]/page.tsx", "app/posts/[id]/edit/page.tsx", "components/LikeButton.tsx", "components/PostForm.tsx", "components/DeletePostForm.tsx", "lib/types.ts", "lib/posts.ts", "lib/db.ts", "db/init.sql", "certs/supabase-ca.crt", "public/images/profile.png"],
+      urls: ["/posts  DB의 글, 새 글이 맨 위", "/posts/new  저장하면 /posts로 이동", "/posts/2  번호, 제목, 내용, 수정, 삭제", "/posts/2/edit  원래 글이 채워진 폼", "/posts/999  없는 페이지 입니다.", "/about  블로그 소개 + 사진", "/api/db-check  {\"now\":\"...\"}"],
+      caption: "정리만 해요. `db.ts`의 `ssl`을 한 줄로 줄이고 안 쓰던 `readFile`을 지워요. 목록의 0.5초 지연은 주석이 됐어요. 화면은 그대로예요.",
+    },
+  ]}
+/>
+
+<details>
+<summary>프로젝트가 없다면: 실습 파일로 바로 시작하기</summary>
+
+어제 프로젝트가 없거나 수업 코드로 바로 따라가려면 실습 파일을 받아요. 수업 코드 `my-blog/`와 혼자 치기 정답 `my-blog-answers/`가 들어 있어요.
+
+```bash
+unzip -o ~/Downloads/class-38-nextjs-db-crud.zip -d ~/dev
+cd ~/dev/my-blog
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+`npm install`은 `added 365 packages`로 끝났어요. `.env.local`에 DB 값을 채우고, 위의 `db/init.sql`로 테이블을 만든 뒤 `/posts`를 열어요.
+
+</details>
+
+> **실습 파일:** <a href="/downloads/class-38-nextjs-db-crud.zip" download>class-38-nextjs-db-crud.zip 내려받기</a> (약 80KB). `node_modules`와 `.env.local`은 빠져 있어요. `.env.example`은 값이 비어 있으니 자기 DB 값을 채워요. 이름과 제목은 `my-blog`, "My Blog"로, 프로필 사진은 어제처럼 같은 크기의 그림으로 바꿔 두었어요.
+
+<details>
+<summary>막히면</summary>
+
+모두 크롬으로 열고 터미널에 나온 그대로예요. 접속 정보 오류(`.env.local`, CA 인증서)는 37회차 1절의 막히면 목록과 같아요.
+
+- 글 목록이 "오류가 발생했습니다. 홈으로 돌아가기"이고 터미널에 `error: relation "public.posts" does not exist`: 테이블이 없어요. `db/init.sql`을 실행해요.
+- 글 작성에서 "저장 실패", 터미널에 `글 저장 실패 error: relation "public.posts" does not exist`: 같은 이유예요.
+- 목록에 "게시글이 없습니다.": 테이블은 있는데 글이 0개예요.
+- 같은 글이 두 번씩 보임: `db/init.sql`을 두 번 실행했어요.
+
+</details>
+
+## 2. 전체 구조를 다섯 장면으로
+
+목록을 여는 순간부터 글을 쓰고, 읽고, 고치고, 지우기까지 요청 하나하나를 다섯 장면으로 나눴어요. 재생을 누르면 이어서 보여 주고, 천천히 보려면 다음을 눌러 한 단계씩 넘겨요.
+
+<NextjsCrudScenes />
+
+한 문장으로 줄이면 이래요. 읽기는 서버 화면이 `SELECT`로 직접 하고, 쓰기, 고치기, 지우기는 폼이 Server Action을 불러 SQL을 보낸 뒤 `revalidatePath`로 옛 화면을 버리고 `redirect`로 다음 화면으로 보내요.
+
+## 3. 파일을 하나씩 열어 봐요
+
+오늘 새로 생기거나 바뀐 파일을 실습 zip에 든 그대로 열었어요. 줄 번호가 편집기와 같아요. 앞에 표시가 붙은 줄을 누르면 그 줄이 하는 일이 바로 아래에 나와요. 들여쓰기만 바뀐 `layout.tsx`, `globals.css`, `api/db-check/route.ts`와 주석만 바뀐 `about/page.tsx`는 뺐어요.
+
+### lib/types.ts: 글 한 개의 모양
+
+어제 `lib/posts.ts` 맨 위에 있던 `Post` 타입을 파일 하나로 옮겼어요. 서버 파일(`posts.ts`)과 브라우저 쪽 파일(`PostForm.tsx`)이 함께 쓰기 때문이에요.
+
+<CodeWalk
+  file="lib/types.ts"
+  notes={[
+    { from: 2, to: 6, text: "글 한 개는 번호(`id`), 제목(`title`), 내용(`content`)이에요. 테이블의 칼럼 세 개와 이름이 같아서, DB에서 읽은 행을 그대로 `Post`로 쓸 수 있어요.\n\n`PostForm.tsx`는 `\"use client\"` 파일이라 `lib/posts.ts`를 가져오면 그 안의 `lib/db.ts`(`server-only`)까지 끌려와 빌드가 멈춰요. 타입만 든 파일로 떼어 두면 어느 쪽에서든 가져올 수 있어요." },
+  ]}
+>
+
+```ts
+// 게시글 형태로 객체 타입선언
+export type Post = {
+  id: number;
+  title: string;
+  content: string;
+};
+```
+
+</CodeWalk>
+
+### lib/posts.ts: 배열 대신 SELECT
+
+샘플 배열 23줄이 사라지고, 같은 이름의 함수 두 개가 DB에 물어요. 함수 이름이 같아서 이 함수를 부르던 페이지는 거의 그대로예요.
+
+<CodeWalk
+  file="lib/posts.ts"
+  notes={[
+    { from: 1, to: 3, text: "`connection`은 어제 `route.ts`에서 본 \"요청이 올 때까지 기다려\" 표시, `pool`은 DB 연결 묶음, `Post`는 방금 옮긴 타입이에요." },
+    { from: 6, to: 6, text: "돌려주는 값을 `Promise<Post[]>`, 글 배열로 적었어요." },
+    { from: 7, to: 8, text: "`await connection();` 덕분에 `/posts`는 빌드할 때 만들어 두지 않고 요청마다 DB를 읽어요. 빌드 표에서 어제 정적(`Static`)이던 `/posts`가 오늘 요청마다(`Dynamic`)로 바뀌었어요. 이 줄을 지우면 다시 정적이 되고, 그때는 `revalidatePath`가 꼭 필요해져요(4절)." },
+    { from: 9, to: 11, text: "`pool.query<Post>`의 `<Post>`는 \"돌아오는 행이 `Post` 모양\"이라고 TypeScript에 알려 줘요. 검사하는 게 아니라 믿고 쓰는 표시예요.\n\n`ORDER BY id DESC`는 번호가 큰 것부터, 즉 최근 글이 위로 오게 해요. 그래서 목록 맨 위가 \"자바스크립트 초보 강의\"(3번)예요." },
+    { from: 13, to: 13, text: "`result.rows`는 행 배열이에요. `[{ id: 3, title: \"자바스크립트 초보 강의\", content: \"...\" }, ...]` 꼴이에요." },
+    { from: 17, to: 17, text: "반환 타입이 `Promise<Post>`인데, 없는 번호면 실제로는 `undefined`가 와요. 타입이 거짓말을 하는 셈이라 4절에서 따로 봐요." },
+    { from: 18, to: 21, text: "`$1`은 **자리 표시자(Placeholder)**예요. 값은 SQL 글자에 끼워 넣지 않고 두 번째 인자 `[id]`로 따로 보내요. DB가 값을 그냥 값으로만 다루니, 사용자가 넣은 글자가 SQL 명령으로 바뀌는 **SQL 인젝션(SQL Injection)**을 막아요.\n\n같은 방식인 `INSERT`에 제목 `x'); DROP TABLE posts; --`를 넣어 저장했더니 테이블은 멀쩡했고, 그 글자가 그대로 제목인 4번 글이 생겼어요." },
+    { from: 22, to: 22, text: "첫 행을 돌려줘요. 그 번호의 글이 없으면 `rows`가 빈 배열이라 `rows[0]`은 `undefined`예요." },
+  ]}
+>
+
+```ts
+import { connection } from "next/server";
+import { pool } from "@/lib/db";
+import { Post } from "@/lib/types";
+
+// 전체 데이터 반환
+export async function getPosts(): Promise<Post[]> {
+  // 접속
+  await connection();
+  const result = await pool.query<Post>(
+    "SELECT id, title, content FROM public.posts ORDER BY id DESC",
+  );
+
+  return result.rows;
+}
+
+// 특정 id의 데이터 반환
+export async function getPost(id: number): Promise<Post> {
+  const result = await pool.query<Post>(
+    "SELECT id, title, content FROM public.posts WHERE id = $1",
+    [id],
+  );
+  return result.rows[0];
+}
+```
+
+</CodeWalk>
+
+> **따라 하기:** `npm run build`를 돌려 빌드 표를 봐요. `/posts`, `/posts/[id]`, `/posts/[id]/edit`가 요청마다(`Dynamic`) 표시이면 맞아요.
+
+<details>
+<summary>오늘 빌드 표 전체</summary>
+
+| 주소 | 어제 | 오늘 |
+| --- | --- | --- |
+| `/` | 정적 | 정적 |
+| `/about` | 정적 | 정적 |
+| `/api/db-check` | 요청마다 | 요청마다 |
+| `/posts` | 정적 | **요청마다** |
+| `/posts/[id]` | 요청마다 | 요청마다 |
+| `/posts/[id]/edit` | 없음 | **요청마다** (새) |
+| `/posts/new` | 정적 | 정적 |
+
+`/posts`가 바뀐 이유는 `getPosts`의 `connection()`이에요. `/posts/new`는 폼만 그리고 DB를 읽지 않아서 정적 그대로예요.
+
+</details>
+
+### app/posts/page.tsx: 목록은 거의 그대로
+
+`getPosts()`가 배열 대신 DB를 읽게 됐지만, 목록 화면 코드는 한 줄만 바뀌었어요.
+
+<CodeWalk
+  file="app/posts/page.tsx"
+  notes={[
+    { from: 5, to: 5, text: "\"불러오는중\" 화면을 보려고 넣었던 0.5초 지연을 주석으로 막았어요. 이제 DB를 읽는 시간만큼만 기다려요." },
+    { from: 8, to: 8, text: "함수 이름과 돌려주는 모양(`Post[]`)이 어제와 같아서, 데이터가 배열에서 DB로 바뀌어도 이 줄은 그대로예요. 데이터를 읽는 일을 `lib/posts.ts`에 모아 둔 덕분이에요." },
+    { from: 14, to: 14, text: "글이 0개면 \"게시글이 없습니다.\"를 보여 줘요. 테이블의 글을 모두 지우고 열어 보니 이 문구만 보였어요." },
+    { from: 17, to: 18, text: "`key`와 링크 주소에 DB가 붙인 번호 `post.id`를 써요. 새로 쓴 글은 4번이라 `/posts/4`로 이어져요." },
+  ]}
+>
+
+```tsx
+import { getPosts } from "@/lib/posts";
+import Link from "next/link";
+
+export default async function PostsPage() {
+  // await new Promise((resolve) => setTimeout(resolve, 500));
+
+  // 데이터 조회
+  const posts = await getPosts();
+
+  return (
+    <div>
+      <h1>게시글 목록</h1>
+      {/* 결과가 없을 때 안내문구 표시 */}
+      {posts.length === 0 && <p>게시글이 없습니다.</p>}
+      <ul>
+        {posts.map((post) => (
+          <li key={post.id}>
+            <Link href={`/posts/${post.id}`}>{post.title}</Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+```
+
+</CodeWalk>
+
+### app/posts/[id]/page.tsx: 글 하나 읽기
+
+어제는 주소의 번호만 보여 줬는데, 오늘은 그 번호의 글을 DB에서 읽어 제목과 내용을 보여 줘요.
+
+<CodeWalk
+  file="app/posts/[id]/page.tsx"
+  notes={[
+    { from: 1, to: 5, text: "오늘 더한 것은 삭제 폼, 글 읽기 함수, 링크, 그리고 `notFound`예요. `notFound`는 어제 `not-found.tsx`를 만들 때 본 그 함수예요." },
+    { from: 8, to: 8, text: "주소 `/posts/4`의 `4`가 `id`예요. 주소에서 온 값이라 숫자가 아니라 글자 `\"4\"`예요." },
+    { from: 11, to: 11, text: "`Number(id)`로 숫자로 바꿔 `getPost`에 넘겨요. `/posts/abc`처럼 숫자가 아니면 `Number(\"abc\")`는 `NaN`이 되고, DB가 `invalid input syntax for type integer: \"NaN\"`로 거절해서 오류 화면이 떠요(4절)." },
+    { from: 13, to: 13, text: "글이 없으면(`undefined`) `notFound()`를 불러요. `/posts/999`는 `not-found.tsx`의 \"없는 페이지 입니다.\"가 보였어요. `notFound()`는 오류를 던져 렌더링을 멈추기 때문에 `return`을 쓰지 않아도 아래 줄로 내려가지 않아요." },
+    { from: 17, to: 19, text: "13번 줄을 지나왔으니 `post`는 반드시 있어요. 번호, 제목, 내용을 보여 줘요. `/posts/4`는 \"게시글 번호: 4, 첫 글, DB에 저장했어요\"였어요." },
+    { from: 22, to: 24, text: "수정 화면 `/posts/4/edit`로 가는 링크예요. 주소 안에 번호를 넣어 어떤 글을 고칠지 알려요." },
+    { from: 26, to: 26, text: "삭제 버튼이 든 폼이에요. 서버 화면에서 지울 글 번호를 props로 넘겨요." },
+    { from: 31, to: 42, text: "어제 수업의 폼 설명 주석이 그대로 남았어요. 폼은 `GET`이면 칸 값을 주소 뒤에(`?userId=zack&...`), `POST`면 요청 본문에 담아 보내요." },
+  ]}
+>
+
+```tsx
+import DeletePostForm from "@/components/DeletePostForm";
+import LikeButton from "@/components/LikeButton";
+import { getPost } from "@/lib/posts";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+export default async function PostPage({ params }: PageProps<"/posts/[id]">) {
+  const { id } = await params; // URL의 id값
+
+  // DB에서 세부 데이터 Fetch 로직 실행
+  const post = await getPost(Number(id));
+
+  if (!post) notFound();
+
+  return (
+    <div>
+      <h1>게시글 번호: {post.id}</h1>
+      <p>{post.title}</p>
+      <p>{post.content}</p>
+      <LikeButton />
+      {/* 수정 페이지로 이동 */}
+      <p>
+        <Link href={`/posts/${post.id}/edit`}>수정</Link>
+      </p>
+      {/* 삭제 컴포넌트 추가 */}
+      <DeletePostForm id={post.id} />
+    </div>
+  );
+}
+
+// Form 태그
+/**
+ * <form>
+ * <input name="userId" value="" />
+ * <input name="email" value="" />
+ * <input name="userName" value="" />
+ * <button type="submit" onClick="자바스크립트">저장</button>
+ * </form>
+ * GET / POST
+ * GET http://example.com/?userId=zack&email=zack%40example.com&userName=Zack
+ * POST http://example.com
+ */
+```
+
+</CodeWalk>
+
+> **따라 하기:** `/posts/1`, `/posts/999`, `/posts/abc`를 차례로 열어요. 글, "없는 페이지 입니다.", "오류가 발생했습니다." 순서로 나오면 맞아요.
+
+### app/posts/action.ts: 쓰기, 고치기, 지우기
+
+어제 "서버전송 완료"만 돌려주던 `createPost`가 진짜로 저장하고, 같은 모양의 함수 두 개가 더 생겼어요. 세 함수 모두 같은 순서예요. 폼 값 꺼내기, SQL 보내기, 실패하면 메시지, 성공하면 `revalidatePath` 뒤 `redirect`.
+
+<CodeWalk
+  file="app/posts/action.ts"
+  notes={[
+    { from: 3, to: 5, text: "DB 연결 묶음, 옛 화면을 버리는 `revalidatePath`, 다른 주소로 보내는 `redirect`를 가져와요. 셋 다 서버에서만 쓰는 함수예요." },
+    { from: 17, to: 18, text: "어제 \"저장 중...\"을 보려고 넣었던 2초 지연을 주석으로 막았어요. 그래서 버튼은 \"저장 중 ...\"으로 아주 잠깐(50ms쯤) 바뀌었다가 곧 목록으로 넘어갔어요." },
+    { from: 21, to: 27, text: "어제와 같은 값 꺼내기와 빈 칸 검사예요. 공백만 넣으면 `trim()` 뒤 빈 글자가 되어 \"제목과 내용을 입력하세요.\"가 돌아와요." },
+    { from: 29, to: 33, text: "`INSERT`로 한 줄을 넣어요. `$1`, `$2` 자리에 `[title, content]`가 순서대로 들어가요. `id`는 DB가 붙여요(`SERIAL`).\n\n`try`로 감싸서 DB가 실패해도 화면이 오류 화면으로 바뀌지 않고 메시지로 끝나요." },
+    { from: 34, to: 37, text: "테이블 이름을 바꿔 일부러 실패시켰더니 폼 아래에 \"저장 실패\", 터미널에 `글 저장 실패 error: relation \"public.posts\" does not exist`가 찍혔어요. `console.error`는 서버 터미널에 찍혀요." },
+    { from: 39, to: 40, text: "`/posts`의 캐시된 화면을 버리라고 알려요. 지금 `/posts`는 요청마다 만드는 페이지라 이 줄을 지워도 차이가 없었지만, 정적 페이지였다면 새 글이 안 보였어요(4절)." },
+    { from: 41, to: 42, text: "목록으로 보내요. 응답 헤더에 `x-action-redirect: /posts;push`가 실려 와서 브라우저가 주소를 `/posts`로 바꿨어요. `redirect`는 오류를 던지는 방식으로 움직여서 `try` 밖에 둬야 해요(4절). 이 함수는 성공하면 메시지를 돌려주지 않고 화면이 바뀌어요." },
+    { from: 49, to: 51, text: "수정 폼은 숨은 칸 `id`를 함께 보내요. `formData.get(\"id\")`는 글자 `\"4\"`라 `Number()`로 바꿔요. 여기에는 빈 칸 검사가 없어요(4절)." },
+    { from: 53, to: 57, text: "`UPDATE ... SET title = $1, content = $2 WHERE id = $3`예요. `WHERE`를 빼면 모든 글이 바뀌니 꼭 붙여요. 값 배열의 순서가 `$1`, `$2`, `$3` 순서예요." },
+    { from: 58, to: 58, text: "`rowCount`는 SQL이 바꾼 행의 수예요. 0이면 그 번호의 글이 없다는 뜻이에요. 한 탭에서 글을 지우고 다른 탭에 열어 둔 수정 폼에서 저장하니 \"수정할 글이 없습니다.\"가 나왔어요." },
+    { from: 63, to: 65, text: "목록과 그 글의 상세 화면을 둘 다 버리고 상세 화면으로 보내요. 응답 헤더는 `x-action-redirect: /posts/4;push`였어요." },
+    { from: 72, to: 77, text: "`DELETE FROM public.posts WHERE id = $1`로 지워요. 이미 지운 글을 다른 탭에서 한 번 더 지우면 `rowCount`가 0이라 \"삭제할 글이 없습니다.\"가 삭제 버튼 아래에 나왔어요." },
+    { from: 82, to: 84, text: "지운 글의 상세 화면은 더 갈 곳이 없으니 목록으로 보내요." },
+  ]}
+>
+
+```ts
+"use server";
+
+import { pool } from "@/lib/db";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+
+/**
+ * useActionState에 연결하는 서버 전용 함수
+ * _prev : 이전 결과 메시지, _ 데이터가 없음을 표시하는 관례
+ * formData : 넘어온 폼 데이터
+ */
+
+export async function createPost(
+  _prev: string,
+  formData: FormData,
+): Promise<string> {
+  // 테스트용 2초 지연
+  // await new Promise<void>((resolve) => setTimeout(resolve, 2000));
+
+  // 클라이언트로 부터 전송 받은 데이터
+  const title = String(formData.get("title")).trim();
+  const content = String(formData.get("content") || "").trim();
+
+  // 제목 , 내용 확인
+  if (!title || !content) {
+    return "제목과 내용을 입력하세요.";
+  }
+  // DB Insert 로직
+  try {
+    await pool.query(
+      "INSERT INTO public.posts (title, content) VALUES ($1, $2)",
+      [title, content],
+    );
+  } catch (error) {
+    console.error("글 저장 실패", error);
+    return "저장 실패";
+  }
+
+  // 화면 갱신
+  revalidatePath("/posts");
+  // 게시글 목록 페이지로 이동
+  redirect("/posts");
+}
+
+export async function updatePost(
+  _prev: string,
+  formData: FormData,
+): Promise<string> {
+  const id = Number(formData.get("id"));
+  const title = String(formData.get("title")).trim();
+  const content = String(formData.get("content")).trim();
+
+  try {
+    const result = await pool.query(
+      "UPDATE public.posts SET title = $1, content = $2 WHERE id = $3",
+      [title, content, id],
+    );
+    if (result.rowCount === 0) return "수정할 글이 없습니다.";
+  } catch (error) {
+    console.error(error);
+    return "글 수정 실패";
+  }
+  revalidatePath("/posts");
+  revalidatePath(`/posts/${id}`);
+  redirect(`/posts/${id}`);
+}
+
+export async function deletePost(
+  _prev: string,
+  formData: FormData,
+): Promise<string> {
+  const id = Number(formData.get("id"));
+  try {
+    const result = await pool.query("DELETE FROM public.posts WHERE id = $1", [
+      id,
+    ]);
+    if (result.rowCount === 0) return "삭제할 글이 없습니다.";
+  } catch (error) {
+    console.error(error);
+    return "글 삭제에 실패했습니다.";
+  }
+  revalidatePath("/posts");
+  revalidatePath(`/posts/${id}`);
+  redirect("/posts");
+}
+```
+
+</CodeWalk>
+
+> **따라 하기:** 글 작성에서 제목 "첫 글", 내용 "DB에 저장했어요"로 저장해요. 주소가 `/posts`로 바뀌고 맨 위에 "첫 글"이 보이면 맞아요.
+
+<details>
+<summary>요청 세 개를 잰 것</summary>
+
+저장, 수정 저장, 삭제를 차례로 누르고 크롬과 `npm run dev` 터미널에서 본 값이에요.
+
+| 누른 것 | 요청 | 응답 헤더 | 그다음 주소 |
+| --- | --- | --- | --- |
+| 글 작성의 저장 | `POST /posts/new` 200 | `x-action-redirect: /posts;push` | `/posts` |
+| 수정 폼의 저장 | `POST /posts/4/edit` 200 | `x-action-redirect: /posts/4;push` | `/posts/4` |
+| 상세의 삭제 | `POST /posts/4` 200 | `x-action-redirect: /posts;push` | `/posts` |
+
+세 요청 모두 어제처럼 `Next-Action` 헤더가 붙은 `POST`이고, 보내는 주소는 폼이 있던 페이지 주소예요. 터미널에는 요청 줄이 찍히고, 그 아래 줄에 부른 함수 이름(`createPost`, `updatePost`, `deletePost`)과 걸린 시간(3~4ms)이 나와요.
+
+```text
+ POST /posts/new 200 in 31ms (next.js: 0.9ms, application-code: 30ms)
+ POST /posts/4/edit 200 in 38ms (next.js: 4ms, application-code: 34ms)
+ POST /posts/4 200 in 26ms (next.js: 2ms, application-code: 24ms)
+```
+
+`revalidatePath`를 부른 요청은 응답 헤더에 `x-action-revalidated: 1`도 실려 있었어요.
+
+</details>
+
+### components/PostForm.tsx: 쓰기 폼을 수정 폼으로도
+
+새 폼을 하나 더 만들지 않고, 어제 폼에 `post`를 받는 자리를 만들었어요. `post`가 없으면 글 작성 폼, 있으면 수정 폼이에요.
+
+<CodeWalk
+  file="components/PostForm.tsx"
+  notes={[
+    { from: 4, to: 4, text: "`import type`은 타입만 가져온다는 표시예요. 빌드하면 사라지는 줄이라 브라우저로 가는 코드에 아무것도 더하지 않아요." },
+    { from: 6, to: 9, text: "`post?: Post`의 `?`는 \"없어도 된다\"는 뜻이에요. 글 작성 화면은 `post` 없이, 수정 화면은 `post`를 넘겨요." },
+    { from: 13, to: 13, text: "어제와 같은 `useActionState`예요. `action` 자리에 `createPost`가 오든 `updatePost`가 오든 모양(`(prev, formData) => Promise<string>`)이 같아서 그대로 쓸 수 있어요." },
+    { from: 17, to: 18, text: "**숨은 칸(Hidden Input)**이에요. 화면에는 안 보이지만 폼을 보낼 때 `id=4`가 함께 가요. `updatePost`는 이 값으로 어떤 글을 고칠지 알아요. `post &&`라서 글 작성 폼에는 이 칸이 없어요." },
+    { from: 19, to: 21, text: "`defaultValue`는 칸의 **처음 값**이에요. 수정 화면을 열면 제목 칸에 \"첫 글\"이 미리 들어 있어요. `value`가 아니라서 사용자가 자유롭게 고칠 수 있어요. `post?.title`의 `?.`는 `post`가 없으면 `undefined`를 줘서 빈 칸이 돼요." },
+    { from: 22, to: 29, text: "내용 칸도 같아요. 수정 화면에서 잰 폼 값은 `id`(hidden) 4, `title` \"첫 글\", `content` \"DB에 저장했어요\"였어요.\n\n저장이 실패하면 React가 폼을 처음 상태로 되돌려서, 칸이 **원래 글**로 돌아가요. 고치던 글자가 사라지는 거예요(4절)." },
+    { from: 31, to: 33, text: "처리하는 동안 버튼을 막아요. 오늘 문구는 \"저장 중 ...\"(점 앞에 빈칸)예요." },
+  ]}
+>
+
+```tsx
+"use client";
+
+import { useActionState } from "react";
+import type { Post } from "@/lib/types";
+
+type PostFormProps = {
+  action: (prev: string, formData: FormData) => Promise<string>;
+  post?: Post;
+};
+
+export default function PostForm({ action, post }: PostFormProps) {
+  // state : 서버 응답 메시지, formAction : 폼 제출 함수
+  const [state, formAction, pending] = useActionState(action, "");
+
+  return (
+    <form action={formAction} className="post-form">
+      {/* 숨겨진 태그 id */}
+      {post && <input type="hidden" name="id" value={post.id} />}
+      <label>
+        제목 <input name="title" required defaultValue={post?.title}></input>
+      </label>
+      <label>
+        내용{" "}
+        <textarea
+          name="content"
+          required
+          defaultValue={post?.content}
+        ></textarea>
+      </label>
+      {/* 처리 중에 중복 제출을 방지하기 위해 버튼을 비활성화 */}
+      <button type="submit" disabled={pending}>
+        {pending ? "저장 중 ..." : "저장"}
+      </button>
+
+      {/* 서버가 반환한 메시지 출력 */}
+      <p>{state}</p>
+    </form>
+  );
+}
+```
+
+</CodeWalk>
+
+### app/posts/[id]/edit/page.tsx: 수정 화면
+
+폴더 `[id]` 안에 `edit` 폴더를 만들어 주소 `/posts/4/edit`을 열었어요. 하는 일은 상세 화면과 같은 읽기, 그리고 폼에 넘기기예요.
+
+<CodeWalk
+  file="app/posts/[id]/edit/page.tsx"
+  notes={[
+    { from: 4, to: 4, text: "`updatePost`를 상대 경로로 가져와요. `../../action`은 `edit` 폴더에서 두 번 올라간 `app/posts/action.ts`예요. 다른 파일처럼 `@/app/posts/action`으로 써도 같아요." },
+    { from: 6, to: 8, text: "`PageProps<\"/posts/[id]/edit\">`로 이 주소의 `params` 모양을 받아요. 어제 상세 화면에서 본 것과 같은 방식이에요." },
+    { from: 12, to: 15, text: "상세 화면과 똑같이 읽고, 없으면 `notFound()`예요. `/posts/999/edit`도 \"없는 페이지 입니다.\"였어요." },
+    { from: 21, to: 21, text: "서버 화면에서 클라이언트 폼으로 서버 함수(`updatePost`)와 글(`post`)을 함께 넘겨요. 함수는 어제처럼 `\"use server\"` 함수라서 넘길 수 있어요." },
+  ]}
+>
+
+```tsx
+import PostForm from "@/components/PostForm";
+import { getPost } from "@/lib/posts";
+import { notFound } from "next/navigation";
+import { updatePost } from "../../action";
+
+export default async function EditPostPage({
+  params,
+}: PageProps<"/posts/[id]/edit">) {
+  // URL에서 게시글 번호 조회
+  const { id } = await params;
+  // 수정할 기존 게시글을 서버에서 조회
+  const post = await getPost(Number(id));
+
+  // 데이터가 없을 경우 Not-Found 호출
+  if (!post) notFound();
+
+  return (
+    <>
+      <h1>글 수정</h1>
+      {/* 기존 글을 전달하고 수정 모드 */}
+      <PostForm action={updatePost} post={post} />
+    </>
+  );
+}
+```
+
+</CodeWalk>
+
+> **따라 하기:** 상세 화면에서 **수정**을 눌러요. 칸에 원래 제목과 내용이 들어 있으면 맞아요. 제목 뒤에 " (수정)"을 붙여 저장하면 상세 화면으로 돌아와 새 제목이 보여요.
+
+### components/DeletePostForm.tsx: 버튼 하나짜리 폼
+
+삭제도 폼이에요. 칸은 숨은 번호 하나뿐이고 버튼만 보여요.
+
+<CodeWalk
+  file="components/DeletePostForm.tsx"
+  notes={[
+    { from: 1, to: 4, text: "`useActionState`를 쓰니 `\"use client\"`예요. 이번에는 서버 함수 `deletePost`를 props로 받지 않고 직접 가져왔어요. 클라이언트 파일도 `\"use server\"` 파일의 함수는 바로 가져와 쓸 수 있어요." },
+    { from: 7, to: 7, text: "지울 글 번호를 서버 화면(`[id]/page.tsx`)에서 props로 받아요. `{ id }: { id: number }`는 props 객체의 모양을 바로 적은 거예요." },
+    { from: 8, to: 8, text: "`useActionState(deletePost, \"\")`예요. 처음 메시지는 빈 글자예요." },
+    { from: 11, to: 13, text: "숨은 칸 `id`로 번호를 보내요. 화면에는 버튼만 보여요." },
+    { from: 14, to: 16, text: "누르면 \"삭제 중 ...\"(눌리지 않음)으로 바뀌었다가 목록으로 넘어갔어요. 확인 창 없이 바로 지워지니, 혼자 치기 4번에서 확인 창을 붙여요." },
+    { from: 17, to: 17, text: "성공하면 다른 화면으로 가니 메시지를 볼 일이 없어요. 이미 지워진 글이면 \"삭제할 글이 없습니다.\"가 여기에 나와요." },
+  ]}
+>
+
+```tsx
+"use client";
+
+import { useActionState } from "react";
+import { deletePost } from "@/app/posts/action";
+
+// 상세 페이지에서 삭제할 게시글 id를 props 전달
+export default function DeletePostForm({ id }: { id: number }) {
+  const [state, formAction, pending] = useActionState(deletePost, "");
+
+  return (
+    <form action={formAction}>
+      {/* 삭제 대상 글번호 서버로 전달 */}
+      <input type="hidden" name="id" value={id} />
+      <button type="submit" disabled={pending}>
+        {pending ? "삭제 중 ..." : "삭제"}
+      </button>
+      <p>{state}</p>
+    </form>
+  );
+}
+```
+
+</CodeWalk>
+
+### lib/db.ts: 같은 일을 더 짧게
+
+하는 일은 어제와 같고 모양만 정리했어요.
+
+<CodeWalk
+  file="lib/db.ts"
+  notes={[
+    { from: 3, to: 3, text: "어제 가져오기만 하고 쓰지 않던 `readFile`을 지웠어요. 그래서 `npm run lint`의 경고 `'readFile' is defined but never used`가 사라졌어요." },
+    { from: 8, to: 8, text: "`/** */`는 설명 주석(JSDoc)이에요. 편집기에서 `pool`에 마우스를 올리면 이 문장이 보여요." },
+    { from: 11, to: 11, text: "어제 네 줄이던 `ssl` 설정을 한 줄로 썼어요. 뜻은 같아요. DB 서버 인증서를 꼭 확인하고(`rejectUnauthorized: true`), 그 기준은 `ca` 파일이에요." },
+  ]}
+>
+
+```ts
+import "server-only";
+import { Pool } from "pg";
+import { readFileSync } from "node:fs";
+
+const connectionString = process.env.DATABASE_URL;
+const caPath = process.env.DATABASE_CA_PATH;
+
+/** Pool은 DB 연결을 재사용할 수 있는 객체 */
+export const pool = new Pool({
+  connectionString,
+  ssl: { rejectUnauthorized: true, ca: readFileSync(caPath!, "utf-8") },
+  max: 5,
+  connectionTimeoutMillis: 10000,
+});
+
+pool.on("error", (error) => console.error("DB pool 오류", error.message));
+```
+
+</CodeWalk>
+
+## 4. 헷갈리는 점 5가지
+
+수업 코드를 조금씩 바꿔 맥에서 빌드하고 크롬으로 열어 확인했어요. 오류 문구와 숫자는 그때 나온 그대로예요.
+
+### /posts/abc는 "없는 글"이 아니라 오류다
+
+주소 끝이 숫자가 아니면 `Number()`가 `NaN`을 만들고, DB가 그 값을 거절해요. 그래서 "없는 페이지"가 아니라 `error.tsx`의 오류 화면이 떠요.
+
+| 주소 | `Number(id)` | 화면 |
+| --- | --- | --- |
+| `/posts/999` | `999` | 없는 페이지 입니다. |
+| `/posts/-1` | `-1` | 없는 페이지 입니다. |
+| `/posts/abc` | `NaN` | 오류가 발생했습니다. |
+| `/posts/1.5` | `1.5` | 오류가 발생했습니다. |
+
+```text
+error: invalid input syntax for type integer: "NaN"
+```
+
+`1.5`는 `invalid input syntax for type integer: "1.5"`였어요. 둘 다 Postgres 오류 코드 `22P02`예요. `/posts/abc/edit`도 같은 오류 화면이었어요.
+
+상태 코드는 네 주소 모두 **200**이었어요. 어제 본 대로 같은 폴더의 `loading.tsx`가 먼저 흘려보내기를 시작해서예요. `app/posts/loading.tsx`를 잠시 빼고 다시 빌드하니 `/posts/999`는 404, `/posts/abc`는 500이 됐어요. 숫자가 아니면 DB에 묻기 전에 걸러 "없는 글"로 만드는 게 혼자 치기 3번이에요.
+
+### getPost의 타입은 Promise&lt;Post&gt;인데 undefined가 온다
+
+`getPost`는 `Promise<Post>`라고 적혀 있지만, 없는 번호면 `rows[0]`이 `undefined`예요. TypeScript는 `pool.query<Post>`의 말을 믿을 뿐 DB를 확인하지 않아요.
+
+그래서 상세 화면의 `if (!post) notFound();`를 지워도 `tsc`는 오류 없이 통과했어요. 그 상태로 `/posts/999`를 여니 오류 화면이 떴고 터미널에는 이렇게 찍혔어요.
+
+```text
+TypeError: Cannot read properties of undefined (reading 'id')
+```
+
+반환 타입을 `Promise<Post | undefined>`로 정직하게 고치면, 같은 코드에서 `tsc`가 미리 잡아 줘요.
+
+```text
+app/posts/[id]/page.tsx(16,20): error TS18048:
+'post' is possibly 'undefined'.
+```
+
+`post`를 쓰는 다섯 곳에서 같은 오류가 났어요. `if (!post) notFound();`를 다시 넣으면 모두 사라져요. 이게 혼자 치기 2번이에요.
+
+### redirect는 try 밖에 둔다
+
+`redirect`는 `NEXT_REDIRECT`라는 오류를 던져서 화면을 옮겨요. 공식 문서도 `try` 밖에 두라고 해요. `createPost`의 `revalidatePath`와 `redirect`를 `try` 안 `INSERT` 아래로 옮겨 보니 이렇게 됐어요.
+
+- 글은 DB에 저장됐어요(새 4번 글이 생김).
+- 화면은 `/posts/new`에 남고 폼 아래에 "저장 실패"가 보였어요.
+- 터미널에는 `글 저장 실패 Error: NEXT_REDIRECT`가 찍혔어요.
+
+`catch`가 이동 신호를 오류로 알고 잡아 버린 거예요. 저장은 됐는데 실패라고 말하니, 다시 저장하면 같은 글이 두 개가 돼요. `notFound()`도 같은 방식이라 `try` 안에서 부르면 똑같이 잡혀요.
+
+### revalidatePath를 지워도 오늘은 그대로다
+
+수업 코드에서 `revalidatePath` 다섯 줄을 지우고 다시 빌드했어요. 새 글도, 고친 제목도 바로 보여서 차이가 없었어요. 응답 헤더의 `x-action-revalidated: 1`만 사라졌어요. `/posts`와 `/posts/[id]`가 요청마다 만드는 페이지라 버릴 캐시가 없었던 거예요.
+
+`getPosts`의 `await connection();`을 지워 `/posts`를 정적 페이지로 만들고 다시 비교했어요.
+
+| `/posts` | `revalidatePath("/posts")` | 새 글 저장 뒤 목록 |
+| --- | --- | --- |
+| 정적 | 있음 | 새 글이 맨 위에 보임 |
+| 정적 | 없음 | 안 보임(DB에는 4번 글이 있는데, 새로고침해도) |
+
+정적 페이지는 빌드할 때 만든 화면을 계속 보내요. `revalidatePath`가 그 화면을 버려야 다음 요청에서 새로 만들어요. 오늘 코드에서는 당장 효과가 없어도, 페이지가 정적으로 바뀌는 순간 필요해지는 안전장치예요.
+
+### 수정 폼은 빈 제목을 막지 않는다
+
+`createPost`에는 빈 칸 검사가 있지만 `updatePost`에는 없어요. 입력 칸의 `required`는 완전히 빈 칸만 막아서, 공백만 넣으면 그대로 서버로 가요. 1번 글의 제목을 공백 세 칸으로 저장해 봤어요.
+
+- `trim()` 뒤 빈 글자가 저장되고, 상세 화면으로 넘어가 제목 줄이 비어 보였어요.
+- 목록에서 1번 글의 링크는 글자가 없어 폭이 0px이 됐어요. 글은 있는데 눌러서 들어갈 방법이 없는 거예요.
+
+검사를 넣으면(혼자 치기 1번) "제목과 내용을 입력하세요."가 나와요. 이때 칸은 비워지지 않고 **원래 글**로 돌아갔어요. 내용 칸을 "바꾼 내용"으로 고친 채 실패했는데, 칸에는 원래 내용 "React.js Typescript로 학습시작"이 다시 들어 있었어요. 폼이 처음 값(`defaultValue`)으로 되돌아가기 때문이에요.
+
+## 5. 혼자 치기: 수정과 삭제를 더 안전하게
+
+수업 코드 `my-blog`에 이어 붙여요. 정답은 `my-blog-answers/`에 같은 경로로 있어요.
+
+<Figure label="혼자 치기 5문제">
+  <Seq
+    steps={[
+      { title: "수정 빈 칸 검사", body: "`updatePost`에서 제목이나 내용이 비면 \"제목과 내용을 입력하세요.\"를 돌려준다" },
+      { title: "정직한 타입", body: "`getPost`의 반환 타입을 `Promise<Post | undefined>`로 바꾸고 `tsc`가 통과하는지 본다" },
+      { title: "숫자 아닌 id", body: "`/posts/abc`, `/posts/1.5`가 오류 화면 대신 \"없는 페이지 입니다.\"가 되게 `getPost`에서 거른다" },
+      { title: "삭제 확인 창", body: "삭제 버튼을 누르면 `confirm(\"정말 삭제할까요?\")`를 띄우고, 취소하면 서버로 보내지 않는다" },
+      { title: "글 하나 API", body: "`GET /api/posts/1`은 글 JSON, 없는 글은 `{\"message\":\"없는 글입니다.\"}`와 404" },
+    ]}
+  />
+</Figure>
+
+> **따라 하기:** 막히면 정답을 복사해 비교해요. `my-blog` 폴더에서 `cp -R ../my-blog-answers/app ../my-blog-answers/lib ../my-blog-answers/components .`를 실행하면 덮어써요.
+
+<details>
+<summary>정답 코드와 확인한 결과</summary>
+
+### 1번 정답: app/posts/action.ts의 updatePost
+
+```ts
+const content = String(formData.get("content")).trim();
+
+// 수정할 때도 빈 제목, 빈 내용을 막는다
+if (!title || !content) {
+  return "제목과 내용을 입력하세요.";
+}
+```
+
+### 2번, 3번 정답: lib/posts.ts의 getPost
+
+```ts
+export async function getPost(id: number): Promise<Post | undefined> {
+  // 1 이상의 정수가 아니면 DB에 묻지 않고 "없음"
+  if (!Number.isInteger(id) || id < 1) {
+    return undefined;
+  }
+  const result = await pool.query<Post>(
+    "SELECT id, title, content FROM public.posts WHERE id = $1",
+    [id],
+  );
+  return result.rows[0];
+}
+```
+
+상세 화면과 수정 화면에 이미 `if (!post) notFound();`가 있어서, 타입을 바꿔도 `tsc`는 그대로 통과해요. `Number.isInteger(NaN)`과 `Number.isInteger(1.5)`는 `false`예요.
+
+### 4번 정답: components/DeletePostForm.tsx의 form
+
+```tsx
+<form
+  action={formAction}
+  onSubmit={(e) => {
+    // 취소를 누르면 서버로 보내지 않는다
+    if (!confirm("정말 삭제할까요?")) {
+      e.preventDefault();
+    }
+  }}
+>
+```
+
+### 5번 정답: app/api/posts/[id]/route.ts
+
+```ts
+import { getPost } from "@/lib/posts";
+
+// GET /api/posts/1 : 글 하나를 JSON으로
+export async function GET(
+  _request: Request,
+  { params }: RouteContext<"/api/posts/[id]">,
+) {
+  const { id } = await params;
+  const post = await getPost(Number(id));
+
+  if (!post) {
+    return Response.json(
+      { message: "없는 글입니다." },
+      { status: 404 },
+    );
+  }
+  return Response.json(post);
+}
+```
+
+`RouteContext`는 `PageProps`처럼 Next.js가 만들어 주는 타입이에요. Route Handler는 두 번째 인자로 `params`를 받아요.
+
+### 정답을 빌드해 크롬에서 확인한 것
+
+| 확인한 것 | 결과 |
+| --- | --- |
+| 1번 글 수정에서 제목을 공백으로 저장 | 주소 그대로, "제목과 내용을 입력하세요." |
+| `/posts/abc`, `/posts/1.5`, `/posts/abc/edit` | 모두 "없는 페이지 입니다." |
+| 삭제 확인 창에서 취소 | 창 문구 "정말 삭제할까요?", 보낸 `POST` 0개, 주소 그대로 |
+| 삭제 확인 창에서 확인 | `/posts`로 이동, 그 글이 목록에서 사라짐 |
+| `/api/posts/1` | 200, `{"id":1,"title":"React 기초 강의 - 10강","content":"React.js Typescript로 학습시작"}` |
+| `/api/posts/999`, `/api/posts/abc` | 404, `{"message":"없는 글입니다."}` |
+
+빌드 표에는 요청마다(`Dynamic`)인 `/api/posts/[id]`가 생겼고, `tsc`와 `npm run lint`는 문제 없이 끝났어요.
+
+</details>
+
+## 오늘 꼭 기억할 주의점
+
+- 읽기는 서버 화면에서 `SELECT`로, 쓰기, 고치기, 지우기는 `"use server"` 함수에서 `INSERT`, `UPDATE`, `DELETE`로 해요.
+- SQL에 값을 넣을 때는 글자를 이어 붙이지 말고 `$1`, `$2` 자리 표시자와 값 배열을 써요. 사용자 글자가 SQL 명령이 되는 일을 막아요.
+- `UPDATE`, `DELETE`에는 꼭 `WHERE id = $1`을 붙여요. `rowCount`가 0이면 그 글이 없다는 뜻이에요.
+- `redirect`와 `notFound`는 오류를 던져서 움직여요. `try` 안에 두면 `catch`가 잡아 버려요.
+- `revalidatePath`는 캐시된 화면을 버려요. 요청마다 만드는 페이지에서는 티가 안 나도, 정적 페이지면 빠뜨렸을 때 새 글이 안 보여요.
+- 주소에서 온 `id`는 글자예요. `Number("abc")`는 `NaN`이라 DB가 거절해요. 없는 글(`notFound`)과 잘못된 주소(오류)를 구분해요.
+- 타입은 약속일 뿐이에요. 없을 수 있는 값은 `Post | undefined`처럼 정직하게 적어야 TypeScript가 빠진 검사를 잡아 줘요.
+- 같은 폼을 쓰기와 수정에 함께 쓰려면 숨은 칸으로 `id`를 보내고, `defaultValue`로 원래 값을 채워요.
