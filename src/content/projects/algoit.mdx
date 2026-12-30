@@ -1,81 +1,170 @@
 ---
 title: "알고잇: 고르는 순간 영양이 보이는 주문 서비스"
-summary: "프랜차이즈 메뉴에 옵션을 더하면 가격과 영양, 배지가 바로 바뀌는 주문 서비스예요. 세 명이 13일 동안 기획부터 배포까지 했어요."
+summary: "프랜차이즈 메뉴에 옵션을 더하면 가격과 영양, 배지가 바로 바뀌는 주문 서비스예요. 세 명이 13일 동안 만든 과정을 작업한 순서대로 정리했어요."
 start: "2026-12-17"
 end: "2026-12-29"
 team: "3명 (팀장으로 참여)"
-role: "메뉴 상세, 장바구니, 마이페이지, 전체 디자인, 발표"
-stack: ["Next.js 16", "React 19", "TypeScript", "Tailwind CSS 4", "Supabase Postgres", "Vercel"]
+role: "프로젝트 세팅, 옵션과 메뉴 상세, 장바구니, 마이페이지, 전체 디자인, 배포 설정"
+stack: ["Next.js 16", "React 19", "TypeScript", "Tailwind CSS 4", "Supabase Postgres", "Recharts", "Vercel"]
 cover: "algoit/home"
 slug: "algoit"
 ---
 
-## 1. 시럽 하나에 배지가 사라진다
-
-카페에서 시럽을 추가하면 가격은 바로 보여요. 그런데 영양이 얼마나 달라지는지는 알기 어려워요.
-
-아이스 카페라떼의 당류는 10g이에요. 바닐라 시럽을 넣으면 20g이 돼요. 저당 기준을 10g 이하로 잡으면, **시럽 한 번에 저당 음료가 아니게 되는 거예요.**
-
-고르는 순간에 이 변화를 보여 주자는 것이 알고잇의 시작이었어요. 이름도 "알고 먹는다"에서 왔어요.
+저장소를 만든 날부터 마지막 수정까지, **커밋과 PR 기록을 따라** 무엇을 어떤 순서로 만들었는지 적었어요.
 
 <ProjectShots
   shots={[
-    { name: "algoit/home", alt: "알고잇 첫 화면. 브랜드 버튼과 메뉴 검색 칸이 있다", caption: "첫 화면. 네 브랜드의 메뉴를 브랜드, 이름, 배지로 찾아요." },
-    { name: "algoit/detail", alt: "아이스 카페라떼에 바닐라 시럽을 고른 상세 화면. 3,400원, 196kcal이고 배지가 없다", caption: "메뉴 상세. 시럽을 고르자 저당 배지가 사라졌어요." },
-    { name: "algoit/mypage", alt: "마이페이지. 오늘 주문한 영양이 1일 기준의 몇 퍼센트인지 막대로 보인다", caption: "마이페이지. 오늘 주문한 양을 하루 기준과 견줘요." },
-    { name: "algoit/admin", alt: "관리자 화면. 저당 10, 고단백 15, 저칼로리 100 기준을 고치는 칸이 있다", caption: "관리자. 배지 기준 숫자를 화면에서 바로 바꿔요." },
+    { name: "algoit/home", alt: "알고잇 첫 화면. 브랜드 버튼과 메뉴 검색 칸이 있다", caption: "완성된 첫 화면. 네 브랜드의 메뉴를 브랜드, 이름, 배지로 찾아요." },
   ]}
 />
 
-## 2. 직접 눌러 보기: 배지는 살아 있다
+| 순서 | 날짜 | 작업 | 맡은 사람 |
+|---|---|---|---|
+| 1 | 12/17 | 저장소, 이슈, DB 준비 | 나 |
+| 2 | 12/18~21 | 메뉴 목록 | 팀원 A, 팀원 B, 나 |
+| 3 | 12/21 | 배지 | 팀원 A, 팀원 B, 나 |
+| 4 | 12/22 | 필터와 검색 | 팀원 B |
+| 5 | 12/21~23 | 옵션과 메뉴 상세 | 나 |
+| 6 | 12/22~23 | 회원가입과 로그인 | 팀원 B |
+| 7 | 12/24 | 장바구니 | 나 |
+| 8 | 12/23~25 | 주문과 모의 결제 | 팀원 B, 나 |
+| 9 | 12/24~25 | 관리자 화면 | 팀원 A |
+| 10 | 12/27 | 마이페이지 | 나 |
+| 11 | 12/27 | 매출 화면 | 팀원 B, 나 |
+| 12 | 12/28 | 전체 디자인 | 나 |
+| 13 | 12/28~29 | 배포 설정과 마무리 | 나, 팀원 B |
 
-아래는 알고잇의 계산 규칙을 옮긴 작은 체험판이에요. 메뉴와 숫자는 실제 서비스에서 쓴 값이에요.
+코드는 단계마다 접어 두었어요. 제목을 누르면 펼쳐져요. 저장소 코드에서 핵심만 옮겼고, 긴 줄은 나누고 주석은 짧게 다듬었어요.
 
-아이스 카페라떼에 바닐라 시럽을 더해 봐요. 그다음 저당 기준을 20g으로 올려 봐요.
+## 1. 저장소와 DB 준비하기
 
-<AlgoitBadgeLab />
+<StepMeta date="12월 17일" who="나" />
 
-시럽을 넣으면 저당 배지가 사라지고, 기준을 20g으로 올리면 돌아와요. 배지는 메뉴에 붙박이로 붙은 그림이 아니라 **지금 고른 값으로 매번 다시 내린 판정**이에요.
+1. `create-next-app`으로 프로젝트를 만들고 GitHub에 올렸어요.
+2. 메뉴 30개를 `menus.csv`로 정리해 Supabase의 `menus` 테이블에 넣었어요.
+3. 할 일을 GitHub 이슈로 나눠 팀원에게 맡겼어요. 끝날 때까지 이슈는 22개가 됐어요.
+4. 기능마다 브랜치를 만들고, 합칠 때는 PR을 거치기로 했어요.
 
-## 3. 구조: 읽기는 서버, 움직임은 브라우저
+테이블은 한 번에 다 만들지 않았어요. **그 기능을 만들 차례가 왔을 때** 필요한 테이블만 더했어요. 만든 SQL은 `db/schema.sql`에 모아 두어 누구나 같은 DB를 다시 만들 수 있게 했어요.
 
-페이지는 서버에서 DB를 읽어 그려요. 옵션 고르기나 장바구니처럼 누르면 바뀌는 부분만 브라우저에서 움직여요. 따로 만든 백엔드는 없고, 저장은 Next.js의 Server Action이 맡아요.
+<CodeFold title="첫 테이블 menus" file="db/schema.sql">
 
-<Figure label="주문 한 번이 지나가는 길">
+```sql
+CREATE TABLE menus (
+  id text PRIMARY KEY,
+  brand text NOT NULL,
+  category text NOT NULL,
+  name text NOT NULL,
+  price integer NOT NULL,
+  calories double precision NOT NULL,
+  carbs_g double precision NOT NULL,
+  protein_g double precision NOT NULL,
+  fat_g double precision NOT NULL,
+  sugar_g double precision NOT NULL,
+  sodium_mg double precision NOT NULL,
+  caffeine_mg double precision NOT NULL,
+  image_url text NOT NULL,
+  source_url text NOT NULL,
+  sold_out boolean NOT NULL DEFAULT false
+);
+```
+
+</CodeFold>
+
+## 2. 메뉴 목록 띄우기
+
+<StepMeta date="12월 18일 ~ 21일" who="팀원 A, 팀원 B, 나" />
+
+첫 목표는 DB에 있는 메뉴를 화면에 그대로 보여 주는 것이었어요. 아래에서 위로 쌓듯이 만들었어요.
+
+1. `Menu` 타입을 정했어요. (팀원 B)
+2. DB에 연결하는 `lib/db.ts`를 만들었어요. (팀원 A)
+3. 메뉴를 읽는 `getMenus` 함수를 만들었어요. (팀원 B) 저는 정렬과 `sold_out` 칸을 더했어요.
+4. 메뉴 한 개를 그리는 `MenuCard`, 여러 개를 늘어놓는 `MenuList`를 만들어 첫 화면에 붙였어요. (팀원 B, 팀원 A)
+
+<Figure label="메뉴가 DB에서 화면까지 오는 길">
   <Seq
     steps={[
-      { title: "메뉴 상세에서 옵션을 고른다", body: "브라우저가 가격, 영양, 배지를 바로 계산해요." },
-      { title: "장바구니에 담는다", body: "메뉴 번호, 옵션 이름, 수량을 브라우저의 `localStorage`에 저장해요." },
-      { title: "결제하기를 누른다", body: "Server Action `placeOrder`가 장바구니를 받아요. 실제 돈이 오가지 않는 모의 결제예요." },
-      { title: "서버가 다시 확인한다", body: "품절인지, 고를 수 있는 옵션인지 보고 DB 가격으로 금액을 계산해요." },
-      { title: "주문을 저장한다", body: "세 테이블에 한 묶음으로 저장하고 주문 번호를 돌려줘요." },
+      { title: "lib/db.ts", body: "DB 연결을 준비해요." },
+      { title: "getMenus", body: "SQL로 메뉴를 읽어 배열로 돌려줘요." },
+      { title: "app/page.tsx", body: "서버에서 메뉴를 받아 MenuList에 넘겨요." },
+      { title: "MenuList, MenuCard", body: "메뉴마다 카드 하나를 그려요." },
     ]}
   />
 </Figure>
 
-DB에는 테이블이 9개 있어요. 가운데에서 가장 많이 이어진 것이 `order_items`예요.
+<CodeFold title="DB 연결" file="lib/db.ts">
 
-<AlgoitErd />
+```ts
+import "server-only";
+import { readFileSync } from "fs";
+import { Pool } from "pg";
 
-`order_items`에는 메뉴 번호가 있는데도 이름과 가격을 한 번 더 적어요. 나중에 메뉴 가격이 올라도 **지난 주문서의 금액은 그대로 남아야** 하기 때문이에요.
+const connectionString = process.env.DATABASE_URL;
+const caPath = process.env.DATABASE_CA_PATH;
 
-## 4. 고민 1: 배지를 저장할까, 계산할까
+// Pool은 DB 연결을 재사용하는 객체
+export const pool = new Pool({
+  connectionString,
+  ssl: {
+    rejectUnauthorized: true,
+    ca: readFileSync(caPath!, "utf-8"),
+  },
+  max: 5,
+  connectionTimeoutMillis: 10000,
+});
+```
 
-처음 떠오른 방법은 메뉴마다 배지를 저장해 두는 것이었어요. 읽어서 보여 주기만 하면 되니 간단해 보였어요.
+</CodeFold>
 
-그런데 두 군데에서 어긋나요. 손님이 옵션을 고르면 결과가 달라지고, 관리자가 기준을 바꾸면 모든 메뉴를 다시 고쳐야 해요.
+<CodeFold title="메뉴 읽기" file="lib/menus.ts">
 
-<Figure label="DB에는 기준만, 배지는 볼 때마다">
-  <Boxes
-    row={[
-      { title: "badge_rules", tone: "amber", lines: ["기준 숫자 한 줄", "저당 10, 고단백 15, 저칼로리 100"] },
-      { arrow: "비교" },
-      { title: "getBadges", tone: "blue", lines: ["옵션까지 더한 영양", "기준에 맞으면 배지 추가"] },
-    ]}
-  />
-</Figure>
+```ts
+const GET_MENUS_SQL = `SELECT * FROM menus ORDER BY brand, name`;
 
-그래서 기준만 저장하고 배지는 계산하기로 했어요. 판정은 이 함수 하나가 맡아요.
+export async function getMenus(): Promise<Menu[]> {
+  // 미리 만들어 두지 않고, 열 때마다 새로 읽는다
+  await connection();
+  const result = await pool.query<Menu>(GET_MENUS_SQL);
+  return result.rows;
+}
+```
+
+이때의 모양이에요. 5단계에서 옵션을 함께 읽도록 바뀌어요.
+
+</CodeFold>
+
+## 3. 배지 붙이기
+
+<StepMeta date="12월 21일" who="팀원 A, 팀원 B, 나" />
+
+저당, 고단백, 저칼로리 배지를 메뉴 카드에 붙였어요.
+
+1. 기준 숫자를 담는 `badge_rules` 테이블과 `getBadgeRules` 함수를 만들었어요. (팀원 B)
+2. 메뉴와 기준을 비교하는 `getBadges`, 배지를 그리는 `Badges`를 만들었어요. (팀원 A)
+3. 메뉴 카드에 배지를 연결했어요. (나)
+
+배지를 메뉴마다 저장하지 않고 **기준만 저장한 뒤 볼 때마다 계산**하기로 했어요. 그래야 옵션을 고르거나 관리자가 기준을 바꿔도 배지가 따라 바뀌어요.
+
+<CodeFold title="배지 기준 테이블" file="db/schema.sql">
+
+```sql
+-- CHECK (id = 1) 덕분에 줄이 하나만 들어간다
+CREATE TABLE badge_rules (
+  id integer PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  low_sugar_max double precision NOT NULL,
+  high_protein_min double precision NOT NULL,
+  low_calorie_max double precision NOT NULL
+);
+
+INSERT INTO badge_rules
+  (low_sugar_max, high_protein_min, low_calorie_max)
+VALUES (10, 15, 100);
+```
+
+</CodeFold>
+
+<CodeFold title="배지 판정" file="lib/nutrition.ts">
 
 ```ts
 export function getBadges(menu: Total, rules: BadgeRules): string[] {
@@ -95,62 +184,465 @@ export function getBadges(menu: Total, rules: BadgeRules): string[] {
 }
 ```
 
-목록의 카드도, 상세 화면도 같은 함수를 써요. 기준 한 줄을 바꾸면 모든 화면이 함께 바뀌어요.
+</CodeFold>
 
-<Note title="기준 숫자는 어디서 왔나" tone="info">
+<Note title="PR 리뷰에서 잡은 것" tone="info">
 
-배지 기준은 법으로 정한 표시 기준이 아니라 팀이 서비스용으로 정한 값이에요. 마이페이지의 하루 기준은 식약처의 1일 영양성분 기준치를, 카페인은 성인 최대 섭취 권고량 400mg을 썼어요.
+배지 기준을 읽는 SQL에 `WHERE id=1`이 빠져 있었어요. 합치기 전에 댓글로 남겼고, 고친 뒤에 합쳤어요.
 
 </Note>
 
-## 5. 고민 2: 브라우저가 보낸 가격을 믿어도 될까
+## 4. 필터와 검색
 
-장바구니는 로그인하지 않아도 담을 수 있어야 해서 브라우저의 `localStorage`에 저장했어요. 문제는 이 값을 **사용자가 개발자 도구로 고칠 수 있다**는 점이에요.
+<StepMeta date="12월 22일" who="팀원 B" />
 
-장바구니에 가격을 넣고 그대로 결제했다면, 3,400원짜리 라떼를 34원에 주문할 수도 있었어요. 그래서 가격은 처음부터 담지 않았어요.
+브랜드 버튼, 이름 검색, 배지 고르기를 `MenuList`에 더했어요.
 
-```json
-[
-  {
-    "key": "compose:303762|바닐라 시럽 추가(+500원)",
-    "menuId": "compose:303762",
-    "optionNames": ["바닐라 시럽 추가(+500원)"],
-    "quantity": 1
-  }
-]
+메뉴는 이미 브라우저에 다 와 있으니 DB를 다시 읽지 않아요. 세 조건을 모두 만족하는 메뉴만 `filter`로 남겨요. 배지 조건에는 3단계에서 만든 `getBadges`를 그대로 썼어요.
+
+<CodeFold title="세 조건으로 거르기" file="components/MenuList.tsx">
+
+```tsx
+const [brand, setBrand] = useState("전체");
+const [keyword, setKeyword] = useState("");
+const [badges, setBadges] = useState("전체");
+
+const visibleMenus = menus.filter((menu) => {
+  // 브랜드
+  const matchBrand = brand === "전체" || menu.brand === brand;
+
+  // 검색어. 앞뒤 공백과 대소문자 차이는 무시한다
+  const matchKeyword = menu.name
+    .toUpperCase()
+    .includes(keyword.trim().toUpperCase());
+
+  // 배지
+  const menuBadges = getBadges(menu, rules);
+  const matchBadges = badges === "전체" || menuBadges.includes(badges);
+
+  return matchBrand && matchKeyword && matchBadges;
+});
 ```
 
-<Figure label="가격은 서버만 정한다">
-  <Boxes
-    row={[
-      { title: "브라우저", tone: "blue", lines: ["메뉴 번호, 옵션 이름, 수량만 보낸다"] },
-      { arrow: "주문" },
-      { title: "서버", tone: "rust", lines: ["품절과 옵션, 수량을 확인한다", "DB 가격으로 다시 계산한다"] },
-    ]}
-  />
-</Figure>
+</CodeFold>
 
-`key`에도 고민이 담겨 있어요. 메뉴 번호에 옵션 이름을 정렬해 붙여서, 옵션을 고른 순서가 달라도 같은 줄로 합쳐지고 옵션이 다르면 다른 줄이 돼요.
+## 5. 옵션과 메뉴 상세
 
-## 6. 문제 해결 1: 반쪽만 저장되는 주문
+<StepMeta date="12월 21일 ~ 23일" who="나" />
 
-주문 한 건은 주문, 주문한 메뉴, 고른 옵션, 이렇게 세 테이블에 나눠 저장돼요. 처음에는 하나씩 따로 저장했어요.
+알고잇의 핵심 화면이에요. 데이터, 계산, 화면 순서로 만들었어요.
 
-코드를 점검하다가 위험을 찾았어요. 앞의 둘이 저장된 뒤 마지막에서 실패하면 어떻게 될까요?
+1. 옵션 25개의 가격과 영양 변화값을 `options.csv`로 정리했어요.
+2. `options`와, 어느 메뉴에 어떤 옵션이 있는지 잇는 `menu_options` 테이블을 만들었어요.
+3. `getMenus`와 `getMenuById`가 메뉴에 옵션을 붙여 돌려주게 고쳤어요.
+4. 옵션을 더한 가격과 영양을 구하는 `calcUnit`을 만들었어요.
+5. 메뉴 카드에 링크를 걸고, 비교 표와 상세 화면을 만들었어요.
+6. 다음 날, 옵션까지 더한 가격이 상세 화면에 빠져 있어서 추가했어요.
+
+고른 옵션 이름만 상태로 두고, 가격과 영양과 배지는 거기서 계산해요. 이렇게 **다른 값에서 계산해 내는 값**을 파생값(derived value)이라고 불러요. 상태가 하나라 서로 어긋날 일이 없어요.
+
+<CodeFold title="옵션 테이블 두 개" file="db/schema.sql">
+
+```sql
+CREATE TABLE options (
+  name text PRIMARY KEY,
+  price integer NOT NULL DEFAULT 0,
+  calories double precision NOT NULL DEFAULT 0,
+  carbs_g double precision NOT NULL DEFAULT 0,
+  protein_g double precision NOT NULL DEFAULT 0,
+  fat_g double precision NOT NULL DEFAULT 0,
+  sugar_g double precision NOT NULL DEFAULT 0,
+  sodium_mg double precision NOT NULL DEFAULT 0,
+  caffeine_mg double precision NOT NULL DEFAULT 0
+);
+
+-- 메뉴와 옵션을 잇는 테이블
+CREATE TABLE menu_options (
+  menu_id text NOT NULL
+    REFERENCES menus(id) ON DELETE CASCADE,
+  option_name text NOT NULL
+    REFERENCES options(name) ON DELETE CASCADE,
+  sort_order integer NOT NULL,
+  PRIMARY KEY (menu_id, option_name)
+);
+```
+
+</CodeFold>
+
+<CodeFold title="메뉴에 옵션 붙이기" file="lib/menus.ts">
+
+```ts
+function attachOptions(rows: MenuRow[], optionRows: OptionRow[]) {
+  return rows.map((row) => {
+    // 이 메뉴의 옵션만 남긴다
+    const options = optionRows.filter(
+      (option) => option.menu_id === row.id,
+    );
+    return { ...row, options };
+  });
+}
+
+export async function getMenus(): Promise<Menu[]> {
+  await connection();
+  const result = await pool.query<MenuRow>(GET_MENUS_SQL);
+  // 모든 메뉴의 옵션을 한 번에 읽는다
+  const optionResult = await pool.query<OptionRow>(
+    `${OPTION_SQL} ORDER BY mo.menu_id, mo.sort_order`,
+  );
+  return attachOptions(result.rows, optionResult.rows);
+}
+```
+
+</CodeFold>
+
+<CodeFold title="옵션을 더한 값 계산" file="lib/nutrition.ts">
+
+```ts
+export function calcUnit(menu: Menu, optionNames: string[]): Total {
+  // 고른 옵션만 남긴다
+  const picked = menu.options.filter((option) =>
+    optionNames.includes(option.name),
+  );
+
+  // 메뉴 값에서 출발해 옵션 값을 하나씩 더한다
+  let total: Total = menu;
+  for (const option of picked) {
+    total = addTotal(total, option);
+  }
+
+  // 디카페인처럼 빼는 옵션 때문에 음수가 되면 0으로 맞춘다
+  return notBelowZero(total);
+}
+```
+
+</CodeFold>
+
+<CodeFold title="상세 화면의 상태와 파생값" file="components/MenuDetail.tsx">
+
+```tsx
+const [optionNames, setOptionNames] = useState<string[]>([]);
+
+// 고른 옵션에서 가격, 영양, 배지를 계산한다
+const unit = calcUnit(menu, optionNames);
+const badges = getBadges(unit, rules);
+
+// 있으면 빼고, 없으면 넣는다
+function toggleOption(name: string) {
+  setOptionNames((prev) =>
+    prev.includes(name)
+      ? prev.filter((n) => n !== name)
+      : [...prev, name],
+  );
+}
+```
+
+</CodeFold>
+
+아래에서 직접 눌러 볼 수 있어요. 아이스 카페라떼에 바닐라 시럽을 더하면 당류가 10g에서 20g이 되면서 저당 배지가 사라져요.
+
+<AlgoitBadgeLab />
+
+## 6. 회원가입과 로그인
+
+<StepMeta date="12월 22일 ~ 23일" who="팀원 B" />
+
+장바구니까지는 로그인 없이 쓸 수 있지만, 주문은 누가 했는지 알아야 해요. 그래서 주문보다 먼저 만들었어요.
+
+1. `users`와 `sessions` 테이블을 만들었어요.
+2. 가입, 정보 수정, 탈퇴를 Server Action으로 만들었어요.
+3. 로그인하면 세션을 만들고 쿠키로 기억하게 했어요.
+4. 로그인한 뒤 첫 화면으로 보내는 부분은 제가 더했어요.
+
+쿠키에는 회원 번호 대신 **추측할 수 없는 긴 글자**(세션 토큰, session token)만 담아요. 서버는 이 토큰을 `sessions` 테이블에서 찾아 누구인지 알아내요.
+
+<CodeFold title="로그인" file="app/users/actions.ts">
+
+```ts
+export async function loginUser(
+  _prev: string,
+  formData: FormData,
+): Promise<string> {
+  const email = String(formData.get("email") ?? "").trim();
+  const password = String(formData.get("password") ?? "").trim();
+
+  if (!email) return "이메일을 입력해주세요.";
+  if (!password) return "비밀번호를 입력해주세요.";
+
+  const user = await getUserByEmail(email);
+
+  // 둘 중 무엇이 틀렸는지는 알려 주지 않는다
+  if (!user || !passwordCheck(user.password, password)) {
+    return "이메일 또는 비밀번호가 올바르지 않습니다.";
+  }
+
+  await startSession(user.user_id);
+  redirect("/");
+}
+```
+
+</CodeFold>
+
+<CodeFold title="세션 만들기" file="lib/auth.ts">
+
+```ts
+export async function startSession(id: number): Promise<void> {
+  // 추측할 수 없는 토큰
+  const token = randomBytes(32).toString("hex");
+  // 1시간 뒤 만료
+  const expiresAt = new Date(Date.now() + 1 * 60 * 60 * 1000);
+
+  await pool.query(START_SESSION_SQL, [token, id, expiresAt]);
+
+  const cookieStore = await cookies();
+  cookieStore.set(SESSION_COOKIE_NAME, token, {
+    // 브라우저의 자바스크립트가 읽지 못하게 한다
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    expires: expiresAt,
+    path: "/",
+  });
+}
+```
+
+</CodeFold>
+
+<CodeFold title="지금 로그인한 회원 찾기" file="lib/auth.ts">
+
+```ts
+export async function getCurrentUserId(): Promise<number | null> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  if (!token) return null;
+
+  // 만료되지 않은 세션만 찾는다
+  const CURRENT_USER_ID_SQL = `
+    SELECT user_id FROM sessions
+    WHERE session_id = $1 AND expires_at > now()`;
+  const result = await pool.query(CURRENT_USER_ID_SQL, [token]);
+  return result.rows[0]?.user_id ?? null;
+}
+
+// 로그인이 필요한 페이지에서 부른다
+export async function requireLogin() {
+  const userId = await getCurrentUserId();
+  if (!userId) redirect("/users/login");
+  return userId;
+}
+```
+
+</CodeFold>
+
+## 7. 장바구니
+
+<StepMeta date="12월 24일" who="나" />
+
+담기와 장바구니 화면, 두 번의 PR로 나눠 만들었어요.
+
+1. 장바구니 한 줄의 모양인 `CartItem` 타입을 정했어요.
+2. 같은 조합인지 알아보는 `makeCartKey`를 만들었어요.
+3. 모든 화면이 함께 쓰도록 `CartContext`를 만들고 `localStorage`에 저장했어요.
+4. 헤더에 담은 개수를 보여 주고, 상세 화면에 수량과 담기 버튼을 넣었어요.
+5. 합계, 수량 변경, 삭제를 더해 장바구니 화면을 완성했어요.
+
+같은 라떼라도 옵션이 다르면 다른 줄이어야 해요. 그래서 메뉴 번호와 옵션 이름을 합쳐 `key`를 만들었어요. 옵션 이름은 정렬해서, **고른 순서가 달라도 같은 줄**로 합쳐져요.
+
+가격은 일부러 담지 않았어요. `localStorage`의 값은 사용자가 고칠 수 있어서, 금액은 DB의 가격으로 계산해요.
+
+<CodeFold title="장바구니 한 줄과 key" file="lib/types.ts, lib/nutrition.ts">
+
+```ts
+export type CartItem = {
+  key: string;
+  // 이름과 가격은 담지 않고, DB 값에서 찾는다
+  menuId: string;
+  optionNames: string[];
+  quantity: number;
+};
+
+export function makeCartKey(
+  menuId: string,
+  optionNames: string[],
+): string {
+  // 원본을 바꾸지 않게 복사한 뒤 정렬한다
+  const sorted = [...optionNames].sort();
+  return menuId + "|" + sorted.join(",");
+}
+```
+
+</CodeFold>
+
+<CodeFold title="브라우저에 저장하고 꺼내기" file="context/CartContext.tsx">
+
+```tsx
+const [cart, setCart] = useState<CartItem[]>([]);
+const [ready, setReady] = useState(false);
+
+// 처음 한 번, 저장된 장바구니를 꺼낸다
+useEffect(() => {
+  const saved = localStorage.getItem(CART_KEY);
+  setCart(saved ? JSON.parse(saved) : []);
+  setReady(true);
+}, []);
+
+// 바뀔 때마다 저장한다
+// 다 꺼내기 전에 저장하면 빈 배열로 덮어쓰니 ready로 막는다
+useEffect(() => {
+  if (ready) {
+    localStorage.setItem(CART_KEY, JSON.stringify(cart));
+  }
+}, [ready, cart]);
+```
+
+</CodeFold>
+
+<CodeFold title="담기" file="context/CartContext.tsx">
+
+```tsx
+function addToCart(
+  menuId: string,
+  optionNames: string[],
+  quantity: number,
+) {
+  const key = makeCartKey(menuId, optionNames);
+  setCart((prev) => {
+    const exists = prev.some((item) => item.key === key);
+    // 같은 조합이면 수량만 늘린다
+    if (exists) {
+      return prev.map((item) =>
+        item.key === key
+          ? { ...item, quantity: item.quantity + quantity }
+          : item,
+      );
+    }
+    // 처음 담는 조합이면 새 줄을 붙인다
+    return [...prev, { key, menuId, optionNames, quantity }];
+  });
+}
+```
+
+</CodeFold>
+
+## 8. 주문과 모의 결제
+
+<StepMeta date="12월 23일 ~ 25일" who="팀원 B, 나" />
+
+팀원 B가 주문 전체를 만들었고, 저는 합치기 전에 점검하면서 네 가지를 고쳤어요.
+
+1. `orders`, `order_items`, `order_item_options` 테이블을 만들었어요. (팀원 B)
+2. 주문서 화면, 주문을 저장하는 `createOrder`, 주문 상세를 만들었어요. (팀원 B)
+3. 주문서 금액 표시, 주문 상세에서 메뉴별로 묶기, 저장을 한 묶음으로 처리하기, 주문 뒤 장바구니 비우기를 고쳤어요. (나)
+
+이 단계로 테이블 9개가 모두 갖춰졌어요. 테이블을 누르면 무엇과 이어지는지 보여요.
+
+<AlgoitErd />
+
+`order_items`에는 메뉴 번호가 있는데도 이름과 가격을 한 번 더 적어요. 나중에 메뉴 가격이 올라도 **지난 주문서의 금액은 그대로 남아야** 하기 때문이에요.
+
+주문 한 건은 세 테이블에 나눠 저장돼요. 처음에는 하나씩 따로 저장해서, 중간에 실패하면 반쪽짜리 주문이 남을 수 있었어요. 세 저장을 트랜잭션(transaction) 하나로 묶어 고쳤어요.
 
 <AlgoitOrderTx />
 
-세 저장을 **트랜잭션**(transaction) 하나로 묶어 고쳤어요. 아래는 핵심만 줄인 코드예요.
+<CodeFold title="저장하기 전에 다시 확인하기" file="lib/order.ts">
 
 ```ts
+// 브라우저가 보낸 값은 그대로 믿지 않는다
+if (!Number.isInteger(item.quantity) || item.quantity < 1) {
+  throw new Error("올바르지 않은 주문 수량입니다.");
+}
+
+// 이름과 가격은 DB에서 읽는다
+const menuInfo = await getMenuById(item.menuId);
+
+if (!menuInfo) {
+  throw new Error("메뉴가 존재하지 않습니다.");
+}
+if (menuInfo.sold_out) {
+  throw new Error("품절된 메뉴입니다.");
+}
+
+// 이 메뉴에서 고를 수 있는 옵션인지
+if (
+  item.optionNames.some(
+    (name) =>
+      !menuInfo.options.some((option) => option.name === name),
+  )
+) {
+  throw new Error("선택할 수 없는 옵션입니다.");
+}
+```
+
+</CodeFold>
+
+<CodeFold title="고치기 전: 따로따로 저장" file="lib/order.ts">
+
+```ts
+// pool.query는 부를 때마다 다른 연결을 쓸 수 있다
+const ordersResult = await pool.query(
+  ORDERS_INSERT_SQL,
+  [userId, totalPrice],
+);
+const orderId = ordersResult.rows[0].order_id;
+
+for (const menu of orderMenus) {
+  // 여기서 실패하면 orders에는 이미 저장된 줄이 남는다
+  await pool.query(
+    ORDER_ITEMS_INSERT_SQL,
+    [
+      orderId,
+      menu.menuId,
+      menu.menuName,
+      menu.quantity,
+      menu.menuPrice,
+    ],
+  );
+  // 옵션 저장은 줄였다
+}
+```
+
+</CodeFold>
+
+<CodeFold title="고친 뒤: 한 묶음으로 저장" file="lib/order.ts">
+
+```ts
+// 연결 하나를 빌려 끝까지 쓴다
 const client = await pool.connect();
 
 try {
   await client.query("BEGIN");
-  // orders, order_items, order_item_options에 차례로 저장
+
+  const ordersResult = await client.query<{ order_id: number }>(
+    ORDERS_INSERT_SQL,
+    [userId, totalPrice],
+  );
+  const orderId = ordersResult.rows[0].order_id;
+
+  for (const menu of orderMenus) {
+    const orderItemsResult = await client.query<{
+      order_item_id: number;
+    }>(ORDER_ITEMS_INSERT_SQL, [
+      orderId,
+      menu.menuId,
+      menu.menuName,
+      menu.quantity,
+      menu.menuPrice,
+    ]);
+    const orderItemId = orderItemsResult.rows[0].order_item_id;
+
+    for (const item of menu.selectedOptions) {
+      await client.query(ORDER_ITEM_OPTIONS_SQL, [
+        orderItemId,
+        item.optionName,
+        item.optionPrice,
+      ]);
+    }
+  }
+
+  // 모두 성공했으면 확정
   await client.query("COMMIT");
   return orderId;
 } catch (error) {
+  // 하나라도 실패하면 모두 취소
   await client.query("ROLLBACK");
   throw error;
 } finally {
@@ -159,60 +651,381 @@ try {
 }
 ```
 
-여기서 배운 것은 `pool.query`가 아니라 **연결 하나를 빌려 끝까지 써야 한다**는 점이에요. `pool.query`는 부를 때마다 다른 연결을 쓸 수 있어서 `BEGIN`과 `COMMIT`이 한 묶음이 되지 않아요.
+</CodeFold>
 
-## 7. 문제 해결 2: 결제했는데 메뉴가 없다고?
+## 9. 관리자 화면
 
-결제에 성공하면 "주문할 메뉴가 없어요"라는 문구가 잠깐 보였다가 주문 상세로 넘어갔어요. 방금 돈을 낸 손님에게는 불안한 화면이에요.
+<StepMeta date="12월 24일 ~ 25일" who="팀원 A" />
 
-<Figure label="고치기 전, 화면에 보인 순서">
-  <Seq
-    steps={[
-      { title: "결제 성공", body: "주문 번호를 받았어요." },
-      { title: "장바구니 비우기", body: "담은 메뉴가 0개가 돼요." },
-      { title: "빈 장바구니 문구", body: "화면이 넘어가기 전에 빈 장바구니 화면이 먼저 그려져요." },
-      { title: "주문 상세로 이동", body: "그제야 제대로 된 화면이 나와요." },
-    ]}
-  />
-</Figure>
+관리자인지 확인하는 부분을 먼저 만들고, 그 안에 기능을 하나씩 넣었어요.
 
-원인은 "장바구니가 비었다"와 "주문이 끝났다"를 같은 것으로 본 데 있었어요. 그래서 주문이 끝났다는 상태를 따로 만들었어요.
+1. `isAdmin` 함수와, 관리자에게만 내용을 보여 주는 `AdminOnly`를 만들었어요.
+2. 메뉴 표와 품절 바꾸기를 만들었어요. 품절이면 카드에 표시되고 담기 버튼도 막혀요.
+3. 메뉴 수정과 배지 기준 바꾸기를 만들었어요.
+4. 검색과 페이지 번호를 붙였어요.
+5. 메뉴 등록과 삭제, 회원 목록과 상세를 더했어요.
+6. 회원 수와 상품 수를 보여 주는 요약 카드를 만들었고, 제가 화면에 연결했어요.
+
+<ProjectShots
+  shots={[
+    { name: "algoit/admin", alt: "관리자 화면. 저당 10, 고단백 15, 저칼로리 100 기준을 고치는 칸이 있다", caption: "배지 기준을 바꾸면 모든 메뉴의 배지가 새 기준으로 다시 정해져요." },
+  ]}
+/>
+
+버튼을 화면에서 숨겨도 Server Action은 밖에서 부를 수 있어요. 그래서 **저장하는 함수 안에서도 관리자인지 다시 확인**해요.
+
+<CodeFold title="관리자에게만 보여 주기" file="components/admin/AdminOnly.tsx">
 
 ```tsx
-// 숫자(주문번호)가 오면 성공
-if (typeof result === "number") {
-  clearCart();
-  setIsOrdered(true);
-  router.replace(`/orders/${result}?completed=true`);
+export default async function AdminOnly({ children }: AdminOnlyProps) {
+  const admin = await isAdmin();
+
+  // 관리자가 아니면 안내만 보여 주고 끝낸다
+  if (!admin) {
+    return (
+      <p>
+        관리자만 볼 수 있습니다.{" "}
+        <Link href="/users/login">로그인</Link>
+      </p>
+    );
+  }
+
+  return <>{children}</>;
 }
 ```
 
-`isOrdered`가 `true`면 빈 장바구니 문구 대신 "주문 상세로 이동 중"을 보여 줘요. 이동에 `push`가 아니라 `replace`를 쓴 덕분에, 뒤로 가기를 눌러도 끝난 주문서로 돌아오지 않아요.
+</CodeFold>
 
-## 8. 협업: 만드는 순서까지 함께 정하기
+<CodeFold title="품절 바꾸기" file="app/admin/actions.ts">
 
-기능 명세서는 무엇을 만들지 알려 줬지만, 어디부터 어떤 순서로 만들지는 알려 주지 않았어요. 그래서 기능을 13단계로 나눈 작업 계획서를 따로 만들었어요.
+```ts
+// NOT은 true와 false를 뒤집는다
+const TOGGLE_SOLD_OUT_SQL = `
+  UPDATE menus SET sold_out = NOT sold_out WHERE id = $1`;
 
-<Figure label="계획서가 코드가 되기까지">
-  <Seq
-    steps={[
-      { title: "13단계 작업 계획서", body: "단계마다 작업 범위와 먼저 끝나야 할 일을 적었어요." },
-      { title: "이슈 22개", body: "할 일과 브랜치 이름, 처음 쓰는 개념 설명까지 옮겼어요." },
-      { title: "기능별 브랜치", body: "각자 맡은 기능만 작업해 서로 부딪히는 일을 줄였어요." },
-      { title: "PR 20개", body: "합치기 전에 서로의 코드를 읽었어요." },
-    ]}
-  />
-</Figure>
+export async function toggleSoldOut(formData: FormData): Promise<void> {
+  // 저장하기 전에 한 번 더 확인한다
+  if (!(await isAdmin())) return;
 
-리뷰가 실제로 문제를 잡기도 했어요. 배지 기준을 읽는 SQL에 `WHERE id=1`이 빠진 것을 합치기 전에 찾아 고쳤어요.
+  const id = String(formData.get("id"));
+  await pool.query(TOGGLE_SOLD_OUT_SQL, [id]);
 
-| 맡은 사람 | 한 일 |
-|---|---|
-| 나 | 메뉴 상세, 장바구니, 마이페이지, 전체 디자인, 발표 |
-| 팀원 A | 관리자 화면, 메뉴와 품절 관리, 배지 기준 관리 |
-| 팀원 B | 회원과 로그인, 주문과 결제, 매출 화면 |
+  // 바뀐 값이 보이도록 모든 화면을 새로 그리게 한다
+  revalidatePath("/", "layout");
+}
+```
 
-## 9. 아쉬운 점과 다음에 할 일
+</CodeFold>
+
+<CodeFold title="검색과 페이지 나누기" file="app/admin/page.tsx">
+
+```tsx
+// 이름이나 브랜드에 검색어가 들어 있는 메뉴만 남긴다
+const found = menus.filter((menu) =>
+  (menu.brand + " " + menu.name)
+    .toUpperCase()
+    .includes(keyword.toUpperCase()),
+);
+
+// 21개면 2.1을 올림해서 3페이지
+const totalPages = Math.max(1, Math.ceil(found.length / PAGE_SIZE));
+// 없는 페이지 번호가 와도 범위 안으로 맞춘다
+const currentPage = Math.min(
+  Math.max(1, Math.trunc(page)),
+  totalPages,
+);
+
+const start = (currentPage - 1) * PAGE_SIZE;
+const visible = found.slice(start, start + PAGE_SIZE);
+```
+
+</CodeFold>
+
+<CodeFold title="메뉴 삭제" file="app/admin/actions.ts">
+
+```ts
+// 주문에 쓰인 메뉴면 DB가 삭제를 거절한다
+try {
+  await pool.query(DELETE_MENU_SQL, [id]);
+} catch (error) {
+  console.error("메뉴 삭제 실패", error);
+  return "삭제하지 못했습니다. 대신 품절로 바꿔 주세요.";
+}
+
+revalidatePath("/", "layout");
+// redirect는 오류를 던지는 방식이라 try 밖에 둔다
+redirect("/admin");
+```
+
+</CodeFold>
+
+## 10. 마이페이지
+
+<StepMeta date="12월 27일" who="나" />
+
+주문이 DB에 쌓이기 시작했으니, 내 주문을 모아 보는 화면을 만들었어요.
+
+1. 화면에 필요한 모양대로 `MyOrder`, `MyOrderLine` 타입을 정했어요.
+2. 내 주문을 읽는 `getMyOrders`를 만들었어요.
+3. 마이페이지 화면을 만들고 헤더에 링크를 달았어요.
+
+주문마다 DB를 한 번씩 더 읽으면 주문이 늘수록 느려져요. 그래서 주문을 먼저 읽고, 그 안의 메뉴는 **주문 번호를 모아 한 번에** 읽었어요.
+
+<CodeFold title="내 주문 읽기" file="lib/order.ts">
+
+```ts
+export async function getMyOrders(userId: number): Promise<MyOrder[]> {
+  // 최근 주문이 위로
+  const orderResult = await pool.query(
+    `SELECT order_id AS "orderId",
+       total_price AS "totalPrice",
+       create_at AS "createdAt"
+     FROM orders
+     WHERE user_id = $1
+     ORDER BY create_at DESC`,
+    [userId],
+  );
+
+  const orderIds = orderResult.rows.map((row) => row.orderId);
+
+  // ANY($1)은 "배열 안의 값 중 하나"라는 뜻
+  const lineResult = await pool.query(
+    `SELECT oi.order_id AS "orderId",
+       oi.order_menu_name AS "menuName",
+       oi.order_qty AS quantity,
+       ARRAY(
+         SELECT op.order_option_name
+         FROM order_item_options AS op
+         WHERE op.order_item_id = oi.order_item_id
+         ORDER BY op.order_item_option_id
+       ) AS "optionNames"
+     FROM order_items AS oi
+     WHERE oi.order_id = ANY($1)
+     ORDER BY oi.order_item_id`,
+    [orderIds],
+  );
+
+  // 주문마다 자기 메뉴만 골라 붙인다
+  return orderResult.rows.map((row) => ({
+    ...row,
+    lines: lineResult.rows.filter(
+      (line) => line.orderId === row.orderId,
+    ),
+  }));
+}
+```
+
+</CodeFold>
+
+## 11. 매출 화면
+
+<StepMeta date="12월 27일" who="팀원 B, 나" />
+
+관리자 화면에 주문과 매출을 보여 주는 부분이에요.
+
+1. 전체 주문, 날짜별 매출, 분류별 매출을 읽는 함수를 만들었어요. (팀원 B)
+2. Recharts로 막대, 선, 도넛 차트를 그렸어요. (팀원 B)
+3. 빠져 있던 타입 두 칸을 채우고 관리자 화면에 연결했어요. (나)
+
+주문이 없는 날도 차트에서는 0으로 보여야 해요. 그래서 **날짜를 먼저 만들어 놓고** 거기에 주문을 붙였어요. 날짜를 만들어 주는 것이 `GENERATE_SERIES`예요.
+
+<CodeFold title="날짜별 매출" file="lib/sales.ts">
+
+```sql
+SELECT
+  COUNT(o.order_id)::integer AS sales_count,
+  COALESCE(SUM(o.total_price), 0)::integer AS sales_amount,
+  d.sales_date::date AS sales_date
+FROM orders AS o
+-- 오른쪽(날짜)은 주문이 없어도 모두 남긴다
+RIGHT JOIN GENERATE_SERIES(
+  $1::timestamp,
+  $2::timestamp,
+  INTERVAL '1 day'
+) AS d(sales_date)
+  ON DATE(o.create_at AT TIME ZONE 'Asia/Seoul')
+    = d.sales_date::date
+GROUP BY d.sales_date
+ORDER BY d.sales_date ASC
+```
+
+</CodeFold>
+
+<CodeFold title="최근 7일 데이터를 차트에 넘기기" file="components/SalesCharts.tsx">
+
+```tsx
+export default async function SalesCharts() {
+  // 한국 날짜로 오늘. 예) 2026-12-27
+  const endDate = new Date().toLocaleDateString("sv-SE", {
+    timeZone: "Asia/Seoul",
+  });
+
+  // 6일 전
+  const start = new Date(endDate);
+  start.setUTCDate(start.getUTCDate() - 6);
+  const startDate = start.toISOString().slice(0, 10);
+
+  // 두 조회를 동시에 시작한다
+  const [periodSales, categorySales] = await Promise.all([
+    getSalesByPeriod(startDate, endDate),
+    getSalesByCategory(),
+  ]);
+
+  return (
+    <ChartView
+      periodSales={periodSales}
+      categorySales={categorySales}
+    />
+  );
+}
+```
+
+</CodeFold>
+
+## 12. 전체 디자인
+
+<StepMeta date="12월 28일" who="나" />
+
+여기까지는 꾸밈을 최소로 두고 기능부터 만들었어요. 기능이 다 돌아가는 것을 본 뒤에 모든 화면에 디자인을 한 번에 입혔어요.
+
+1. 색과 글꼴에 이름을 붙이고, 반복되는 버튼과 상자를 클래스로 묶었어요.
+2. 로고와 첫 화면 그림을 만들었어요.
+3. 마이페이지에 1일 기준과 견주는 영양 막대, 탄단지 비율 도넛을 넣었어요.
+
+<ProjectShots
+  shots={[
+    { name: "algoit/detail", alt: "아이스 카페라떼에 바닐라 시럽을 고른 상세 화면. 3,400원, 196kcal이고 배지가 없다", caption: "디자인을 입힌 메뉴 상세. 시럽을 골라 저당 배지가 없는 상태예요." },
+    { name: "algoit/mypage", alt: "마이페이지. 오늘 주문한 영양이 1일 기준의 몇 퍼센트인지 막대로 보인다", caption: "마이페이지. 오늘 주문한 양을 1일 기준과 견줘요." },
+  ]}
+/>
+
+오늘 주문한 양을 구할 때는 새 계산을 만들지 않았어요. DB에서 읽은 주문을 장바구니 한 줄과 같은 모양으로 맞춰서, **7단계의 합계 함수를 그대로** 다시 썼어요.
+
+<CodeFold title="색과 버튼에 이름 붙이기" file="app/globals.css">
+
+```css
+@theme {
+  /* 로고의 진한 초록 */
+  --color-brand: #1f7a4d;
+  /* 본문 글자 */
+  --color-deep: #14532f;
+  /* 탄수화물, 배지 */
+  --color-lime: #c6e94b;
+  /* 지방 */
+  --color-leaf: #6db65b;
+  /* 옅은 배경 */
+  --color-mist: #eef6e6;
+}
+
+@layer components {
+  .box {
+    @apply rounded-2xl border border-line bg-white p-5;
+  }
+}
+```
+
+</CodeFold>
+
+<CodeFold title="오늘 주문한 양" file="lib/order.ts">
+
+```ts
+export async function getTodayTotal(userId: number): Promise<Total> {
+  // 장바구니 한 줄(CartItem)과 같은 모양으로 읽는다
+  const result = await pool.query<CartItem>(
+    `SELECT oi.order_item_id::text AS key,
+       oi.order_menu_id AS "menuId",
+       oi.order_qty AS quantity,
+       ARRAY(
+         SELECT op.order_option_name
+         FROM order_item_options AS op
+         WHERE op.order_item_id = oi.order_item_id
+         ORDER BY op.order_item_option_id
+       ) AS "optionNames"
+     FROM order_items AS oi
+     JOIN orders AS o ON o.order_id = oi.order_id
+     WHERE o.user_id = $1
+       AND (o.create_at AT TIME ZONE 'Asia/Seoul')::date
+         = (now() AT TIME ZONE 'Asia/Seoul')::date`,
+    [userId],
+  );
+  // 모양이 같으니 장바구니 합계 함수를 그대로 쓴다
+  return calcCartTotal(result.rows, await getMenus());
+}
+```
+
+</CodeFold>
+
+<CodeFold title="라이브러리 없이 그린 도넛" file="components/MacroDonut.tsx">
+
+```tsx
+const ratio = macroRatio(amount);
+
+const carbsEnd = ratio.carbs;
+const proteinEnd = ratio.carbs + ratio.protein;
+
+// "색 시작% 끝%" 세 조각을 만든다
+const carbsPart = `${COLORS.carbs} 0% ${carbsEnd}%`;
+const proteinPart = `${COLORS.protein} ${carbsEnd}% ${proteinEnd}%`;
+const fatPart = `${COLORS.fat} ${proteinEnd}% 100%`;
+
+// 원을 각도로 나눠 칠하고, 가운데에 흰 원을 올리면 도넛이 된다
+const gradient =
+  `conic-gradient(${carbsPart}, ${proteinPart}, ${fatPart})`;
+```
+
+</CodeFold>
+
+## 13. 배포 설정과 마무리
+
+<StepMeta date="12월 28일 ~ 29일" who="나, 팀원 B" />
+
+1. Vercel에서도 DB에 연결되도록 인증서를 환경변수로 읽게 했어요. (나)
+2. 결제 직후 화면이 잘못 보이는 문제를 고쳤어요. (나)
+3. 푸터와 맨 위로 버튼을 더하고 메뉴 사진 세 장을 바꿨어요. (팀원 B)
+4. README를 다시 쓰고, 상단 메뉴가 가운데로 몰리던 것을 바로잡았어요. (나)
+
+내 컴퓨터에서는 인증서를 파일로 읽는데, 배포 서버에는 그 파일이 없어요. 그래서 환경변수에 인증서 내용이 있으면 그것을 먼저 쓰게 했어요.
+
+결제에 성공하면 "주문할 메뉴가 없어요"라는 문구가 잠깐 보이는 문제도 있었어요. 장바구니를 비우는 순간, 화면이 넘어가기 전에 **빈 장바구니 화면이 먼저 그려졌기** 때문이에요. 주문이 끝났다는 상태 `isOrdered`를 따로 두어 고쳤어요.
+
+<CodeFold title="인증서 읽는 곳 바꾸기" file="lib/db.ts">
+
+```ts
+// 배포에서는 환경변수, 내 컴퓨터에서는 파일
+const ca =
+  process.env.DATABASE_CA ??
+  readFileSync(process.env.DATABASE_CA_PATH!, "utf-8");
+```
+
+</CodeFold>
+
+<CodeFold title="결제 직후 화면 고치기" file="components/OrderForm.tsx">
+
+```tsx
+const [isOrdered, setIsOrdered] = useState(false);
+
+async function submitOrder(prev: number | string, formData: FormData) {
+  const result = await placeOrder(prev, formData);
+
+  // 숫자(주문번호)가 오면 성공
+  if (typeof result === "number") {
+    clearCart();
+    setIsOrdered(true);
+    // 뒤로 가기를 눌러도 끝난 주문서로 돌아오지 않는다
+    router.replace(`/orders/${result}?completed=true`);
+  }
+  return result;
+}
+
+// 빈 장바구니인지 보기 전에 먼저 확인한다
+if (isOrdered) {
+  return <p>주문 상세로 이동 중...</p>;
+}
+```
+
+</CodeFold>
+
+## 14. 돌아보기
 
 다 만들고 나서 보이는 것도 있었어요. 다음에 고친다면 이 순서로 하고 싶어요.
 
@@ -223,4 +1036,4 @@ if (typeof result === "number") {
 | 장바구니가 그 브라우저에만 남는다 | 로그인한 회원은 DB에 저장해 다른 기기에서도 이어지게 한다 |
 | 손님이 메뉴를 직접 찾는다 | 좋아할 만한 메뉴를 사이트가 먼저 추천한다 |
 
-알고잇에서 가장 크게 남은 것은 **"무엇을 저장하고, 무엇을 계산할까"** 라는 질문이에요. 배지는 계산하고, 주문한 순간의 가격은 저장했어요. 둘 다 "나중에 값이 바뀌면 어떻게 되어야 할까"를 따져서 내린 답이었어요.
+순서를 따라가 보면 먼저 만든 것이 뒤에서 계속 쓰였어요. 3단계의 `getBadges`는 필터와 상세 화면에서, 7단계의 `calcCartTotal`은 주문서와 마이페이지에서 다시 쓰였어요. **계산을 화면에서 떼어 함수로 만들어 둔 것**이 뒤로 갈수록 도움이 됐어요.
