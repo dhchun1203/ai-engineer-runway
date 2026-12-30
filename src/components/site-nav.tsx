@@ -45,6 +45,8 @@ const NAV_ITEMS: readonly NavItem[] = [
   { label: "수업 복습", href: "/class", icon: "class" },
   { label: "파이썬 손풀기", href: "/practice", icon: "practice" },
   { label: "커리큘럼", href: "/curriculum", icon: "curriculum" },
+  // 직접 만든 프로젝트 기록(/projects, 2026-12-30).
+  { label: "프로젝트", href: "/projects", icon: "projects" },
   // 취업 목표 트랙 "채널톡 AI Engineer 로드맵"(/roadmap) — 정규 커리큘럼과 별개의
   // 별도 커리큘럼. 단독 링크로 두어 한 번에 닿게 한다.
   { label: "채널톡 로드맵", href: "/roadmap", icon: "roadmap" },

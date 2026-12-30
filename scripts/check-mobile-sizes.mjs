@@ -43,6 +43,8 @@ const DEFAULT_PATHS = [
   "/concepts/tokens",
   "/http",
   "/http/cache-https-cors",
+  "/projects",
+  "/projects/algoit",
   "/articles",
   "/articles/anthropic-messages-api-rust-migration",
   "/roadmap",

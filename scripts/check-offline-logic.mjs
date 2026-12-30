@@ -47,6 +47,8 @@ const PATH_TABLE = [
   ['/concepts/terms/runner', 'content'],
   ['/http', 'content'],
   ['/http/url-round-trip', 'content'],
+  ['/projects', 'content'],
+  ['/projects/algoit', 'content'],
   ['/roadmap/some-lesson', 'content'],
   ['/roadmap', 'personal'],
   ['/articles', 'content'],

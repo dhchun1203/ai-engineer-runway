@@ -26,6 +26,8 @@ const ICONS = {
   http: { body: "M2 3h3v18H2zM19 3h3v18h-3z", ink: "M7 8h10M14 5l3 3-3 3M17 16H7M10 13l-3 3 3 3" },
   practice: { body: "M2 6h20v12H2z", ink: "M6 10h1M10 10h1M14 10h1M18 10h1M7 14h10" },
   articles: { body: "M3 4h15v16H3z", ink: "M18 8h3v12h-3M6 8h9M6 12h9M6 16h6" },
+  // 겹쳐 놓은 화면 두 장: 직접 만든 서비스.
+  projects: { body: "M2 4h15v12H2z", ink: "M2 8h15M20 9h2v12H8v-2M5 6h.5" },
   print: { body: "M3 9h18v9H3z", ink: "M7 9V3h10v6M7 14h10v7H7z" },
   offline: { body: "M5 3h14v18H5z", ink: "M12 7v7M8.5 10.5L12 14l3.5-3.5M9 18h6" },
   about: { body: "M3 3h18v18H3z", ink: "M12 11v6M12 7v.5" },

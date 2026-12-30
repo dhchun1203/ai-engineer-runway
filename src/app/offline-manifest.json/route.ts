@@ -11,6 +11,7 @@ import { getOrderedBasecampLessons } from "@/content/basecamp-lesson-helpers";
 import { getOrderedClassLessons } from "@/content/class-lesson-helpers";
 import { getOrderedConcepts } from "@/content/concept-helpers";
 import { getOrderedHttpLessons } from "@/content/http-lesson-helpers";
+import { getOrderedProjects } from "@/content/project-helpers";
 import { getSortedTerms } from "@/content/term-helpers";
 import { getOrderedRoadmapLessons } from "@/content/roadmap-lesson-helpers";
 import { getSortedArticles } from "@/content/article-helpers";
@@ -82,6 +83,13 @@ export async function GET() {
         items: [
           item("/http", "HTTP 뜯어보기 목차"),
           ...getOrderedHttpLessons().map((lesson) => item(`/http/${seg(lesson.slug)}`, lesson.title.replaceAll("`", ""))),
+        ],
+      },
+      {
+        label: "프로젝트",
+        items: [
+          item("/projects", "프로젝트 목록"),
+          ...getOrderedProjects().map((project) => item(`/projects/${seg(project.slug)}`, project.title)),
         ],
       },
       ...roadmapGroup,

@@ -584,6 +584,30 @@ export default defineConfig({
           readingMinutes: estimateBookMinutes(meta.content ?? ""),
         })),
     },
+    // 직접 만든 프로젝트 기록(/projects, 2026-12-30). 따라 만드는 guides와 달리 고민과 해결 과정을 남긴다.
+    // 진도, 일정, 복습 어디에도 집계되지 않는다.
+    projects: {
+      name: "Project",
+      pattern: "src/content/projects/*.mdx",
+      schema: s
+        .object({
+          title: s.string(),
+          summary: s.string(),
+          start: s.string().regex(ISO_DAY),
+          end: s.string().regex(ISO_DAY),
+          team: s.string(),
+          role: s.string(), // 내가 맡은 일
+          stack: s.array(s.string()),
+          cover: s.string(), // project-images.ts의 사진 이름
+          slug: s.slug("projects"),
+          code: s.mdx(),
+        })
+        .transform((data, { meta }) => ({
+          ...data,
+          permalink: `/projects/${data.slug}`,
+          readingMinutes: estimateBookMinutes(meta.content ?? ""),
+        })),
+    },
     // /about (Making-of) 소개 페이지 소스 — docs/making-of.md 단일 파일만 대상으로 한다.
     // 글로브를 넓혀 GSD 계획 산출물 디렉터리를 빨아들이지 않는다 (PLAT-03 threat T-01-14).
     pages: {
