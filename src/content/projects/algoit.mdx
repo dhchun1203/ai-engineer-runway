@@ -4,7 +4,7 @@ summary: "프랜차이즈 메뉴에 옵션을 더하면 가격과 영양, 배지
 start: "2026-12-17"
 end: "2026-12-29"
 team: "3명 (팀장으로 참여)"
-role: "프로젝트 세팅, 옵션과 메뉴 상세, 장바구니, 마이페이지, 전체 디자인, 배포 설정"
+role: "프로젝트 세팅, 옵션과 메뉴 상세, 장바구니, 마이페이지, 배포 설정"
 stack: ["Next.js 16", "React 19", "TypeScript", "Tailwind CSS 4", "Supabase Postgres", "Recharts", "Vercel"]
 cover: "algoit/home"
 slug: "algoit"
@@ -29,10 +29,9 @@ slug: "algoit"
 | 7 | 12/24 | 장바구니 | 나 |
 | 8 | 12/23~25 | 주문과 모의 결제 | 팀원 B, 나 |
 | 9 | 12/24~25 | 관리자 화면 | 팀원 A |
-| 10 | 12/27 | 마이페이지 | 나 |
+| 10 | 12/27~28 | 마이페이지 | 나 |
 | 11 | 12/27 | 매출 화면 | 팀원 B, 나 |
-| 12 | 12/28 | 전체 디자인 | 나 |
-| 13 | 12/28~29 | 배포 설정과 마무리 | 나, 팀원 B |
+| 12 | 12/28~29 | 배포 설정과 마무리 | 나, 팀원 B |
 
 코드는 단계마다 접어 두었어요. 제목을 누르면 펼쳐져요. 저장소 코드에서 핵심만 옮겼고, 긴 줄은 나누고 주석은 짧게 다듬었어요.
 
@@ -337,6 +336,12 @@ function toggleOption(name: string) {
 ```
 
 </CodeFold>
+
+<ProjectShots
+  shots={[
+    { name: "algoit/detail", alt: "아이스 카페라떼에 바닐라 시럽을 고른 상세 화면. 3,400원, 196kcal이고 배지가 없다", caption: "메뉴 상세. 시럽을 골라 저당 배지가 없는 상태예요." },
+  ]}
+/>
 
 아래에서 직접 눌러 볼 수 있어요. 아이스 카페라떼에 바닐라 시럽을 더하면 당류가 10g에서 20g이 되면서 저당 배지가 사라져요.
 
@@ -761,13 +766,20 @@ redirect("/admin");
 
 ## 10. 마이페이지
 
-<StepMeta date="12월 27일" who="나" />
+<StepMeta date="12월 27일 ~ 28일" who="나" />
 
 주문이 DB에 쌓이기 시작했으니, 내 주문을 모아 보는 화면을 만들었어요.
 
 1. 화면에 필요한 모양대로 `MyOrder`, `MyOrderLine` 타입을 정했어요.
 2. 내 주문을 읽는 `getMyOrders`를 만들었어요.
 3. 마이페이지 화면을 만들고 헤더에 링크를 달았어요.
+4. 1일 기준과 견주는 영양 막대, 탄단지 비율 도넛을 넣었어요.
+
+<ProjectShots
+  shots={[
+    { name: "algoit/mypage", alt: "마이페이지. 오늘 주문한 영양이 1일 기준의 몇 퍼센트인지 막대로 보인다", caption: "마이페이지. 오늘 주문한 양을 1일 기준과 견줘요." },
+  ]}
+/>
 
 주문마다 DB를 한 번씩 더 읽으면 주문이 늘수록 느려져요. 그래서 주문을 먼저 읽고, 그 안의 메뉴는 **주문 번호를 모아 한 번에** 읽었어요.
 
@@ -813,6 +825,57 @@ export async function getMyOrders(userId: number): Promise<MyOrder[]> {
     ),
   }));
 }
+```
+
+</CodeFold>
+
+오늘 주문한 양을 구할 때는 새 계산을 만들지 않았어요. DB에서 읽은 주문을 장바구니 한 줄과 같은 모양으로 맞춰서, **7단계의 합계 함수를 그대로** 다시 썼어요.
+
+<CodeFold title="오늘 주문한 양" file="lib/order.ts">
+
+```ts
+export async function getTodayTotal(userId: number): Promise<Total> {
+  // 장바구니 한 줄(CartItem)과 같은 모양으로 읽는다
+  const result = await pool.query<CartItem>(
+    `SELECT oi.order_item_id::text AS key,
+       oi.order_menu_id AS "menuId",
+       oi.order_qty AS quantity,
+       ARRAY(
+         SELECT op.order_option_name
+         FROM order_item_options AS op
+         WHERE op.order_item_id = oi.order_item_id
+         ORDER BY op.order_item_option_id
+       ) AS "optionNames"
+     FROM order_items AS oi
+     JOIN orders AS o ON o.order_id = oi.order_id
+     WHERE o.user_id = $1
+       AND (o.create_at AT TIME ZONE 'Asia/Seoul')::date
+         = (now() AT TIME ZONE 'Asia/Seoul')::date`,
+    [userId],
+  );
+  // 모양이 같으니 장바구니 합계 함수를 그대로 쓴다
+  return calcCartTotal(result.rows, await getMenus());
+}
+```
+
+</CodeFold>
+
+<CodeFold title="라이브러리 없이 그린 도넛" file="components/MacroDonut.tsx">
+
+```tsx
+const ratio = macroRatio(amount);
+
+const carbsEnd = ratio.carbs;
+const proteinEnd = ratio.carbs + ratio.protein;
+
+// "색 시작% 끝%" 세 조각을 만든다
+const carbsPart = `${COLORS.carbs} 0% ${carbsEnd}%`;
+const proteinPart = `${COLORS.protein} ${carbsEnd}% ${proteinEnd}%`;
+const fatPart = `${COLORS.fat} ${proteinEnd}% 100%`;
+
+// 원을 각도로 나눠 칠하고, 가운데에 흰 원을 올리면 도넛이 된다
+const gradient =
+  `conic-gradient(${carbsPart}, ${proteinPart}, ${fatPart})`;
 ```
 
 </CodeFold>
@@ -882,100 +945,7 @@ export default async function SalesCharts() {
 
 </CodeFold>
 
-## 12. 전체 디자인
-
-<StepMeta date="12월 28일" who="나" />
-
-여기까지는 꾸밈을 최소로 두고 기능부터 만들었어요. 기능이 다 돌아가는 것을 본 뒤에 모든 화면에 디자인을 한 번에 입혔어요.
-
-1. 색과 글꼴에 이름을 붙이고, 반복되는 버튼과 상자를 클래스로 묶었어요.
-2. 로고와 첫 화면 그림을 만들었어요.
-3. 마이페이지에 1일 기준과 견주는 영양 막대, 탄단지 비율 도넛을 넣었어요.
-
-<ProjectShots
-  shots={[
-    { name: "algoit/detail", alt: "아이스 카페라떼에 바닐라 시럽을 고른 상세 화면. 3,400원, 196kcal이고 배지가 없다", caption: "디자인을 입힌 메뉴 상세. 시럽을 골라 저당 배지가 없는 상태예요." },
-    { name: "algoit/mypage", alt: "마이페이지. 오늘 주문한 영양이 1일 기준의 몇 퍼센트인지 막대로 보인다", caption: "마이페이지. 오늘 주문한 양을 1일 기준과 견줘요." },
-  ]}
-/>
-
-오늘 주문한 양을 구할 때는 새 계산을 만들지 않았어요. DB에서 읽은 주문을 장바구니 한 줄과 같은 모양으로 맞춰서, **7단계의 합계 함수를 그대로** 다시 썼어요.
-
-<CodeFold title="색과 버튼에 이름 붙이기" file="app/globals.css">
-
-```css
-@theme {
-  /* 로고의 진한 초록 */
-  --color-brand: #1f7a4d;
-  /* 본문 글자 */
-  --color-deep: #14532f;
-  /* 탄수화물, 배지 */
-  --color-lime: #c6e94b;
-  /* 지방 */
-  --color-leaf: #6db65b;
-  /* 옅은 배경 */
-  --color-mist: #eef6e6;
-}
-
-@layer components {
-  .box {
-    @apply rounded-2xl border border-line bg-white p-5;
-  }
-}
-```
-
-</CodeFold>
-
-<CodeFold title="오늘 주문한 양" file="lib/order.ts">
-
-```ts
-export async function getTodayTotal(userId: number): Promise<Total> {
-  // 장바구니 한 줄(CartItem)과 같은 모양으로 읽는다
-  const result = await pool.query<CartItem>(
-    `SELECT oi.order_item_id::text AS key,
-       oi.order_menu_id AS "menuId",
-       oi.order_qty AS quantity,
-       ARRAY(
-         SELECT op.order_option_name
-         FROM order_item_options AS op
-         WHERE op.order_item_id = oi.order_item_id
-         ORDER BY op.order_item_option_id
-       ) AS "optionNames"
-     FROM order_items AS oi
-     JOIN orders AS o ON o.order_id = oi.order_id
-     WHERE o.user_id = $1
-       AND (o.create_at AT TIME ZONE 'Asia/Seoul')::date
-         = (now() AT TIME ZONE 'Asia/Seoul')::date`,
-    [userId],
-  );
-  // 모양이 같으니 장바구니 합계 함수를 그대로 쓴다
-  return calcCartTotal(result.rows, await getMenus());
-}
-```
-
-</CodeFold>
-
-<CodeFold title="라이브러리 없이 그린 도넛" file="components/MacroDonut.tsx">
-
-```tsx
-const ratio = macroRatio(amount);
-
-const carbsEnd = ratio.carbs;
-const proteinEnd = ratio.carbs + ratio.protein;
-
-// "색 시작% 끝%" 세 조각을 만든다
-const carbsPart = `${COLORS.carbs} 0% ${carbsEnd}%`;
-const proteinPart = `${COLORS.protein} ${carbsEnd}% ${proteinEnd}%`;
-const fatPart = `${COLORS.fat} ${proteinEnd}% 100%`;
-
-// 원을 각도로 나눠 칠하고, 가운데에 흰 원을 올리면 도넛이 된다
-const gradient =
-  `conic-gradient(${carbsPart}, ${proteinPart}, ${fatPart})`;
-```
-
-</CodeFold>
-
-## 13. 배포 설정과 마무리
+## 12. 배포 설정과 마무리
 
 <StepMeta date="12월 28일 ~ 29일" who="나, 팀원 B" />
 
@@ -1025,7 +995,7 @@ if (isOrdered) {
 
 </CodeFold>
 
-## 14. 돌아보기
+## 13. 돌아보기
 
 다 만들고 나서 보이는 것도 있었어요. 다음에 고친다면 이 순서로 하고 싶어요.
 
