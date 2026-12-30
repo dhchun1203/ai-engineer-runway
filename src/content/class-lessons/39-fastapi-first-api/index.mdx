@@ -1,0 +1,527 @@
+---
+title: "주소 하나에 함수 하나: FastAPI로 처음 만드는 API 서버"
+session: 39
+date: "2026-12-30"
+summary: "API, HTTP Method, REST API, 프론트엔드와 백엔드와 DB의 관계를 먼저 잡고, 파이썬 백엔드 프레임워크 FastAPI로 첫 서버를 띄워요. 경로 매개변수와 쿼리 매개변수를 받고, 상품 주소를 라우터 파일로 떼어 내고, 저절로 생기는 /docs까지 뜯어봐요."
+slug: "39-fastapi-first-api"
+module: "2-5"
+topic: "FastAPI"
+preStudy: ["2-5-express-rest-api"]
+format: "walkthrough"
+---
+
+오늘부터 **백엔드**(Backend)예요. 파이썬으로 API 서버를 하나 띄우고, 브라우저 주소창에 `/items/123?q=abc`를 넣으면 JSON이 돌아오게 만들어요.
+
+이 레슨은 이 순서로 따라가요. 먼저 API, HTTP Method, REST API 같은 말뜻을 잡고 프로젝트를 만들어요(1절). 요청 하나가 함수에 닿기까지를 장면으로 보고(2절), 파일을 줄마다 뜯어봐요(3절). 그다음 코드를 바꿔 돌려 봐야 아는 함정(4절)과 혼자 치기(5절)예요.
+
+값은 모두 맥에서 Python 3.15.2, FastAPI 0.170.4, Uvicorn 0.58.0으로 직접 띄워 확인한 거예요. 끝에 복습 퀴즈 5문항이 있어요.
+
+## 1. 개념 다섯 가지를 잡고 프로젝트 만들기
+
+### API란: 프로그램끼리 쓰는 주문 창구
+
+**API**(Application Programming Interface)는 한 프로그램이 다른 프로그램에게 일을 부탁하는 **정해진 방법**이에요. 식당에 비유하면 주문 창구예요. 손님은 주방에 들어가지 않고, 메뉴판에 적힌 대로 주문하고 음식을 받아요.
+
+주방이 어떻게 요리하는지는 몰라도 돼요. "이렇게 부탁하면 이렇게 돌려준다"는 약속만 알면 돼요. 오늘 만드는 창구의 약속은 이런 모양이에요.
+
+<Figure label="API는 부탁하는 방법과 돌려받는 모양의 약속">
+  <Boxes
+    row={[
+      { title: "손님(클라이언트)", tone: "rust", lines: ["브라우저, 앱, 다른 서버", "영어로 Client"] },
+      { arrow: "요청 GET /ping" },
+      { title: "창구(API)", tone: "amber", lines: ["정해진 주소와 방법", "`/ping`으로 물으면 상태를 답해요"] },
+      { arrow: "맡은 함수에 전달" },
+      { title: "주방(서버)", tone: "blue", lines: ["실제로 일하는 코드", "영어로 Server"] },
+    ]}
+    below={[{ title: "돌아오는 답(응답)", tone: "ok", lines: ["`{\"status\":\"pong\"}`", "주방이 만든 답을 창구가 손님에게 건네요"] }]}
+  />
+</Figure>
+
+부탁은 **요청**(Request), 돌아오는 답은 **응답**(Response)이라고 해요. 웹 API의 응답은 대부분 **JSON** 글자예요. `/ping`의 응답은 `{"status":"pong"}`이에요.
+
+### HTTP Method: 무엇을 해 달라는 동사
+
+같은 주소라도 "보여 줘"와 "지워 줘"는 다른 부탁이에요. 그 동사를 **HTTP 메서드**(HTTP Method)라고 하고, 요청의 맨 앞에 붙어요. 38회차에서 배운 CRUD와 짝을 지으면 쉬워요.
+
+| 메서드 | 뜻 | CRUD | 상품으로 말하면 |
+| --- | --- | --- | --- |
+| `GET` | 읽기 | Read | 123번 상품을 보여 줘 |
+| `POST` | 새로 만들기 | Create | 새 상품을 등록해 줘 |
+| `PUT` | 통째로 바꾸기 | Update | 123번 상품을 이 내용으로 갈아 줘 |
+| `PATCH` | 일부만 고치기 | Update | 123번 상품의 가격만 고쳐 줘 |
+| `DELETE` | 지우기 | Delete | 123번 상품을 지워 줘 |
+
+주소창에 주소를 치고 엔터를 누르는 것은 언제나 `GET`이에요. 오늘 만드는 주소 세 개도 모두 `GET`이에요. 메서드를 더 깊이 보려면 [HTTP 뜯어보기의 요청과 응답 편](/http/request-response)이 있어요.
+
+### REST API란: 주소는 명사, 할 일은 메서드
+
+**REST API**는 주소와 메서드를 일정한 규칙으로 짓는 API 스타일이에요. 규칙의 핵심은 하나예요. **주소에는 대상(명사)만 쓰고, 할 일(동사)은 메서드에 맡겨요.** 이 대상을 **자원**(Resource)이라고 해요.
+
+| 하고 싶은 일 | 규칙 없이 지은 주소 | REST 방식 |
+| --- | --- | --- |
+| 상품 목록 보기 | `GET /getItems` | `GET /items` |
+| 123번 상품 보기 | `GET /showItem?no=123` | `GET /items/123` |
+| 상품 등록 | `POST /createItem` | `POST /items` |
+| 123번 상품 삭제 | `POST /deleteItem` | `DELETE /items/123` |
+
+왼쪽은 주소를 하나하나 외워야 해요. 오른쪽은 `/items` 하나만 알면 회원은 `/users`, 주문은 `/orders`일 거라고 짐작할 수 있어요.
+
+REST는 문법이 아니라 **약속**이에요. 지키지 않아도 서버는 돌아가지만, 함께 일하는 사람이 덜 헤매요. 오늘의 `/items/{item_id}`가 이 방식이에요.
+
+### FrontEnd, BackEnd, DB: 화면, 처리, 보관
+
+웹 서비스는 보통 세 곳이 나눠 일해요. **프론트엔드**(Frontend)는 화면, **백엔드**(Backend)는 규칙과 처리, **DB**(Database)는 보관을 맡아요.
+
+<Figure label="버튼 한 번이 지나가는 길">
+  <Layers
+    layers={[
+      [{ title: "FrontEnd", tone: "rust", lines: ["브라우저에 보이는 화면", "React, Next.js로 만들던 부분"] }],
+      [{ via: "요청 `GET /items/123`, 돌아올 때는 JSON", title: "BackEnd", tone: "blue", lines: ["요청을 확인하고 필요한 일을 해요", "오늘 FastAPI로 만드는 부분"] }],
+      [{ via: "`SELECT`, 돌아올 때는 행(row)", title: "DB", tone: "amber", lines: ["데이터를 오래 보관해요", "PostgreSQL, Supabase"] }],
+    ]}
+  />
+</Figure>
+
+화면이 DB에 바로 붙지 않는 이유가 있어요. 브라우저로 간 코드는 누구나 열어 볼 수 있어서, DB 비밀번호를 넣으면 그대로 새어 나가요. "내 주문만 볼 수 있다" 같은 규칙도 사용자가 바꿀 수 없는 서버에서 확인해야 해요.
+
+38회차까지 만든 블로그는 Next.js 하나가 화면과 서버를 함께 맡았어요. 이제 서버 쪽을 파이썬으로 따로 세우는 거예요. **오늘 코드에는 아직 DB가 없어서** 함수가 값을 바로 돌려줘요.
+
+### 백엔드 프레임워크: 우리는 파이썬 FastAPI
+
+서버를 맨바닥부터 만들려면 요청 글자를 읽고, 주소를 나누고, 값을 검사하고, JSON으로 바꾸는 코드를 다 써야 해요. 이 반복되는 일을 미리 해 둔 뼈대가 **백엔드 프레임워크**(Backend Framework)예요. 우리는 "이 주소면 이 일"만 채워요.
+
+| 언어 | 대표 프레임워크 |
+| --- | --- |
+| 파이썬 | **FastAPI**, Django, Flask |
+| 자바스크립트 | Express, NestJS |
+| 자바 | Spring Boot |
+
+이 과정에서는 **FastAPI**를 써요. 파이썬이라 앞에서 배운 데이터 분석, 머신러닝 코드를 그대로 이어 붙일 수 있어요. 파이썬 **타입 힌트**(Type Hint)만 적으면 값 검사와 설명서(`/docs`)까지 만들어 주는 것도 장점이에요.
+
+카페 주문 데이터로 FastAPI와 DB를 이어 본 [미니 프로젝트 2부](/class/cafe-api-project)도 같은 도구예요. 여기서는 처음부터 하나씩 다시 쌓아요.
+
+### 프로젝트 만들기
+
+uv가 필요해요. `uv --version`이 `uv 0.13.9`처럼 나오면 돼요(5회차에서 설치했어요).
+
+```bash
+cd ~/dev
+uv init --no-package fastapi-project
+cd fastapi-project
+uv add "fastapi[standard]"
+mkdir routers
+touch routers/__init__.py routers/items.py
+code .
+```
+
+- `--no-package`: 맨 위에 `main.py`가 있는 단순한 구조로 만들어요. 이 맥의 uv 0.13.9에서 빼고 실행하니 `main.py` 대신 `src` 폴더가 생겼어요.
+- `"fastapi[standard]"`: FastAPI에 서버 프로그램 Uvicorn과 `fastapi` 명령까지 묶어 설치해요. zsh는 대괄호를 특별하게 읽어서 **따옴표가 꼭 필요해요.**
+
+설치가 끝나면 이런 모양이에요. 손으로 고치는 파일은 두 개뿐이에요.
+
+```text
+fastapi-project/
+  main.py            고침: 앱을 만들고 라우터를 등록
+  routers/
+    __init__.py      새: 비어 있음, 이 폴더가 패키지라는 표시
+    items.py         새: 상품 주소 모음
+  pyproject.toml     프로젝트 이름, 파이썬 버전, 설치한 패키지
+  uv.lock            설치한 버전을 정확히 적은 목록
+  .python-version    3.15
+  .venv/             이 프로젝트만의 파이썬(git에 안 올림)
+```
+
+### 켜기
+
+`main.py`와 `routers/items.py`에 3절의 코드를 넣은 뒤 개발 서버를 켜요.
+
+```bash
+uv run fastapi dev
+```
+
+```text
+    Using import string: main:app
+    Server started at http://127.0.0.1:8000
+    Documentation at http://127.0.0.1:8000/docs
+
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     Application startup complete.
+```
+
+출력에서 중요한 줄만 옮겼어요(그림 글자는 뺐어요). `main:app`은 "`main.py` 안의 `app`"이라는 뜻이에요. 끌 때는 그 터미널에서 `Ctrl + C`를 눌러요.
+
+| 주소 | 나와야 하는 것 |
+| --- | --- |
+| `http://127.0.0.1:8000/` | `{"message":"Hello World!"}` |
+| `http://127.0.0.1:8000/ping` | `{"status":"pong"}` |
+| `http://127.0.0.1:8000/items/123` | `{"item_id":123,"q":null}` |
+| `http://127.0.0.1:8000/docs` | "상품 API" 설명서 화면 |
+
+`127.0.0.1`과 `localhost`는 둘 다 "이 컴퓨터 자신"이고, `8000`은 그 안에서 이 서버가 쓰는 **포트(Port)** 번호예요.
+
+### 빈 프로젝트에서 오늘 코드까지
+
+파일을 고칠 때마다 어떤 주소가 열리는지 봐요. 다음을 눌러 한 단계씩 넘겨요.
+
+<BuildSteps
+  start={{
+    tree: ["main.py", "pyproject.toml", ".python-version", "README.md"],
+    urls: ["없음  아직 서버가 아니에요"],
+    caption: "`uv init` 직후예요. `main.py`는 `Hello from fastapi-project!`를 찍고 끝나는 프로그램이라 아직 서버가 아니에요.",
+  }}
+  steps={[
+    {
+      file: ["pyproject.toml", "uv.lock"],
+      tree: ["main.py", "pyproject.toml", "uv.lock", ".python-version", "README.md"],
+      urls: ["없음  아직 서버가 아니에요"],
+      caption: "`uv add \"fastapi[standard]\"`로 FastAPI와 Uvicorn을 설치해요. 도구만 생겼고 열리는 주소는 아직 없어요.",
+    },
+    {
+      file: "main.py",
+      tree: ["main.py", "pyproject.toml", "uv.lock", ".python-version", "README.md"],
+      urls: ["/  Hello World!", "/ping  pong", "/items/123  item_id 123", "/docs  저절로 생긴 설명서"],
+      caption: "`app`을 만들고 주소 세 개를 `main.py` 한 파일에 적어요. `/docs`는 만들지 않았는데도 열려요.",
+    },
+    {
+      file: ["routers/__init__.py", "routers/items.py", "main.py"],
+      tree: ["main.py", "routers/__init__.py", "routers/items.py", "pyproject.toml", "uv.lock", ".python-version", "README.md"],
+      urls: ["/  Hello World!", "/ping  pong", "/items/123  item_id 123", "/docs  저절로 생긴 설명서"],
+      caption: "상품 주소를 `routers/items.py`로 옮기고 `include_router`로 다시 이어요. 열리는 주소는 똑같고 파일만 나뉘어요.",
+    },
+    {
+      file: ["routers/items.py", "main.py"],
+      tree: ["main.py", "routers/__init__.py", "routers/items.py", "pyproject.toml", "uv.lock", ".python-version", "README.md"],
+      urls: ["/  Hello World!", "/ping  pong", "/items/123  q는 null", "/items/123?q=abc  q는 abc", "/docs  상품 묶음이 생김"],
+      caption: "쿼리 매개변수 `q`를 받고, `tags`와 `title`로 설명서의 묶음 이름과 제목을 붙여요. 오늘 수업의 마지막 모습이에요.",
+    },
+  ]}
+/>
+
+> **실습 파일:** <a href="/downloads/class-39-fastapi-first-api.zip" download>class-39-fastapi-first-api.zip 내려받기</a>. 수업 코드 `fastapi-project/`와 혼자 치기 정답 `fastapi-project-answers/`가 들어 있어요. `.venv`는 빠져 있고 `uv sync`가 만들어 줘요.
+
+<details>
+<summary>실습 파일로 바로 시작하는 명령</summary>
+
+```bash
+unzip -o ~/Downloads/class-39-fastapi-first-api.zip -d ~/dev
+cd ~/dev/fastapi-project
+uv sync
+uv run fastapi dev
+```
+
+</details>
+
+<details>
+<summary>막히면</summary>
+
+- `zsh: no matches found: fastapi[standard]`: 따옴표를 빠뜨렸어요. `uv add "fastapi[standard]"`로 써요.
+- `ERROR:    [Errno 48] Address already in use`: 8000번을 다른 서버가 쓰고 있어요. 그 서버를 끄거나 `uv run fastapi dev --port 8001`로 켜요.
+- `Could not find a default file to run, please provide an explicit path`: `main.py`가 없는 폴더에서 실행했어요. `cd ~/dev/fastapi-project` 뒤에 다시 켜요.
+- `zsh: command not found: fastapi`: 앞에 `uv run`을 붙여요. `fastapi` 명령은 이 프로젝트의 `.venv` 안에만 있어요.
+- 브라우저가 계속 돌기만 함: 터미널에 `SyntaxError`가 있는지 봐요. 오타를 고쳐 저장하면 서버가 저절로 다시 켜져요.
+
+</details>
+
+## 2. 전체 구조를 다섯 장면으로
+
+서버를 켜는 순간부터 요청이 함수에 닿고, 잘못된 요청이 걸러지고, 설명서가 생기기까지를 다섯 장면으로 나눴어요. 재생을 누르면 이어서 보여 주고, 천천히 보려면 다음을 눌러요.
+
+<FastapiRequestScenes />
+
+한 문장으로 줄이면 이래요. FastAPI는 **메서드와 주소가 맞는 함수**를 찾아, 주소에서 꺼낸 값을 타입에 맞게 바꿔 넣고, 함수가 돌려준 `dict`를 JSON으로 보내요.
+
+## 3. 파일을 하나씩 열어 봐요
+
+실습 zip에 든 그대로라 줄 번호가 편집기와 같아요. 앞에 표시가 붙은 줄을 누르면 그 줄이 하는 일이 바로 아래에 나와요.
+
+### main.py: 앱을 만들고 주소를 건다
+
+서버의 시작점이에요. `fastapi dev`가 이 파일에서 `app`을 찾아 켜요.
+
+<CodeWalk
+  file="main.py"
+  notes={[
+    { from: 2, to: 2, text: "설치한 `fastapi` 패키지에서 `FastAPI` 클래스를 꺼내요. 파이썬 회차에서 배운 `from 모듈 import 이름` 그대로예요." },
+    { from: 3, to: 3, text: "`routers` 폴더의 `items.py`에서 `router`를 가져와 `items_router`라는 이름으로 불러요. 라우터 파일이 늘면 모두 변수 이름이 `router`라서, `as`로 구분해 두면 겹치지 않아요." },
+    { from: 4, to: 4, text: "앱(Application) 객체를 하나 만들어요. 앞으로 모든 주소가 이 `app`에 걸려요. `title`은 `/docs` 화면 맨 위의 제목이에요.\n\n`fastapi dev`가 찾는 것도 이 이름이에요. 켤 때 나온 `main:app`의 `app`이 바로 이 줄이에요." },
+    { from: 6, to: 8, text: "수업 메모예요. 다섯 메서드는 1절에서 본 그 동사들이고, `/`는 주소 맨 앞자리인 루트(root) 경로예요." },
+    { from: 9, to: 11, text: "`@`로 시작하는 줄이 **데코레이터**(Decorator)예요. \"`GET /` 요청이 오면 바로 아래 함수를 불러 줘\"라고 `app`에 등록해요. 이렇게 메서드와 경로에 묶인 함수를 **경로 동작 함수**(Path Operation Function)라고 해요.\n\n함수가 돌려준 파이썬 `dict`를 FastAPI가 JSON으로 바꿔 보내요. 받은 응답은 `{\"message\":\"Hello World!\"}`이고 `content-type`은 `application/json`이었어요." },
+    { from: 14, to: 16, text: "서버가 살아 있는지 확인하는 주소예요. 이런 주소를 **헬스 체크**(Health Check)라고 해요. 서버가 켜져 있으면 `200`과 `{\"status\":\"pong\"}`이 와요.\n\n함수 이름 `check_server`는 주소와 상관없어요. 주소는 데코레이터가 정하고, 함수 이름은 `/docs`에 `Check Server`라는 설명으로 쓰여요." },
+    { from: 18, to: 19, text: "다른 파일에 만든 상품 주소들을 앱에 붙여요. 이 줄이 있어야 `/items/123`이 열려요. 주석으로 막아 보니 404였어요(4절)." },
+  ]}
+>
+
+```python
+# fastapi 패키지에서 FastAPI 클래스를 가져온다.
+from fastapi import FastAPI
+from routers.items import router as items_router
+app = FastAPI(title="상품 API")
+
+# GET, POST, PUT, PATCH, DELETE
+# @ : 데코레이터 문법 - 아래 메서드를 추가하겠다는 의미
+# URL 경로 / -> 서버의 root 경로
+@app.get('/')
+def root():
+  return {"message": "Hello World!"}
+
+# http://localhost:8000/ping
+@app.get('/ping')
+def check_server():
+  return {"status" : "pong"}
+
+# 상품에 관련된 라우터를 FastAPI에 등록
+app.include_router(items_router)
+```
+
+</CodeWalk>
+
+> **따라 하기:** 서버를 켜 둔 채 `"pong"`을 다른 글자로 바꿔 저장하고 `/ping`을 새로고침해요. 서버를 다시 켜지 않아도 바뀐 글자가 보이면 맞아요.
+
+### routers/items.py: 상품 주소만 모은다
+
+주소가 늘면 `main.py` 하나로는 길어져요. 그래서 상품 주소를 파일로 떼어 냈어요. 이렇게 관련된 주소를 묶는 것을 **라우터**(Router)라고 해요.
+
+<CodeWalk
+  file="routers/items.py"
+  notes={[
+    { from: 1, to: 1, text: "`APIRouter`는 주소를 모아 두는 작은 묶음이에요. `app`처럼 `.get`, `.post`를 쓸 수 있지만 혼자서는 서버가 되지 못하고 `app`에 등록되어야 해요." },
+    { from: 3, to: 3, text: "`prefix=\"/items\"`는 이 파일의 모든 주소 앞에 `/items`를 붙여요. 그래서 아래에서는 `/items`를 다시 쓰지 않아요.\n\n`tags=['상품']`은 `/docs`에서 주소를 `상품`이라는 제목으로 묶어 줘요. 주소나 응답은 바뀌지 않아요. 태그가 없는 `/`와 `/ping`은 `default` 묶음에 있어요." },
+    { from: 5, to: 11, text: "주소 예시를 적은 수업 메모예요. `?` 앞은 경로, 뒤는 쿼리예요. 쿼리 이름은 `q`, `search`, `keyword`처럼 정하기 나름이고 함수의 매개변수 이름과 같으면 돼요." },
+    { from: 12, to: 12, text: "실제 주소는 `prefix`와 합쳐진 `/items/{item_id}`예요. 중괄호 자리에는 어떤 값이든 올 수 있고, 그 값이 `item_id`라는 이름으로 함수에 들어와요. 이것이 **경로 매개변수**(Path Parameter)예요.\n\nNext.js의 `app/posts/[id]` 폴더와 같은 역할이에요." },
+    { from: 13, to: 13, text: "`item_id : int`의 `int` 덕분에 주소의 글자 `\"123\"`이 숫자 `123`으로 바뀌어 들어와요. 바꿀 수 없는 `/items/abc`는 함수를 부르지 않고 422로 돌려보내요.\n\n`q`는 주소의 `{ }` 안에 없는 이름이라 FastAPI가 **쿼리 매개변수**(Query Parameter)로 알아들어요. `str | None`은 글자이거나 없을 수 있다는 타입이고, `= None`은 안 보냈을 때의 값이에요." },
+    { from: 14, to: 14, text: "받은 값을 그대로 돌려줘요. `/items/123?q=abc`는 `{\"item_id\":123,\"q\":\"abc\"}`, `?q=abc`를 빼면 `{\"item_id\":123,\"q\":null}`이에요. 파이썬의 `None`은 JSON에서 `null`이 돼요.\n\n아직 DB가 없어서 어떤 번호를 넣어도 200이에요. 진짜 상품을 찾는 일은 DB를 이은 뒤에 해요." },
+  ]}
+>
+
+```python
+from fastapi import APIRouter
+
+router = APIRouter(prefix="/items", tags=['상품'])
+
+# ===================================
+# 경로 데코레이터 item_id
+# http://127.0.0.1:8000/items/123
+
+# 쿼리 매개변수 q: query, search, keyword, prod_id...
+# http://127.0.0.1:8000/items/123?q=abc
+# ===================================
+@router.get("/{item_id}")
+def read_item(item_id : int, q: str | None = None):
+  return {"item_id" : item_id, "q" : q}
+```
+
+</CodeWalk>
+
+경로 매개변수와 쿼리 매개변수는 이렇게 골라 써요.
+
+| 종류 | 주소 모양 | 언제 쓰나 | 빠지면 |
+| --- | --- | --- | --- |
+| 경로 매개변수(Path Parameter) | `/items/123` | 어느 하나를 콕 집을 때 | 다른 주소가 됨(`/items`는 404) |
+| 쿼리 매개변수(Query Parameter) | `?q=abc` | 검색, 필터처럼 덧붙이는 조건 | 기본값 사용(`null`) |
+
+<details>
+<summary>주소를 바꿔 가며 받은 응답 전체</summary>
+
+| 요청 | 상태 코드 | 응답 |
+| --- | --- | --- |
+| `GET /items/123` | 200 | `{"item_id":123,"q":null}` |
+| `GET /items/123?q=abc` | 200 | `{"item_id":123,"q":"abc"}` |
+| `GET /items/123?q=` | 200 | `{"item_id":123,"q":""}` |
+| `GET /items/123?Q=abc` | 200 | `{"item_id":123,"q":null}` |
+| `GET /items/123?q=abc&page=2` | 200 | `{"item_id":123,"q":"abc"}` |
+| `GET /items/-1` | 200 | `{"item_id":-1,"q":null}` |
+| `GET /items/3.5` | 422 | `int_parsing` 오류 |
+| `GET /items` | 404 | `{"detail":"Not Found"}` |
+
+쿼리 이름은 대소문자를 가려서 `Q`는 `q`가 아니에요. 함수에 없는 `page`는 오류 없이 무시돼요. `-1`은 정수라 통과하니, 없는 상품인지는 나중에 직접 확인해야 해요.
+
+</details>
+
+### /docs: 코드에서 저절로 나오는 설명서
+
+`http://127.0.0.1:8000/docs`를 열면 만든 주소가 모두 나와요. 이 화면이 **Swagger UI**예요. FastAPI가 코드의 주소, 매개변수, 타입을 모아 `/openapi.json`이라는 표준 설명서(**OpenAPI**)로 만들고, Swagger UI가 그걸 화면으로 그려요.
+
+`상품` 묶음의 `GET /items/{item_id}`를 펼쳐 **Try it out**을 누르고, `item_id`에 `123`을 넣고 **Execute**를 누르면 실제 요청이 가요. `POST`나 `DELETE`처럼 주소창으로는 보낼 수 없는 요청도 여기서 시험해요.
+
+## 4. 헷갈리는 점 5가지
+
+수업 코드를 조금씩 바꿔 맥에서 실제로 띄워 확인했어요. 오류 문구는 그때 나온 그대로예요.
+
+### 422, 404, 405는 서로 다른 말이다
+
+셋 다 "안 됨"이지만 막힌 곳이 달라요. 번호만 봐도 어디를 고칠지 알 수 있어요.
+
+| 요청 | 상태 코드 | 뜻 |
+| --- | --- | --- |
+| `GET /nope` | 404 Not Found | 그런 주소가 없다 |
+| `POST /ping` | 405 Method Not Allowed | 주소는 있는데 그 메서드는 안 받는다 |
+| `GET /items/abc` | 422 Unprocessable Content | 주소는 맞는데 값의 모양이 틀렸다 |
+
+422는 어디가 왜 틀렸는지도 알려 줘요. `loc`이 위치, `msg`가 이유, `input`이 받은 값이에요.
+
+```json
+{
+  "detail": [
+    {
+      "type": "int_parsing",
+      "loc": ["path", "item_id"],
+      "msg": "Input should be a valid integer, unable to parse string as an integer",
+      "input": "abc"
+    }
+  ]
+}
+```
+
+상태 코드 전체가 궁금하면 [상태 코드 편](/http/status-codes)을 봐요.
+
+### 타입 힌트를 빼면 검사도 사라진다
+
+파이썬에서 타입 힌트는 보통 메모일 뿐이에요. 하지만 FastAPI는 그 메모를 읽고 **실제로 값을 바꾸고 검사해요.** `item_id : int`에서 `int`를 빼 봤어요.
+
+| 요청 | `item_id : int` | `item_id` |
+| --- | --- | --- |
+| `/items/123` | `123` (숫자) | `"123"` (글자) |
+| `/items/abc` | 422 | 200, `"abc"` |
+
+빼도 오류가 나지 않는 게 함정이에요. 잘못된 값이 조용히 함수 안까지 들어와요.
+
+### 기본값을 빼면 q는 필수가 된다
+
+`q: str | None = None`에서 필수인지 아닌지를 정하는 건 `= None`이에요. `q: str`로 바꾸고 `/items/123`을 열었더니 422가 났어요.
+
+```json
+{"detail":[{"type":"missing","loc":["query","q"],"msg":"Field required","input":null}]}
+```
+
+`str | None`은 "글자이거나 없음"이라는 타입이고, `= None`은 "안 오면 이 값을 써"라는 기본값이에요. 둘은 다른 일을 해요.
+
+### 먼저 적은 주소가 먼저 잡는다
+
+`/items/best`를 `/{item_id}` **아래에** 더했더니 열리지 않았어요. FastAPI는 위에서부터 맞춰 보는데, `/{item_id}`가 `best`도 상품 번호로 받아 버려요.
+
+```python
+# 틀린 순서: /items/best가 422
+@router.get("/{item_id}")
+def read_item(item_id: int):
+    return {"item_id": item_id}
+
+
+@router.get("/best")
+def best_item():
+    return {"item_id": "best"}
+```
+
+`/best`를 위로 옮기니 `/items/best`는 200, `/items/123`도 그대로 200이었어요. **고정된 주소를 위에, 변하는 주소를 아래에** 둬요.
+
+### 라우터 파일만 만들면 주소는 열리지 않는다
+
+`main.py`에서 `app.include_router(items_router)`를 주석으로 막고 열어 봤어요. `/ping`은 200인데 `/items/123`은 404였어요. 파일을 만드는 것과 앱에 등록하는 것은 다른 일이에요.
+
+주소가 안 맞을 때는 두 가지를 더 봐요.
+
+- `prefix="/items/"`처럼 끝에 `/`를 붙이면 서버가 켜지지 않아요. 문구는 `AssertionError: A path prefix must not end with '/', as the routes will start with '/'`예요.
+- 주소의 `{id}`와 함수의 `item_id`처럼 **이름이 다르면** 경로 값으로 이어지지 않아요. `/items/123`이 `"loc":["query","item_id"]`, `Field required`로 422가 돼요. FastAPI가 `item_id`를 쿼리 매개변수로 알아들은 거예요.
+
+## 5. 혼자 치기: 주소를 다섯 개 더 만들기
+
+수업 코드 `fastapi-project`에 이어 붙여요. 하나 만들 때마다 `/docs`에서 눌러 확인해요.
+
+<Figure label="혼자 치기 5문제">
+  <Seq
+    steps={[
+      { title: "서버 정보", body: "`main.py`에 `GET /about`을 더해 이름과 버전을 돌려준다" },
+      { title: "베스트 상품", body: "`routers/items.py`에 `GET /items/best`를 더한다. `/items/123`도 그대로 되어야 한다" },
+      { title: "개수 제한", body: "`read_item`에 숫자 쿼리 `limit`을 더한다. 안 보내면 `10`" },
+      { title: "상품 삭제 주소", body: "같은 주소 `/items/123`에 `DELETE`를 걸어 `{\"deleted\":123}`을 돌려준다(진짜로 지우지는 않음)" },
+      { title: "회원 라우터", body: "`routers/users.py`를 새로 만들어 `GET /users/7`이 되게 하고 `/docs`에 `회원` 묶음으로 보이게 한다" },
+    ]}
+  />
+</Figure>
+
+> **따라 하기:** 막히면 실습 파일의 `fastapi-project-answers/`에서 같은 경로의 파일을 열어 비교해요.
+
+<details>
+<summary>정답 코드와 확인한 결과</summary>
+
+### 1번 정답: main.py
+
+```python
+@app.get("/about")
+def about():
+    return {"name": "상품 API", "version": "0.1.0"}
+```
+
+### 2번, 3번, 4번 정답: routers/items.py
+
+```python
+from fastapi import APIRouter
+
+router = APIRouter(prefix="/items", tags=["상품"])
+
+
+# 2번: 고정된 주소는 {item_id}보다 위에 둔다
+@router.get("/best")
+def best_item():
+    return {"item_id": 1, "name": "베스트 상품"}
+
+
+# 3번: limit은 숫자 쿼리 매개변수, 없으면 10
+@router.get("/{item_id}")
+def read_item(item_id: int, q: str | None = None, limit: int = 10):
+    return {"item_id": item_id, "q": q, "limit": limit}
+
+
+# 4번: 주소는 같고 메서드만 DELETE
+@router.delete("/{item_id}")
+def delete_item(item_id: int):
+    return {"deleted": item_id}
+```
+
+### 5번 정답: routers/users.py
+
+```python
+from fastapi import APIRouter
+
+router = APIRouter(prefix="/users", tags=["회원"])
+
+
+@router.get("/{user_id}")
+def read_user(user_id: int):
+    return {"user_id": user_id}
+```
+
+`main.py`에 두 줄을 더해야 열려요. 이름이 겹치지 않게 `as users_router`로 불러와요.
+
+```python
+from routers.users import router as users_router
+
+app.include_router(users_router)
+```
+
+### 정답을 띄워 확인한 것
+
+| 요청 | 결과 |
+| --- | --- |
+| `GET /about` | 200, `{"name":"상품 API","version":"0.1.0"}` |
+| `GET /items/best` | 200, `{"item_id":1,"name":"베스트 상품"}` |
+| `GET /items/123` | 200, `{"item_id":123,"q":null,"limit":10}` |
+| `GET /items/123?q=abc&limit=3` | 200, `{"item_id":123,"q":"abc","limit":3}` |
+| `GET /items/123?limit=many` | 422, `loc`은 `["query","limit"]` |
+| `DELETE /items/123` | 200, `{"deleted":123}` |
+| `POST /items/123` | 405, `{"detail":"Method Not Allowed"}` |
+| `GET /users/7` | 200, `{"user_id":7}` |
+
+`DELETE`는 `/docs`의 Try it out이나 터미널의 `curl -X DELETE http://127.0.0.1:8000/items/123`으로 보내요.
+
+</details>
+
+## 오늘 꼭 기억할 주의점
+
+- API는 프로그램끼리의 약속이에요. 화면(FrontEnd)은 DB에 바로 붙지 않고 백엔드의 API에 부탁해요.
+- REST 방식에서는 주소에 명사만 쓰고 할 일은 메서드에 맡겨요. `GET /items/123`, `DELETE /items/123`처럼요.
+- `@app.get("/ping")` 바로 아래 함수가 그 주소의 담당이에요. 돌려준 `dict`가 JSON이 돼요.
+- 타입 힌트는 메모가 아니라 검사예요. `item_id : int`가 있어야 `abc`를 422로 막아요.
+- 주소의 `{item_id}`와 함수의 `item_id`는 이름이 같아야 이어져요.
+- 쿼리 매개변수는 `= None` 같은 기본값이 있어야 안 보내도 돼요.
+- 고정된 주소(`/best`)는 변하는 주소(`/{item_id}`)보다 위에 둬요.
+- 라우터를 만들었으면 `main.py`에서 `include_router`로 등록해요. 빠뜨리면 404예요.
