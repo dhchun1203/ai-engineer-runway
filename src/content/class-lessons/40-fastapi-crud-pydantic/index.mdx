@@ -583,29 +583,62 @@ def delete_item(item_id: int):
 ```bash
 uv add "psycopg[binary]" python-dotenv
 mkdir db
-touch db/__init__.py db/database.py db/test_db.py .env
+touch db/__init__.py db/init.sql db/database.py db/test_db.py .env
 echo ".env" >> .gitignore
 ```
 
-<details>
-<summary>연습용 DB와 items 테이블 만들기</summary>
+### 상품을 담을 표부터 만든다
 
-수업에서는 Supabase의 `items` 테이블을 썼어요. 테이블을 만드는 SQL은 수업 저장소에 없어서 `Item` 모델에 맞춰 따로 썼어요. `db/init.sql`로 저장해요.
+`db/init.sql`
+
+<TypeAlong>
 
 ```sql
-create table if not exists public.items (
-  id integer primary key,
-  name text not null,
-  color text check (color in ('red', 'green', 'blue'))
+CREATE SCHEMA IF NOT EXISTS backend;
+
+CREATE TABLE backend.items (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name TEXT NOT NULL CHECK (char_length(name) BETWEEN 1 AND 100),
+    price INTEGER NOT NULL CHECK (price >= 0),
+    stock INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0)
 );
 
-insert into public.items (id, name, color) values
-  (1, 'Item A', 'red'),
-  (2, 'Item B', 'green')
-on conflict (id) do nothing;
+INSERT INTO backend.items (name, price, stock)
+VALUES ('기계식 키보드', 89000, 10),
+       ('무선 마우스', 39000, 20),
+       ('USB 허브', 29000, 15);
+
+SELECT * FROM backend.items ORDER BY id;
 ```
 
-Supabase를 쓰면 SQL Editor에서 실행해요. 내 맥에서만 연습하려면 Docker로 띄워요. 첫 접속이 실패하면 DB가 켜지는 중이니 몇 초 뒤 마지막 줄만 다시 실행해요.
+</TypeAlong>
+
+- `backend.items`: `backend`라는 **스키마**(Schema) 안의 `items` 표예요. 스키마는 표를 묶어 두는 폴더 같은 거예요.
+- `GENERATED ALWAYS AS IDENTITY`: 번호를 DB가 1부터 매겨요. 그래서 `INSERT`에 `id`가 없어요.
+- `NOT NULL`: 비워 둘 수 없어요.
+- `DEFAULT 0`: 안 넣으면 `0`이에요. 모델에서 `= 0`을 적은 것과 같아요.
+- `CHECK (price >= 0)`: 조건에 맞는 값만 받아요.
+
+<Predict
+  q="가격을 `-100`으로 넣는 `INSERT`를 보내면요?"
+  options={["`0`으로 고쳐서 저장한다", "그대로 저장하고 경고만 한다", "저장하지 않고 오류를 낸다"]}
+  answer={2}
+>
+
+```text
+ERROR:  new row for relation "items" violates check constraint "items_price_check"
+```
+
+Pydantic이 API 문 앞에서 막는다면, `CHECK`는 창고 문 앞에서 막아요. API를 거치지 않고 들어온 값도 걸러요.
+
+</Predict>
+
+Supabase를 쓰면 SQL Editor에 붙여 실행해요. 내 맥에서만 연습하려면 아래 칸을 열어요. 어느 쪽이든 **한 번만** 실행해요. 두 번 하면 표는 이미 있다며 오류가 나고, 상품 세 개는 한 번 더 들어가요.
+
+<details>
+<summary>내 맥에 연습용 DB 띄우기</summary>
+
+첫 접속이 실패하면 DB가 켜지는 중이니 몇 초 뒤 마지막 줄만 다시 실행해요.
 
 ```bash
 colima start
@@ -614,13 +647,15 @@ docker run -d --name items-db -e POSTGRES_PASSWORD=1234 \
 docker exec -i items-db psql -U postgres < db/init.sql
 ```
 
-`.env`에는 주소 한 줄을 써요. Supabase라면 프로젝트의 접속 주소를 넣어요.
+</details>
+
+마지막 `SELECT`가 상품 세 개를 보여 주면 성공이에요. 이제 `.env`에 주소 한 줄을 써요. Supabase라면 프로젝트의 접속 주소를 넣어요.
 
 ```text
 DATABASE_URL=postgresql://postgres:1234@localhost:5433/postgres
 ```
 
-</details>
+### 파이썬에서 접속한다
 
 접속하는 함수를 먼저 만들어요.
 
@@ -651,7 +686,7 @@ def get_connection():
 </TypeAlong>
 
 - `load_dotenv()`: `.env`의 값을 환경 변수(Environment Variable)로 올려요. 그래야 다음 줄에서 꺼낼 수 있어요.
-- `row_factory=dict_row`: 한 행을 `{'id': 1, 'name': 'Item A', ...}`로 받아요. 빼면 `(1, 'Item A', 'red')`로 와요.
+- `row_factory=dict_row`: 한 행을 `{'id': 1, 'name': '기계식 키보드', ...}`로 받아요. 빼면 `(1, '기계식 키보드', 89000, 10)`으로 와요.
 - `connect_timeout=5`: 5초 안에 닿지 못하면 포기해요.
 
 이 함수로 접속해서 SQL을 보내요.
@@ -665,7 +700,7 @@ from db.database import get_connection
 
 with get_connection() as conn:
     with conn.cursor() as cur:
-        cur.execute("SELECT * FROM public.items ORDER BY id")
+        cur.execute("SELECT * FROM backend.items ORDER BY id")
         items = cur.fetchall()
         print(items)
 ```
@@ -693,19 +728,29 @@ uv run python -m db.test_db
 `-m`으로 실행해서 이 줄이 나오면 접속에 성공한 거예요.
 
 ```text
-[{'id': 1, 'name': 'Item A', 'color': 'red'}, {'id': 2, 'name': 'Item B', 'color': 'green'}]
+[{'id': 1, 'name': '기계식 키보드', 'price': 89000, 'stock': 10},
+ {'id': 2, 'name': '무선 마우스', 'price': 39000, 'stock': 20},
+ {'id': 3, 'name': 'USB 허브', 'price': 29000, 'stock': 15}]
 ```
+
+보기 좋게 줄을 나눴어요. 실제로는 한 줄로 나와요. 이 표에는 `color` 대신 `price`와 `stock`이 있어요. API와 아직 이어지지 않아서 달라도 괜찮고, 이을 때 `Item` 모델을 표에 맞춰요.
 
 <details>
 <summary>오류가 나면</summary>
 
 - `KeyError: 'DATABASE_URL'`: `.env`가 없거나 `DATABASE_URL=` 줄이 없어요.
-- `relation "public.items" does not exist`: 접속은 됐는데 테이블이 없어요. `db/init.sql`을 실행해요.
+- `relation "backend.items" does not exist`: 접속은 됐는데 테이블이 없어요. `db/init.sql`을 실행해요.
 - `password authentication failed`: 주소의 비밀번호가 틀렸어요.
 - `Connection refused`: 그 포트에 DB가 없어요. `docker start items-db`로 켜요.
 - `connection timeout expired`: 5초 안에 닿지 못했어요. 주소를 다시 봐요.
 
 </details>
+
+<Recall q="`INSERT`에 `id`와 `stock`을 안 적어도 되는 이유는 각각 무엇인가요?">
+
+`id`는 `IDENTITY`라 DB가 번호를 매기고, `stock`은 `DEFAULT 0`이라 안 넣으면 `0`이 돼요. `name`과 `price`는 `NOT NULL`인데 기본값이 없으니 꼭 넣어야 해요.
+
+</Recall>
 
 <Recall q="DB 주소를 코드에 바로 적지 않고 `.env`에 두는 이유는요?">
 
@@ -737,7 +782,7 @@ uv run python -m db.test_db
 
 어제 끝 무렵에 만든 `/items/total/{item_id}`는 오늘 코드에서 지웠어요. 경로 매개변수 하나와 쿼리 매개변수 `price`, `qty`를 함께 받아 곱하는 주소였어요.
 
-> **실습 파일:** <a href="/downloads/class-40-fastapi-crud-pydantic.zip" download>class-40-fastapi-crud-pydantic.zip 내려받기</a>. 수업 코드 `fastapi-project/`, 도전 문제 정답 `fastapi-project-answers/`, 이 레슨의 절별 완성 코드 `crud-practice-steps/`가 들어 있어요.
+> **실습 파일:** <a href="/downloads/class-40-fastapi-crud-pydantic.zip" download>class-40-fastapi-crud-pydantic.zip 내려받기</a>. 수업 코드 `fastapi-project/`, 도전 문제 정답 `fastapi-project-answers/`, 이 레슨의 절별 완성 코드 `crud-practice-steps/`가 들어 있어요. 수업 코드의 `db/test_db.py`는 위 표를 읽도록 표 이름만 `backend.items`로 맞췄어요.
 
 이제 전체 흐름을 그림으로 되짚어요. 장면마다 **다음을 누르기 전에** 창고가 어떻게 바뀔지 먼저 말해 봐요.
 

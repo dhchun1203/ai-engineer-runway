@@ -108,6 +108,12 @@ commands:
   - cmd: docker exec -i items-db psql -U postgres < db/init.sql
     desc: SQL 파일을 컨테이너 안의 PostgreSQL에서 실행
     group: Docker
+  - cmd: GENERATED ALWAYS AS IDENTITY
+    desc: 번호를 DB가 저절로 매기는 칸 만들기(INSERT에 id를 적지 않음)
+    group: SQL
+  - cmd: CHECK (price >= 0)
+    desc: 조건에 맞는 값만 받는 칸 만들기
+    group: SQL
 terms:
   - word: Pydantic
     definition: 데이터의 모양을 클래스로 적으면 값을 검사하고 바꿔 주는 파이썬 라이브러리. FastAPI가 요청과 응답에 써요.
@@ -123,5 +129,7 @@ terms:
     definition: 보낸 칸만 바꾸고 나머지는 그대로 두는 수정. HTTP 메서드는 PATCH를 써요.
   - word: 드라이버 (Database Driver)
     definition: 프로그래밍 언어에서 DB에 접속해 SQL을 보내 주는 라이브러리. 파이썬과 PostgreSQL 사이에는 psycopg가 있어요.
+  - word: 스키마 (Schema)
+    definition: "PostgreSQL에서 표를 묶어 두는 폴더 같은 것. backend.items는 backend 스키마 안의 items 표예요."
   - word: 커서 (Cursor)
     definition: DB 연결 위에서 SQL을 보내고 결과를 받는 창구. execute로 보내고 fetchall로 받아요.

@@ -687,6 +687,13 @@ function Path({ from, to, note, dashed, on }: { from: string; to: string; note: 
   );
 }
 
+// 레슨 6절 db/init.sql이 넣는 상품.
+const DB_ROWS = [
+  { id: 1, name: "기계식 키보드", price: 89000 },
+  { id: 2, name: "무선 마우스", price: 39000 },
+  { id: 3, name: "USB 허브", price: 29000 },
+];
+
 function SceneRestart() {
   const step = useSceneStep();
   return (
@@ -710,7 +717,7 @@ function SceneRestart() {
             ) : (
               <>
                 <Mark on="4" tight>uv run python -m db.test_db</Mark>
-                {"\n[{'id': 1, 'name': 'Item A',\n  'color': 'red'},\n {'id': 2, 'name': 'Item B',\n  'color': 'green'}]"}
+                {"\n[{'id': 1,\n  'name': '기계식 키보드',\n  'price': 89000, 'stock': 10},\n {'id': 2, ...}, {'id': 3, ...}]"}
               </>
             )}
           </Terminal>
@@ -742,7 +749,7 @@ function SceneRestart() {
                   <>
                     <Database className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>
-                      테이블(Table) <span className={`${MONO} font-bold`}>items</span>
+                      테이블(Table) <span className={`${MONO} font-bold`}>backend.items</span>
                     </span>
                   </>
                 }
@@ -751,14 +758,14 @@ function SceneRestart() {
                   <Wait>서버를 꺼도 여기 저장한 것은 남아요.</Wait>
                 ) : (
                   <ul className="flex flex-col">
-                    {([1, 2] as const).map((id) => (
+                    {DB_ROWS.map(({ id, name, price }) => (
                       <li
                         key={id}
                         className="flex min-h-7 flex-wrap items-center gap-x-3 border-t border-line/60 first:border-t-0 dark:border-line-dark/60"
                       >
                         <span className={`${MONO} font-bold`}>{id}</span>
-                        <span>{START[id].name}</span>
-                        <ColorName color={START[id].color} />
+                        <span>{name}</span>
+                        <span className={MONO}>{price}</span>
                       </li>
                     ))}
                   </ul>
@@ -835,7 +842,7 @@ const SCENES: Scene[] = [
       "서버를 꺼요. `prod_items`는 서버 프로그램의 메모리에만 있어서 같이 사라져요.",
       "다시 켜면 `models/item.py`가 처음부터 돌면서 `prod_items`를 새로 만들어요. 그래서 처음의 2개로 돌아와요.",
       "바꾼 내용을 남기려면 서버 밖에 저장해야 해요. 그래서 PostgreSQL이 필요해요. `get_connection()`이 `.env`의 `DATABASE_URL`로 접속해요.",
-      "`db.test_db`를 돌리면 테이블의 상품 2개가 찍혀요. 오늘은 연결 확인까지예요. 라우터는 아직 DB가 아니라 `prod_items`를 써요.",
+      "`db.test_db`를 돌리면 테이블의 상품 3개가 찍혀요. 오늘은 연결 확인까지예요. 라우터는 아직 DB가 아니라 `prod_items`를 써요.",
     ],
     render: () => <SceneRestart />,
   },
