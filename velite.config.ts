@@ -487,8 +487,9 @@ export default defineConfig({
           // 개강 전에 읽은 관련 정규 레슨 slug. 내용이 실제로 같을 때만 넣는다(억지 연결 금지).
           preStudy: s.array(s.string()).default([]),
           // 레슨 형식. skim = 훑기 형태(2026-11-24), walkthrough = 뜯어보기 방식(2026-12-15,
-          // docs/superpowers/specs/2026-12-15-class-lessons-walkthrough-design.md). 검사 스크립트가 이 값으로 갈린다.
-          format: s.enum(["skim", "walkthrough"]).default("skim"),
+          // docs/superpowers/specs/2026-12-15-class-lessons-walkthrough-design.md). learn = 익히기 방식(2026-12-31, 40회차 시험판: 예상하고 치고
+          // 덮고 떠올리기, src/components/lesson-figures/learn.tsx). 검사 스크립트가 이 값으로 갈린다.
+          format: s.enum(["skim", "walkthrough", "learn"]).default("skim"),
           code: s.mdx(),
         })
         .transform((data, { meta }) => ({

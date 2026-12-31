@@ -65,6 +65,8 @@ import { NextjsFormDbScenes } from "@/components/lesson-figures/nextjs-form-db-s
 import { NextjsCrudScenes } from "@/components/lesson-figures/nextjs-crud-scenes";
 import { FastapiRequestScenes } from "@/components/lesson-figures/fastapi-request-scenes";
 import { FastapiCrudScenes } from "@/components/lesson-figures/fastapi-crud-scenes";
+import { Predict, Recall } from "@/components/lesson-figures/learn";
+import { TypeAlong } from "@/components/practice/type-along";
 
 // 레슨 본문 그림 부품 맵. 리더 페이지가 <MDXContent components={lessonFigureComponents} />로
 // 넘긴다. MDX에서 부르는 이름과 키가 정확히 같아야 한다. 레슨 전용 시뮬레이터(CartSimulator
@@ -135,4 +137,8 @@ export const lessonFigureComponents: Record<string, ComponentType> = {
   NextjsCrudScenes: NextjsCrudScenes as ComponentType,
   FastapiRequestScenes: FastapiRequestScenes as ComponentType,
   FastapiCrudScenes: FastapiCrudScenes as ComponentType,
+  Predict: Predict as ComponentType,
+  Recall: Recall as ComponentType,
+  // 파이썬 손풀기의 직접 치기 칸(복사 버튼 없음). "익히기" 방식 회차가 함께 쓴다.
+  TypeAlong: TypeAlong as ComponentType,
 };
