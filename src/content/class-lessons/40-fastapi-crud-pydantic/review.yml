@@ -1,0 +1,127 @@
+# 40-fastapi-crud-pydantic 복습 데이터. 퀴즈 id는 오답 기록 키(cl:<slug>:<id>)라 한 번 정하면 바꾸지 않는다.
+# 문항의 결과는 맥에서 Python 3.14.10, FastAPI 0.170.4, Pydantic 2.14.4, psycopg 3.3.11로 실행해 확인했다.
+slug: 40-fastapi-crud-pydantic
+quiz:
+  - id: patch-without-exclude-unset
+    q: "1번 상품은 name이 Item A, color가 red예요. 이 코드에 PATCH로 {\"color\":\"blue\"}만 보내면?"
+    code: |-
+      class ItemUpdate(BaseModel):
+          name: str | None = None
+          color: ItemColor | None = None
+
+      @router.patch("/{item_id}")
+      def update_item(item_id: int, item: ItemUpdate) -> Item:
+          update_data = item.model_dump()
+          item_data = prod_items[item_id].model_copy(update=update_data)
+          prod_items[item_id] = item_data
+          return item_data
+    options:
+      - "색은 blue가 되고 이름은 null로 지워진다"
+      - "색만 blue가 되고 이름은 Item A 그대로다"
+      - "name이 빠졌다며 422가 돌아온다"
+      - "아무것도 바뀌지 않는다"
+    answer: 0
+    explain: "그냥 model_dump()는 안 보낸 name까지 기본값 None으로 넣어서 원래 이름을 덮어써요. model_dump(exclude_unset=True)로 써야 보낸 칸만 남아 이름이 지켜져요. name에 기본값이 있으니 422는 나지 않아요."
+  - id: post-missing-name
+    q: "이 주소에 POST로 {\"id\":4}만 보내면?"
+    code: |-
+      class Item(BaseModel):
+          id: int
+          name: str
+          color: ItemColor | None = None
+
+      @router.post("", status_code=201)
+      def create_item(item: Item) -> Item:
+          prod_items[item.id] = item
+          return item
+    options:
+      - "함수가 실행되지 않고 422가 돌아온다"
+      - "201과 함께 name이 null인 상품이 등록된다"
+      - "400이 돌아온다"
+      - "함수 안에서 오류가 나서 500이 돌아온다"
+    answer: 0
+    explain: "기본값이 없는 name은 꼭 보내야 해요. 모델 검사에서 걸려 함수에 닿기 전에 422 Field required가 와요. 400은 내 코드에서 raise HTTPException으로 직접 보낼 때 나와요."
+  - id: filter-empty-list
+    q: "상품이 Item A(red), Item B(green) 둘뿐일 때 /items?color=blue를 열면?"
+    code: |-
+      @router.get("")
+      def read_items(color: ItemColor | None = None) -> list[Item]:
+          items = list(prod_items.values())
+          if color is None:
+              return items
+          return [item for item in items if item.color == color]
+    options:
+      - "200과 빈 목록 []이 돌아온다"
+      - "맞는 상품이 없어서 404가 돌아온다"
+      - "422가 돌아온다"
+      - "상품 두 개가 모두 돌아온다"
+    answer: 0
+    explain: "blue는 ItemColor에 있는 값이라 검사를 통과해요. 고른 결과가 비었을 뿐이라 200과 []예요. 422는 pink처럼 ItemColor에 없는 값을 보냈을 때예요."
+  - id: memory-reset-on-restart
+    q: "상품을 파이썬 딕셔너리 prod_items에 담는 서버예요. POST로 Item C를 등록하고 서버를 껐다 켠 뒤 목록을 열면?"
+    options:
+      - "처음에 코드로 넣어 둔 상품만 있고 Item C는 없다"
+      - "Item C까지 그대로 남아 있다"
+      - "목록이 완전히 비어 있다"
+      - "DB에 연결할 수 없다는 오류가 난다"
+    answer: 0
+    explain: "변수는 서버 프로그램의 메모리에만 있어서 끄면 사라져요. 다시 켜면 models/item.py가 처음 상품 두 개로 창고를 새로 만들어요. 오래 남기려면 DB에 저장해야 해요."
+  - id: run-as-module
+    q: "프로젝트 맨 위 폴더에 있어요. 첫 줄이 아래와 같은 db/test_db.py를 제대로 실행하는 명령은?"
+    code: |-
+      from db.database import get_connection
+    options:
+      - "uv run python -m db.test_db"
+      - "uv run db/test_db.py"
+      - "uv run python -m db/test_db.py"
+      - "uv run fastapi dev db/test_db.py"
+    answer: 0
+    explain: "-m은 모듈로 실행하라는 뜻이라 지금 폴더에서부터 db를 찾아요. 파일을 바로 실행하면 db 폴더 안에서부터 찾다가 No module named 'db'가 나요. -m 뒤에는 /와 .py 없이 점으로 이어 써요."
+commands:
+  - cmd: uv add "psycopg[binary]" python-dotenv
+    desc: PostgreSQL 접속 도구와 .env 읽는 도구 설치(zsh는 따옴표 필수)
+    group: uv
+  - cmd: uv run demo.py
+    desc: 맨 위 폴더의 파이썬 파일 하나를 프로젝트 환경으로 실행
+    group: uv
+  - cmd: uv run python -m db.test_db
+    desc: db 폴더 안의 test_db.py를 모듈로 실행해 DB 접속 확인
+    group: uv
+  - cmd: "raise HTTPException(status_code=404, detail=\"...\")"
+    desc: 함수를 멈추고 오류 응답 보내기
+    group: FastAPI
+  - cmd: "@router.post(\"\", status_code=201)"
+    desc: 등록 주소 만들기, 성공하면 201 Created
+    group: FastAPI
+  - cmd: "@router.patch(\"/{item_id}\")"
+    desc: 일부만 수정하는 주소 만들기
+    group: FastAPI
+  - cmd: "@router.delete(\"/{item_id}\", status_code=204)"
+    desc: 삭제 주소 만들기, 성공하면 본문 없는 204
+    group: FastAPI
+  - cmd: item.model_dump(exclude_unset=True)
+    desc: Pydantic 모델을 딕셔너리로 바꾸되 직접 보낸 칸만 남기기
+    group: FastAPI
+  - cmd: "item.model_copy(update={...})"
+    desc: 모델을 복제하면서 적은 칸만 덮어쓰기
+    group: FastAPI
+  - cmd: docker exec -i items-db psql -U postgres < db/init.sql
+    desc: SQL 파일을 컨테이너 안의 PostgreSQL에서 실행
+    group: Docker
+terms:
+  - word: Pydantic
+    definition: 데이터의 모양을 클래스로 적으면 값을 검사하고 바꿔 주는 파이썬 라이브러리. FastAPI가 요청과 응답에 써요.
+  - word: 요청 본문 (Request Body)
+    definition: POST나 PATCH 요청에 실어 보내는 내용. FastAPI에서는 매개변수 타입이 모델이면 본문의 JSON이 그 모델로 들어와요.
+  - word: 응답 모델 (Response Model)
+    definition: "함수가 돌려줄 응답의 모양. -> Item처럼 반환 타입으로 적으면 /docs에도 나와요."
+  - word: 열거형 (Enum)
+    definition: 정해 둔 값 중에서만 고를 수 있는 타입. ItemColor는 red, green, blue만 받아요.
+  - word: 유효성 검사 (Validation)
+    definition: 들어온 값이 약속한 모양과 조건에 맞는지 확인하는 일. FastAPI는 틀리면 422를 돌려줘요.
+  - word: 부분 수정 (Partial Update)
+    definition: 보낸 칸만 바꾸고 나머지는 그대로 두는 수정. HTTP 메서드는 PATCH를 써요.
+  - word: 드라이버 (Database Driver)
+    definition: 프로그래밍 언어에서 DB에 접속해 SQL을 보내 주는 라이브러리. 파이썬과 PostgreSQL 사이에는 psycopg가 있어요.
+  - word: 커서 (Cursor)
+    definition: DB 연결 위에서 SQL을 보내고 결과를 받는 창구. execute로 보내고 fetchall로 받아요.

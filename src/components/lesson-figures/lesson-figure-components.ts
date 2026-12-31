@@ -64,6 +64,7 @@ import { NextjsBlogScenes } from "@/components/lesson-figures/nextjs-blog-scenes
 import { NextjsFormDbScenes } from "@/components/lesson-figures/nextjs-form-db-scenes";
 import { NextjsCrudScenes } from "@/components/lesson-figures/nextjs-crud-scenes";
 import { FastapiRequestScenes } from "@/components/lesson-figures/fastapi-request-scenes";
+import { FastapiCrudScenes } from "@/components/lesson-figures/fastapi-crud-scenes";
 
 // 레슨 본문 그림 부품 맵. 리더 페이지가 <MDXContent components={lessonFigureComponents} />로
 // 넘긴다. MDX에서 부르는 이름과 키가 정확히 같아야 한다. 레슨 전용 시뮬레이터(CartSimulator
@@ -133,4 +134,5 @@ export const lessonFigureComponents: Record<string, ComponentType> = {
   NextjsFormDbScenes: NextjsFormDbScenes as ComponentType,
   NextjsCrudScenes: NextjsCrudScenes as ComponentType,
   FastapiRequestScenes: FastapiRequestScenes as ComponentType,
+  FastapiCrudScenes: FastapiCrudScenes as ComponentType,
 };
