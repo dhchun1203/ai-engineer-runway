@@ -39,12 +39,12 @@ type NavItem = {
 
 const NAV_ITEMS: readonly NavItem[] = [
   // "오늘의 학습(/)"은 네비에서 뺀다(2026-09-12) — 로고(brand-link)가 이미 홈("/")=
-  // 오늘의 학습으로 가므로 중복이다. 최상위는 베이스캠프·커리큘럼·채널톡 로드맵·TIL·더보기▾.
+  // 오늘의 학습으로 가므로 중복이다. 최상위는 여섯 개까지다(1024px 한 줄 폭). 일곱 개가 되면
+  // 로고 위로 겹치니, 새 항목을 올릴 때는 하나를 더보기로 내린다.
   // 2026-10-31: 베이스캠프(개강 전 선행 과제)는 더보기로 내리고, 번외 실습 "파이썬 손풀기"
   // (/practice, 가계부 CLI를 직접 키우는 실습, 진도와 격리)를 최상위에 둔다(사용자 결정).
   { label: "수업 복습", href: "/class", icon: "class" },
   { label: "파이썬 손풀기", href: "/practice", icon: "practice" },
-  { label: "커리큘럼", href: "/curriculum", icon: "curriculum" },
   // 직접 만든 프로젝트 기록(/projects, 2026-12-30).
   { label: "프로젝트", href: "/projects", icon: "projects" },
   // 취업 목표 트랙 "채널톡 AI Engineer 로드맵"(/roadmap) — 정규 커리큘럼과 별개의
@@ -58,13 +58,12 @@ const NAV_ITEMS: readonly NavItem[] = [
     label: "더보기",
     href: null,
     children: [
-      // 구역 소제목(heading)으로 두 그룹으로 나눠 잡동사니 느낌을 없앤다.
-      { label: "학습 도구", href: null, heading: true },
-      { label: "복습", href: "/review", icon: "review" },
-      { label: "용어집", href: "/glossary", icon: "glossary" },
-      { label: "노트", href: "/notes", icon: "notes" },
-      { label: "북마크", href: "/bookmarks", icon: "bookmarks" },
-      { label: "질문함", href: "/inbox", icon: "inbox" },
+      // 구역 소제목(heading)마다 데스크톱 드롭다운에서 한 칸이 된다. 2026-12-31에 "읽을거리,
+      // 학습 도구, 사이트" 세 칸으로 다시 나눴다. 소유자의 "슬랙"은 맨 끝(사이트 칸)에 붙는다.
+      { label: "읽을거리", href: null, heading: true },
+      // 커리큘럼(개강 전 사전학습). 프로젝트가 최상위에 들어오며 한 줄에 일곱 개가 되어
+      // 1024px에서 로고를 덮었다. 베이스캠프와 같은 이유(개강 뒤)로 여기로 내렸다.
+      { label: "커리큘럼", href: "/curriculum", icon: "curriculum" },
       // 베이스캠프(개강 전 선행 과제). 개강 뒤라 최상위에서 내렸다(2026-10-31).
       { label: "베이스캠프", href: "/basecamp", icon: "basecamp" },
       // 번외 "AI 뜯어보기"(/concepts) — 정규 커리큘럼과 별개의 개념 이해 편.
@@ -74,7 +73,13 @@ const NAV_ITEMS: readonly NavItem[] = [
       { label: "HTTP 뜯어보기", href: "/http", icon: "http" },
       // 아티클(/articles) — 현업 기사를 우리 말로 푼 요약 모음(격리 컬렉션).
       { label: "아티클", href: "/articles", icon: "articles" },
-      { label: "문서·정보", href: null, heading: true },
+      { label: "학습 도구", href: null, heading: true },
+      { label: "복습", href: "/review", icon: "review" },
+      { label: "용어집", href: "/glossary", icon: "glossary" },
+      { label: "노트", href: "/notes", icon: "notes" },
+      { label: "북마크", href: "/bookmarks", icon: "bookmarks" },
+      { label: "질문함", href: "/inbox", icon: "inbox" },
+      { label: "사이트", href: null, heading: true },
       { label: "PDF 내보내기", href: "/print", icon: "print" },
       // 오프라인 저장(/offline): 전체 받기와 저장본 관리, 오프라인이면 목차 화면.
       { label: "오프라인 저장", href: "/offline", icon: "offline" },
@@ -392,7 +397,7 @@ export function SiteNav() {
                           );
                         }
                       }}
-                      // 두 칸이라 넓어서, 버튼 오른쪽 끝에 맞춰 왼쪽으로 펼친다
+                      // 여러 칸이라 넓어서, 버튼 오른쪽 끝에 맞춰 왼쪽으로 펼친다
                       // (더보기가 행 끝이라 left-0이면 좁은 창에서 오른쪽으로 넘친다).
                       // w-max: 절대배치 폭이 좁은 버튼 칸에 묶여 두 번째 칸이 잘리지 않게.
                       className="nav-dropdown-reveal absolute right-0 top-full z-30 w-max min-w-48"
