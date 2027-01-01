@@ -8,6 +8,7 @@
 
 import type { ReactNode } from "react";
 import { File as FileIcon, Folder, Globe, Heart } from "lucide-react";
+import { CodeLines } from "@/components/lesson-figures/code-lines";
 import { rich } from "@/components/lesson-figures/figures";
 import { Mark, Reveal, SceneStepper, Swap, inStepRange, useSceneStep } from "@/components/lesson-figures/scene-stepper";
 import type { Scene } from "@/components/lesson-figures/scene-stepper";
@@ -159,14 +160,6 @@ function Box({ head, children }: { head?: ReactNode; children: ReactNode }) {
       {head ? <div className={`mb-1 flex flex-wrap items-center gap-1.5 text-[0.8rem] ${MUTED}`}>{head}</div> : null}
       {children}
     </div>
-  );
-}
-
-function CodeLines({ children }: { children: ReactNode }) {
-  return (
-    <code className="block font-mono text-[0.82rem] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
-      {children}
-    </code>
   );
 }
 

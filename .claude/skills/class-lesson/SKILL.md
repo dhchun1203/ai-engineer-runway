@@ -88,7 +88,7 @@ src/content/class-lessons/NN-<주제 영문 kebab>/
      - 장면 그림(`SceneStepper`로 만든 회차 전용 `<XxxScenes />`, 본보기 `fastapi-crud-scenes.tsx`)은 흐름을 되짚을 때 도움이 되면 만든다. 배우는 절 뒤에 두고, 다음을 누르기 전에 먼저 말해 보게 한다. `BuildSteps`, `CodeWalk`는 꼭 필요할 때만.
    - 그림 부품(`src/components/lesson-figures/figures.tsx`): Layers, Boxes, Trail, Blueprint, GateFlow, DictView, Relay, Seq, SharedRef, Inherit, FanOut. 고칠 거리는 `<Note title="...">`로 모은다. 그 밖에 `<TwistBox title="...">`, `<PredictPrompt />`.
    - 직접 눌러 보는 것이 도움이 되면 레슨 전용 시뮬레이터 하나를 `src/components/lesson-figures/`에 만들고 `lesson-figure-components.ts`에 등록한다(본보기 `cart-simulator.tsx`, 출력은 실제 출력 글자 그대로).
-   - 그림과 시뮬레이터도 모델을 바꾸지 않고 이 세션에서 만든다(2026-12-31 사용자 지시). "끝 기준: `scripts/check-figure-fit.mjs` 네 폭 모두 통과 + 폭별 스크린샷 눈 검수"를 지킨다. 그림 안 코드는 짧게 쓴다(상자 한 칸에 긴 코드 한 줄을 넣으면 태블릿에서도 넘친다).
+   - 그림과 시뮬레이터도 모델을 바꾸지 않고 이 세션에서 만든다(2026-12-31 사용자 지시). "끝 기준: `scripts/check-figure-fit.mjs` 네 폭 모두 통과 + 폭별 스크린샷 눈 검수"를 지킨다. **장면 그림 속 파일 코드는 수업 파일의 줄과 들여쓰기 그대로 넣는다**(2027-01-02 사용자 지적 "코드 다 쪼개져서 보기 겁나 힘드네"). 좁은 칸에 맞추려고 한 줄을 여러 줄로 쪼개지 않는다. 칸을 위아래로 쌓아 코드가 전체 폭을 쓰게 하고, 휴대폰에서는 칸 안에서 옆으로 민다. 부품은 `code-lines.tsx`의 `CodeBlock`(파일 코드), `CodeLines`(짧은 글), `Json`(쉼표 뒤에서만 줄바꿈)을 쓴다. 흐름 상자(`Boxes`, `Trail` 등)에는 긴 코드를 넣지 않는다.
    - 명령어 목록, 옵션 같은 참조용 내용은 표로 두고, 개념 설명용 표는 그림으로 바꾼다.
    - 어제 배운 것과 이어지는 곳은 "어제 배운 X가 여기서 쓰여요"처럼 한 줄로 잇는다.
 4. **복습 데이터 `review.yml`** (앞 회차 파일을 본보기로)

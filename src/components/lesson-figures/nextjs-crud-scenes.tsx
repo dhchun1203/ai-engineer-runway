@@ -8,6 +8,7 @@
 
 import type { ReactNode } from "react";
 import { Database, EyeOff, Globe, Heart, Reply, Send, SquareTerminal } from "lucide-react";
+import { CodeLines } from "@/components/lesson-figures/code-lines";
 import { rich } from "@/components/lesson-figures/figures";
 import { MARK_ON, Mark, Reveal, SceneStepper, Swap, useSceneStep } from "@/components/lesson-figures/scene-stepper";
 import type { Scene } from "@/components/lesson-figures/scene-stepper";
@@ -114,14 +115,6 @@ function FileHead({ path, pill }: { path: string; pill?: ReactNode }) {
       <span className={MONO}>{path}</span>
       {pill}
     </>
-  );
-}
-
-function CodeLines({ children }: { children: ReactNode }) {
-  return (
-    <code className="block font-mono text-[0.82rem] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
-      {children}
-    </code>
   );
 }
 
@@ -812,7 +805,7 @@ function SceneEdit() {
                 {"\n"}
                 <Mark on="4" tight>{'revalidatePath("/posts")'}</Mark>
                 {"\n"}
-                <Mark on="4" tight>{"revalidatePath(\n  `/posts/${id}`)"}</Mark>
+                <Mark on="4" tight>{"revalidatePath(`/posts/${id}`)"}</Mark>
                 {"\n"}
                 <Mark on="4" tight>{"redirect(`/posts/${id}`)"}</Mark>
               </CodeLines>
@@ -937,7 +930,7 @@ function SceneDelete() {
                 {"\n"}
                 <Mark on="3" tight>{'revalidatePath("/posts")'}</Mark>
                 {"\n"}
-                <Mark on="3" tight>{"revalidatePath(\n  `/posts/${id}`)"}</Mark>
+                <Mark on="3" tight>{"revalidatePath(`/posts/${id}`)"}</Mark>
                 {"\n"}
                 <Mark on="3" tight>{'redirect("/posts")'}</Mark>
               </CodeLines>

@@ -5,10 +5,11 @@
 // 공용 틀 SceneStepper 위에 장면 그림만 그린다. 파랑(accent)은 서버(FastAPI)에서 일어나는 일, 주황(action)은
 // 브라우저에서 일어나는 일, 노랑(warn)은 지금 보고 있는 곳이다.
 // 주소, 터미널 글, 상태 코드, 응답 본문, /docs 화면 글자는 브리프의 실측값 그대로다
-// (맥, fastapi 0.170.4, uvicorn 0.58.0, Python 3.15.2). 코드 줄은 수업 코드를 줄만 나눠 쓴 것이다.
+// (맥, fastapi 0.170.4, uvicorn 0.58.0, Python 3.15.2). 코드는 수업 파일의 줄 그대로다.
 
 import type { ReactNode } from "react";
 import { ArrowRight, Check, Globe, Reply, Send, SquareTerminal, X } from "lucide-react";
+import { CodeBlock, CodeLines, MarkLines } from "@/components/lesson-figures/code-lines";
 import { rich } from "@/components/lesson-figures/figures";
 import { MARK_ON, Mark, Reveal, SceneStepper, Swap, inStepRange, useSceneStep } from "@/components/lesson-figures/scene-stepper";
 import type { Scene } from "@/components/lesson-figures/scene-stepper";
@@ -20,6 +21,9 @@ const MONO = "font-mono";
 const PILL_SERVER = `${PILL} bg-accent text-surface dark:bg-accent-dark dark:text-background-dark`;
 const PILL_GRAY = `${PILL} bg-surface-2 text-foreground dark:bg-surface-2-dark dark:text-foreground-dark`;
 const PILL_BAD = `${PILL} bg-destructive text-surface dark:bg-destructive-dark dark:text-background-dark`;
+
+// 작은 글 안의 코드 칩은 둘레 글자 크기에 맞춘다.
+const SMALL_CODE = "leading-5 [&_code]:align-baseline! [&_code]:leading-none! [&_code]:text-[0.95em]!";
 
 const HOST = "127.0.0.1:8000";
 
@@ -61,7 +65,7 @@ function Lane({ side, title, sub, children }: { side: "server" | "client"; title
         }`}
       >
         {title}
-        <span className={`text-[0.8rem] font-medium ${MUTED}`}>{rich(sub)}</span>
+        <span className={`text-[0.8rem] font-medium ${SMALL_CODE} ${MUTED}`}>{rich(sub)}</span>
       </p>
       {children}
     </div>
@@ -77,16 +81,11 @@ function Box({ head, children }: { head?: ReactNode; children: ReactNode }) {
   );
 }
 
-function CodeLines({ children }: { children: ReactNode }) {
+// 파일 코드가 든 장면은 위아래로 쌓아 코드가 전체 폭을 쓰게 한다. 코드가 없는 장면만 pair로 나란히 둔다.
+function Lanes({ pair = false, children }: { pair?: boolean; children: ReactNode }) {
   return (
-    <code className="block font-mono text-[0.82rem] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
-      {children}
-    </code>
+    <div className={`grid grid-cols-1 gap-3 ${pair ? "@xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : ""}`}>{children}</div>
   );
-}
-
-function Lanes({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-1 gap-3 @xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">{children}</div>;
 }
 
 function Column({ children }: { children: ReactNode }) {
@@ -198,20 +197,31 @@ function SceneBoot() {
         </Terminal>
         <Reveal show="1-">
           <Box head={<span className={MONO}>main.py</span>}>
-            <CodeLines>
+            <CodeBlock>
               <Mark on="1" tight>{'app = FastAPI(title="상품 API")'}</Mark>
+              {"\n\n"}
+              <Mark on="2" tight>{"@app.get('/ping')"}</Mark>
               {"\n"}
-              <Mark on="2" tight>{"@app.get('/ping')\ndef check_server():"}</Mark>
-              {"\n"}
+              <Mark on="2" tight>{"def check_server():"}</Mark>
+              {'\n  return {"status" : "pong"}\n\n'}
               <Mark on="3" tight>{"app.include_router(items_router)"}</Mark>
-            </CodeLines>
+            </CodeBlock>
           </Box>
         </Reveal>
         <Reveal show="3-">
           <Box head={<span className={MONO}>routers/items.py</span>}>
-            <CodeLines>
-              <Mark on="3" tight>{'router = APIRouter(\n  prefix="/items", tags=[\'상품\'])\n@router.get("/{item_id}")\ndef read_item(...):'}</Mark>
-            </CodeLines>
+            <CodeBlock>
+              <MarkLines
+                on="3"
+                text={[
+                  "router = APIRouter(prefix=\"/items\", tags=['상품'])",
+                  "",
+                  '@router.get("/{item_id}")',
+                  "def read_item(item_id : int, q: str | None = None):",
+                  '  return {"item_id" : item_id, "q" : q}',
+                ].join("\n")}
+              />
+            </CodeBlock>
           </Box>
         </Reveal>
       </Column>
@@ -281,10 +291,10 @@ function ScenePing() {
         </Reveal>
         <Reveal show="3-">
           <Box head={<span className={MONO}>main.py</span>}>
-            <CodeLines>
+            <CodeBlock>
               {"@app.get('/ping')\ndef check_server():\n  "}
               <Mark on="3" tight>{'return {"status" : "pong"}'}</Mark>
-            </CodeLines>
+            </CodeBlock>
           </Box>
         </Reveal>
         <Reveal show="4-">
@@ -404,15 +414,18 @@ function SceneItems() {
         </Reveal>
         <Reveal show="1-">
           <Box head={<span className={MONO}>routers/items.py</span>}>
-            <CodeLines>
-              <Mark on="1" tight>{'prefix="/items"\n@router.get("/{item_id}")'}</Mark>
-              {"\ndef read_item(\n  "}
+            <CodeBlock>
+              {"router = APIRouter("}
+              <Mark on="1" tight>{'prefix="/items"'}</Mark>
+              {", tags=['상품'])\n\n"}
+              <Mark on="1" tight>{'@router.get("/{item_id}")'}</Mark>
+              {"\ndef read_item("}
               <Mark on="2" tight>item_id : int</Mark>
-              {",\n  "}
+              {", "}
               <Mark on="2,4" tight>q: str | None = None</Mark>
               {"):\n  "}
-              <Mark on="3" tight>{'return {"item_id" : item_id,\n    "q" : q}'}</Mark>
-            </CodeLines>
+              <Mark on="3" tight>{'return {"item_id" : item_id, "q" : q}'}</Mark>
+            </CodeBlock>
           </Box>
         </Reveal>
         <Reveal show="2-">
@@ -544,7 +557,7 @@ function BadClient() {
 
 function SceneBad() {
   return (
-    <Lanes>
+    <Lanes pair>
       <Lane side="client" title="브라우저" sub="요청을 보내는 쪽">
         <BadClient />
       </Lane>
@@ -598,18 +611,18 @@ function SceneDocs() {
     <Lanes>
       <Lane side="server" title="서버" sub="코드에서 설명서를 만드는 곳">
         <Box head="코드에 이미 적어 둔 것">
-          <CodeLines>
-            <Mark on="0" tight>{'FastAPI(title="상품 API")'}</Mark>
-            {"\n"}
-            <Mark on="0" tight>{"APIRouter(..., tags=['상품'])"}</Mark>
-            {"\n"}
+          <CodeBlock>
+            <Mark on="0" tight>{'app = FastAPI(title="상품 API")'}</Mark>
+            {"\n\n"}
+            <Mark on="0" tight>{"router = APIRouter(prefix=\"/items\", tags=['상품'])"}</Mark>
+            {"\n\n"}
             <Mark on="0" tight>{'@router.get("/{item_id}")'}</Mark>
-            {"\ndef read_item(\n  "}
+            {"\ndef read_item("}
             <Mark on="0,2" tight>item_id : int</Mark>
-            {",\n  "}
+            {", "}
             <Mark on="0,2" tight>q: str | None = None</Mark>
-            {")"}
-          </CodeLines>
+            {"):"}
+          </CodeBlock>
         </Box>
         <Reveal show="1-">
           <Box head={<span className={MONO}>/openapi.json</span>}>

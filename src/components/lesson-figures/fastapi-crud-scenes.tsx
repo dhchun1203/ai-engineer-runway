@@ -7,11 +7,12 @@
 // 파랑(accent)은 서버, 주황(action)은 요청을 보내는 쪽, 노랑(warn)은 지금 보고 있는 곳이다.
 // 상태 코드, 응답 본문, 오류 문구, 터미널 출력은 브리프의 실측값 그대로다
 // (맥, Python 3.14.10, FastAPI 0.170.4, Pydantic 2.14.4, psycopg 3.3.11, PostgreSQL 18).
-// 긴 422 본문은 볼 곳만 옮기고 "본문에서 볼 곳만"이라고 적는다. JSON과 코드의 줄바꿈은 읽기 좋게 나눈 것이고, 코드 줄은 수업 코드를 줄여 쓴 것이다.
+// 긴 422 본문은 볼 곳만 옮기고 "본문에서 볼 곳만"이라고 적는다.
+// 코드는 수업 파일의 줄 그대로다(주석만 뺐다). 줄을 쪼개지 않으려고 칸을 위아래로 쌓아 전체 폭을 쓴다.
 
-import { Fragment } from "react";
 import type { ReactNode } from "react";
 import { ArrowRight, Check, Database, MemoryStick, Reply, Send, SquareTerminal, X } from "lucide-react";
+import { CodeBlock, CodeLines, Json, MarkLines } from "@/components/lesson-figures/code-lines";
 import { rich } from "@/components/lesson-figures/figures";
 import { MARK_ON, Mark, Reveal, SceneStepper, inStepRange, useSceneStep } from "@/components/lesson-figures/scene-stepper";
 import type { Scene } from "@/components/lesson-figures/scene-stepper";
@@ -67,32 +68,6 @@ function Box({ head, children }: { head?: ReactNode; children: ReactNode }) {
       {children}
     </div>
   );
-}
-
-function CodeLines({ children }: { children: ReactNode }) {
-  return (
-    <code className="block font-mono text-[0.82rem] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
-      {children}
-    </code>
-  );
-}
-
-// 여러 줄을 한 번에 칠한다. 줄 앞의 들여쓰기는 칠하지 않는다.
-function MarkLines({ on, text }: { on: string; text: string }) {
-  return text.split("\n").map((line, i) => {
-    const code = line.trimStart();
-    return (
-      <Fragment key={i}>
-        {i > 0 ? "\n" : ""}
-        {line.slice(0, line.length - code.length)}
-        <Mark on={on} tight>{code}</Mark>
-      </Fragment>
-    );
-  });
-}
-
-function Lanes({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-1 gap-3 @xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">{children}</div>;
 }
 
 function Stack({ children }: { children: ReactNode }) {
@@ -181,6 +156,19 @@ function Store({ frames }: { frames: StoreFrame[] }) {
 
 // ---------- 보내는 쪽: 요청과 응답 ----------
 
+// 넓은 화면에서는 이름을 왼쪽에 두어 세로로 길어지지 않게 한다.
+function RowBox({ icon, name, term, children }: { icon: ReactNode; name: string; term: string; children: ReactNode }) {
+  return (
+    <div className="grid min-w-0 grid-cols-1 gap-x-3 gap-y-1 border border-line bg-surface px-2.5 py-2 text-label @xl:grid-cols-[9.5rem_minmax(0,1fr)] dark:border-line-dark dark:bg-surface-dark">
+      <p className={`flex items-center gap-1.5 self-start text-[0.8rem] ${MUTED}`}>
+        {icon}
+        {name}({term})
+      </p>
+      <div className="min-w-0">{children}</div>
+    </div>
+  );
+}
+
 type ReplyData = { status: string; bad?: boolean; part?: boolean; body: ReactNode };
 type Exchange = { method: string; path: string; body?: string; reply?: ReplyData };
 
@@ -189,14 +177,7 @@ function ClientLane({ frames, markRequest, markReply }: { frames: Exchange[]; ma
   const now = frames[step] ?? frames[0];
   return (
     <Lane side="client" title="보내는 쪽" sub="`/docs`의 Try it out">
-      <Box
-        head={
-          <>
-            <Send className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            보낸 요청(Request)
-          </>
-        }
-      >
+      <RowBox icon={<Send className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />} name="보낸 요청" term="Request">
         <CodeLines>
           <Mark on={markRequest} tight>
             <span className="font-bold">{now.method}</span> {now.path}
@@ -205,40 +186,25 @@ function ClientLane({ frames, markRequest, markReply }: { frames: Exchange[]; ma
         {now.body ? (
           <div className="mt-1.5 border-t border-line/60 pt-1.5 dark:border-line-dark/60">
             <p className={`text-[0.78rem] ${MUTED}`}>요청 본문(Request Body)</p>
-            <CodeLines>
-              <MarkLines on={markRequest} text={now.body} />
-            </CodeLines>
+            <Json on={markRequest} text={now.body} />
           </div>
         ) : null}
-      </Box>
-      <Box
-        head={
-          <>
-            <Reply className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            받은 응답(Response)
-          </>
-        }
-      >
-        <div className="min-h-[5.5rem]">
+      </RowBox>
+      <RowBox icon={<Reply className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />} name="받은 응답" term="Response">
+        <div className="min-h-[4.5rem]">
           {now.reply ? (
             <>
               <p className="mb-1.5">
                 <span className={`${MONO} ${now.reply.bad ? PILL_BAD : PILL_SERVER}`}>{now.reply.status}</span>
               </p>
               {now.reply.part ? <p className={`text-[0.78rem] ${MUTED}`}>본문에서 볼 곳만</p> : null}
-              {typeof now.reply.body === "string" ? (
-                <CodeLines>
-                  <MarkLines on={markReply} text={now.reply.body} />
-                </CodeLines>
-              ) : (
-                now.reply.body
-              )}
+              {typeof now.reply.body === "string" ? <Json on={markReply} text={now.reply.body} /> : now.reply.body}
             </>
           ) : (
             <Wait>서버의 답을 기다리는 중이에요.</Wait>
           )}
         </div>
-      </Box>
+      </RowBox>
     </Lane>
   );
 }
@@ -262,14 +228,14 @@ function Gate({ title, fields, lit, verdict }: { title: ReactNode; fields: Field
         {fields.map((f) => (
           <li
             key={f.code}
-            className="flex min-h-8 flex-wrap items-center gap-x-1.5 gap-y-0.5 border-t border-line/60 py-1 first:border-t-0 dark:border-line-dark/60"
+            className="flex min-h-8 flex-wrap items-center gap-x-1.5 gap-y-0.5 border-t border-line/60 py-1 first:border-t-0 @xl:grid @xl:grid-cols-[1rem_5.5rem_10.5rem_auto] @xl:justify-start dark:border-line-dark/60"
           >
             <StateIcon state={f.state} />
             <span className={`${MONO} text-[0.82rem] font-bold`}>{f.code}</span>
             <span className={`text-[0.78rem] ${MUTED}`}>{f.rule}</span>
             {f.value ? (
               <span
-                className={`ml-auto rounded-sm px-1 font-mono text-[0.82rem] transition-[background-color,box-shadow] duration-350 motion-reduce:transition-none ${
+                className={`ml-auto rounded-sm px-1 font-mono @xl:ml-0 text-[0.82rem] transition-[background-color,box-shadow] duration-350 motion-reduce:transition-none ${
                   lit ? MARK_ON : ""
                 }`}
               >
@@ -297,7 +263,7 @@ function FnBox({ file = "routers/items.py", skipped, children }: { file?: string
       }
     >
       <div className={`transition-opacity duration-350 motion-reduce:transition-none ${off ? "opacity-55" : ""}`}>
-        <CodeLines>{children}</CodeLines>
+        <CodeBlock>{children}</CodeBlock>
       </div>
     </Box>
   );
@@ -308,7 +274,7 @@ const BLOCK = <span className={PILL_BAD}>여기서 막힘</span>;
 
 // ---------- 장면 1. 목록과 필터 GET ----------
 
-const LIST_ALL = '[{"id":1,"name":"Item A",\n  "color":"red"},\n {"id":2,"name":"Item B",\n  "color":"green"}]';
+const LIST_ALL = '[{"id":1,"name":"Item A","color":"red"},\n {"id":2,"name":"Item B","color":"green"}]';
 
 function SceneList() {
   const step = useSceneStep();
@@ -325,7 +291,6 @@ function SceneList() {
           { items: START, note: "함수가 돌지 않아서 창고를 읽지도 않아요." },
         ]}
       />
-      <Lanes>
         <ClientLane
           markRequest="0,2-4"
           markReply="1-4"
@@ -335,7 +300,7 @@ function SceneList() {
             {
               method: "GET",
               path: "/items?color=red",
-              reply: { status: "200 OK", body: '[{"id":1,"name":"Item A",\n  "color":"red"}]' },
+              reply: { status: "200 OK", body: '[{"id":1,"name":"Item A","color":"red"}]' },
             },
             { method: "GET", path: "/items?color=blue", reply: { status: "200 OK", body: "[]" } },
             {
@@ -365,20 +330,19 @@ function SceneList() {
             verdict={step === 0 ? null : bad ? BLOCK : PASS}
           />
           <FnBox skipped="4">
-            {'@router.get("")\ndef read_items(\n  color: ItemColor | None=None):\n  items = list(\n    prod_items.values())\n  '}
-            <MarkLines on="1" text={"if color is None:\n    return items"} />
-            {"\n  "}
-            <MarkLines on="2-3" text={"return [item for item in items\n    if item.color == color]"} />
+            {'@router.get("", summary="상품 목록 조회")\ndef read_items(color: ItemColor | None=None) -> list[Item]:\n    items = list(prod_items.values())\n\n    '}
+            <MarkLines on="1" text={"if color is None:\n        return items"} />
+            {"\n\n    "}
+            <Mark on="2-3" tight>return [item for item in items if item.color == color]</Mark>
           </FnBox>
         </Lane>
-      </Lanes>
     </Stack>
   );
 }
 
 // ---------- 장면 2. 등록 POST ----------
 
-const NEW_BODY = '{"id":3,"name":"Item C",\n "color":"blue"}';
+const NEW_BODY = '{"id":3,"name":"Item C","color":"blue"}';
 
 function SceneCreate() {
   const step = useSceneStep();
@@ -395,7 +359,6 @@ function SceneCreate() {
           { items: AFTER_POST, note: "함수가 돌지 않아서 그대로예요." },
         ]}
       />
-      <Lanes>
         <ClientLane
           markRequest="0,3-4"
           markReply="2-4"
@@ -449,13 +412,15 @@ function SceneCreate() {
             verdict={!seen ? null : missing ? BLOCK : PASS}
           />
           <FnBox skipped="4">
-            {'@router.post("",\n  status_code=201)\ndef create_item(item: Item):\n  '}
-            <MarkLines on="3" text={"if item.id in prod_items:\n    raise HTTPException(\n      status_code=400, ...)"} />
-            {"\n  "}
-            <MarkLines on="2" text={"prod_items[item.id] = item\n  return item"} />
+            {'@router.post("", summary="상품 등록", status_code=201)\ndef create_item(item: Item) -> Item:\n    '}
+            <MarkLines
+              on="3"
+              text={'if item.id in prod_items:\n        raise HTTPException(status_code=400, detail="이미 등록된 상품입니다.")'}
+            />
+            {"\n\n    "}
+            <MarkLines on="2" text={"prod_items[item.id] = item\n    return item"} />
           </FnBox>
         </Lane>
-      </Lanes>
     </Stack>
   );
 }
@@ -519,7 +484,6 @@ function ScenePatch() {
           },
         ]}
       />
-      <Lanes>
         <ClientLane
           markRequest="0"
           markReply="3-4"
@@ -531,7 +495,7 @@ function ScenePatch() {
               method: "PATCH",
               path: "/items/1",
               body: PATCH_BODY,
-              reply: { status: "200 OK", body: '{"id":1,"name":"Item A",\n "color":"blue"}' },
+              reply: { status: "200 OK", body: '{"id":1,"name":"Item A","color":"blue"}' },
             },
             {
               method: "PATCH",
@@ -543,7 +507,7 @@ function ScenePatch() {
                   <CodeLines>
                     {'{"id":1,'}
                     <Mark on="4" tight>{'"name":null'}</Mark>
-                    {',\n "color":"blue"}'}
+                    {',"color":"blue"}'}
                   </CodeLines>
                 ),
               },
@@ -562,6 +526,7 @@ function ScenePatch() {
                 from={2}
                 code={
                   <>
+                    update_data = <wbr />
                     item.model_dump(
                     <wbr />
                     <span className={wrong ? "text-destructive line-through dark:text-destructive-dark" : ""}>exclude_unset=True</span>)
@@ -574,9 +539,10 @@ function ScenePatch() {
               </PatchStage>
               <PatchStage n={3} from={3} code={
                   <>
-                    prod_items[1]
+                    item_data = <wbr />
+                    prod_items[item_id]
                     <wbr />
-                    .model_copy(update=...)
+                    .model_copy(update=update_data)
                   </>
                 } what="덮어쓰기: 원래 상품을 복제하며 남은 필드만 바꿈">
                 <Chip name="id">1</Chip>
@@ -586,7 +552,6 @@ function ScenePatch() {
             </ol>
           </Box>
         </Lane>
-      </Lanes>
     </Stack>
   );
 }
@@ -608,7 +573,6 @@ function SceneDelete() {
           { items: AFTER_DELETE, lit: [2], note: "2번이 없어요." },
         ]}
       />
-      <Lanes>
         <ClientLane
           markRequest="0,4"
           markReply="4"
@@ -635,17 +599,16 @@ function SceneDelete() {
             </p>
           </Box>
           <FnBox>
-            {'@router.delete("/{item_id}",\n  '}
+            {'@router.delete("/{item_id}", summary="상품 삭제", '}
             <Mark on="3" tight>status_code=204</Mark>
-            {")\ndef delete_item(item_id: int):\n  "}
+            {")\ndef delete_item(item_id: int) -> None:\n    "}
             <Mark on="1,4" tight>if item_id not in prod_items:</Mark>
-            {"\n    "}
-            <MarkLines on="4" text={"raise HTTPException(\n      status_code=404, ...)"} />
-            {"\n  "}
+            {"\n        "}
+            <Mark on="4" tight>{'raise HTTPException(status_code=404, detail="없는 아이템입니다.")'}</Mark>
+            {"\n\n    "}
             <Mark on="2" tight>del prod_items[item_id]</Mark>
           </FnBox>
         </Lane>
-      </Lanes>
     </Stack>
   );
 }
@@ -659,7 +622,7 @@ function Terminal({ children }: { children: ReactNode }) {
         <SquareTerminal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         터미널
       </p>
-      <CodeLines>{children}</CodeLines>
+      <CodeBlock>{children}</CodeBlock>
     </div>
   );
 }
@@ -707,7 +670,6 @@ function SceneRestart() {
           { items: START, note: "라우터는 지금도 이 메모리를 읽고 써요." },
         ]}
       />
-      <Lanes>
         <Lane side="server" title="서버" sub="파이썬 코드가 도는 곳">
           <Terminal>
             {step === 1 ? (
@@ -717,22 +679,32 @@ function SceneRestart() {
             ) : (
               <>
                 <Mark on="4" tight>uv run python -m db.test_db</Mark>
-                {"\n[{'id': 1,\n  'name': '기계식 키보드',\n  'price': 89000, 'stock': 10},\n {'id': 2, ...}, {'id': 3, ...}]"}
+                {"\n[{'id': 1, 'name': '기계식 키보드', 'price': 89000, 'stock': 10},\n {'id': 2, 'name': '무선 마우스', 'price': 39000, 'stock': 20},\n {'id': 3, 'name': 'USB 허브', 'price': 29000, 'stock': 15}]"}
               </>
             )}
           </Terminal>
           {step <= 2 ? (
             <Box head={<span className={MONO}>models/item.py</span>}>
-              <CodeLines>
-                <MarkLines on="2" text={'initial_items = [\n  Item(id=1, ...),\n  Item(id=2, ...),\n]\nprod_items = {...}'} />
-              </CodeLines>
+              <CodeBlock>
+                <MarkLines
+                  on="2"
+                  text={
+                    'initial_items = [\n    Item(id=1, name="Item A", color=ItemColor.red),\n    Item(id=2, name="Item B", color=ItemColor.green),\n]\n\nprod_items : dict[int, Item] = { item.id: item for item in initial_items}'
+                  }
+                />
+              </CodeBlock>
             </Box>
           ) : (
             <Box head={<span className={MONO}>db/database.py</span>}>
-              <CodeLines>
-                {'DATABASE_URL =\n  os.environ["DATABASE_URL"]\n'}
-                <MarkLines on="3" text={"def get_connection():\n  return psycopg.connect(\n    DATABASE_URL, ...)"} />
-              </CodeLines>
+              <CodeBlock>
+                {'DATABASE_URL = os.environ["DATABASE_URL"]\n\n'}
+                <MarkLines
+                  on="3"
+                  text={
+                    "def get_connection():\n    return psycopg.connect(\n        DATABASE_URL,\n        row_factory=dict_row,\n        connect_timeout=5,\n    )"
+                  }
+                />
+              </CodeBlock>
               <p className={`mt-1 text-[0.8rem] ${SMALL_CODE} ${MUTED}`}>{rich("접속 주소는 `.env` 파일에서 읽어요.")}</p>
             </Box>
           )}
@@ -743,7 +715,7 @@ function SceneRestart() {
               <Wait>아직 쓰지 않아요.</Wait>
             </Box>
           ) : (
-            <>
+            <div className={`grid min-w-0 grid-cols-1 gap-2.5 ${step === 4 ? "@xl:grid-cols-2" : ""}`}>
               <Box
                 head={
                   <>
@@ -780,10 +752,9 @@ function SceneRestart() {
                   </ul>
                 </Box>
               ) : null}
-            </>
+            </div>
           )}
         </Lane>
-      </Lanes>
     </Stack>
   );
 }
